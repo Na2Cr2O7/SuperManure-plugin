@@ -1,0 +1,46 @@
+# 超级肥料插件（SuperManure，代号 雷霆）— DSH 插件
+
+给 DSH Agent 添加一套**档案级共享**的身体模拟：食物进入餐桌、逐口进食、胃内 FIFO 消化、大肠产气/失水/产粪臭素、如厕/失禁/冲水、厕所堵塞与臭味。所有数值与规则来自 Python 原型 `superManure`；核心逻辑在本仓库的 TypeScript 包中，DSH 只是一个薄适配器。
+
+## 使用方式
+
+- **模型工具**：注册一个 `supermanure` 工具，支持 `status`、`timeline`、`presets`、`registry`、`toilet`、`toilet_available`、`flush`、`unblock`、`eat`、`append_registry`、`preview_stool`、`world_settings`、`ticker`。
+- **斜杠命令**：`/supermanure`（状态）、`/supermanure-status`、`/supermanure-timeline [limit] [--kind <kind>] [--offset N] [--no-llm] [--flat]`、`/supermanure-presets`、`/supermanure-registry`、`/supermanure-toilet`、`/supermanure-toilet-available`、`/supermanure-flush`、`/supermanure-unblock`、`/supermanure-append`、`/supermanure-eat <预设名> [数量]`、`/supermanure-preview <预设名>`、`/supermanure-world`、`/supermanure-ticker`、`/supermanure-settings`。
+- **命令结果提示**：在 DSH 的空白会话里，聊天区在首次模型回合前不渲染命令卡片；此时插件会在右下角浮层显示命令结果。开始正常对话后，命令结果也会作为会话中的命令卡片保留。
+- **设置页面**：独立的本地 Web 页面（7.css Windows 7 风格，提供状态、设置、时间线和预设标签页）。打开方式：
+  1. 在 DSH 的 **设置 → 超级肥料插件**（插件行也可进入）点击“打开超级肥料插件设置”；
+  2. 或运行 `/supermanure-settings` 获取带令牌的直接链接。
+
+设置页包含实时状态、世界/营养/身体/厕所/叙事参数编辑、27 种预设食物/药品列表、暂停/继续、冲水、疏通、重置和“预设加入餐桌”按钮；**时间线**标签页可查看最近事件（按类型筛选、显示 LLM 文本、自动刷新、滚动到较早事件）。
+
+## 行为与限制
+
+- **一个档案只有一个共享身体**（默认名字 `N`），不随会话创建多个副本。
+- **模拟只在 DSH 插件运行期间推进**，没有离线补算。插件卸载时保存；重新加载后保留状态继续。
+- **设置页的“暂停”仅在本次运行有效**：插件重载或 DSH 重启后会从保存的状态继续推进。需要持久暂停时请直接停用插件。
+- **叙事文本有三种模式**：默认 `off`（只保留确定性事件）、`important`（仅排便/排尿/失禁事件，且按 `narrationThrottleTicks` 限流）、`all`（所有原本会生成文本的事件）。生成使用 DSH 当前默认模型，并关闭深度推理（`reasoningEffort: 'off'`，`maxTokens: 256`）以避免短文本被推理耗尽；队列上限 64，超出时对应事件记录失败原因。提示词集中在 `packages/core/src/prompts.ts`，目前沿用原型文案，后续需要重写。
+- **不写入自定义 Session 事件类型**：模拟状态和时间线保存在插件自己的状态文件中，模型只通过工具结果和命令结果看到它们。
+- **状态文件**：默认位于当前 DSH profile 目录下的 `supermanure/world.json`（没有 profile 上下文时退回 `~/.supermanure/`）；设置访问令牌位于同目录的 `settings-token.txt`。可用 `SUPERMANURE_DATA_DIR`、`SUPERMANURE_SETTINGS_PORT` 覆盖；默认端口 `38471`，被占用时自动尝试后续端口。
+- **设置服务安全**：只监听 `127.0.0.1`；页面和 API 需要访问令牌（浏览器通过 `?token=` 换取 HttpOnly Cookie）；修改请求还要求 `X-Supermanure-Request: 1` 和同源 Origin 检查。不要把 `/supermanure-settings` 输出的链接分享给不可信的人。
+- 原型的数值（营养、便量、阈值、厕所健康值/臭味、Duplication、维生素D 过量等）沿用；零质量固体/零体积气体不再生成，注册表加入餐桌时使用独立副本，避免多次添加共享进食进度。
+- 原型的“清洁/衣物/社交后果/饥饿惩罚”等未实现；预设配方暂不支持在设置页编辑。设置页的 TPS 修改会立即调整推进频率；其余设置立即生效并保存。
+
+## 数据与兼容
+
+- 核心包：`packages/core`（纯 TypeScript，无框架依赖、无 I/O、注入 RNG/时钟接口）。
+- 根目录副本：`core/` 是 `packages/core` 的同步副本，方便其他 Agent 框架适配器直接复用；仓库构建会通过 `scripts/sync-core.mjs` 更新它。
+- 设置服务：`packages/settings-server`（Node HTTP + 无依赖静态前端；可被其他框架适配器复用）。
+- DSH 适配器：本目录 `Deepseek Harness/`（工具、命令、定时推进、持久化、叙事 LLM、设置链接、命令结果浮层）。
+- 其他框架（例如后续的 OpenCode）只需要实现同一套适配器职责：绑定身体、按 tps 推进、调用 `runOperation`、提供设置服务器并链接到它；不要复制模拟规则。
+
+## 开发
+
+在本仓库根目录：
+
+```bash
+pnpm install
+pnpm run build
+pnpm test
+```
+
+构建产物位于本目录的 `dist/`（`index.js`、`client.js`、`ui/`）。通过 DSH 的 **插件 → 添加插件** 安装本地目录 `Deepseek Harness`。

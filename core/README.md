@@ -1,0 +1,31 @@
+# @supermanure/core
+
+Framework-agnostic TypeScript simulation core for 超级肥料插件（SuperManure，代号 雷霆）. It has no file, network, timer, React, or DSH dependency: hosts supply the clock/tick driver, persistence, narration LLM, and UI.
+
+```ts
+import {
+  World,
+  createPreset,
+  runOperation,
+} from '@supermanure/core';
+
+const world = new World({ seed: 1 });
+const body = world.ensureBody('default', 'N', '');
+body.addConsumablesToDiningTable(createPreset('白米饭', 1, world.settings));
+
+world.tick(20); // one tick = one game second at TPS 20
+console.log(runOperation(world, body.id, 'status').text);
+
+const snapshot = world.toJSON();             // persist this
+const restored = World.fromJSON(snapshot);   // resume with identical RNG state
+```
+
+Key exports:
+
+- `World`, `Body`, `StoolToken`, `Toilet`, `Consumable`, presets and the `runOperation` facade.
+- `SETTINGS_GROUPS`, `getSettingsValues`, `applySettingsPatch` for schema-driven settings UI.
+- `World.toJSON()` / `World.fromJSON()` snapshots, with a versioned envelope.
+- `World.takeNarrationRequests()` plus `completeNarration` / `failNarration` for asynchronous host-side narration.
+- `prompts.ts` holds the provisional narration prompt templates.
+
+`packages/core` is the canonical source. The top-level `core/` directory is a synchronized copy for reuse in other agent-framework adapters; the repository build regenerates it with `scripts/sync-core.mjs`.

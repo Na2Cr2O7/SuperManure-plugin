@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Super Fertilizer Plugin",
+    "description": "Super Fertilizer Plugin (超级肥料插件; SuperManure, code name Thunder) provides a profile-shared digestion and excretion simulation for DSH agents. It adds a supermanure tool, supermanure-* slash commands, and an independent local settings page (open it from Settings > Super Fertilizer Plugin, or run /supermanure-settings for a direct link). The local settings page includes status, settings, timeline, and presets views. Simulation ticks only while DSH is running, and all state lives in one body shared by the profile. Narration text is off by default; enabling it sends extra background requests to the current default model (using model quota). Important narration covers defecation, urination, and incontinence with throttling; full narration also covers flatulence and other narratable events. The settings link contains a local access token — do not share it with untrusted people."
+  }
+}

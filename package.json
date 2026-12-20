@@ -1,0 +1,24 @@
+{
+  "name": "supermanure-workspace",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@11.28.5",
+  "scripts": {
+    "build:core": "node node_modules/typescript/bin/tsc -p packages/core/tsconfig.json",
+    "sync:core": "node scripts/sync-core.mjs",
+    "build:settings": "node node_modules/typescript/bin/tsc -p packages/settings-server/tsconfig.json",
+    "typecheck:plugin": "node node_modules/typescript/bin/tsc -p \"Deepseek Harness/tsconfig.json\"",
+    "build:plugin": "node \"Deepseek Harness/scripts/build.mjs\"",
+    "build": "node scripts/build.mjs",
+    "test:core": "node --test packages/core/dist/test",
+    "test:settings": "node --test packages/settings-server/dist/test",
+    "test": "node scripts/test.mjs"
+  },
+  "devDependencies": {
+    "@supermanure/core": "workspace:*",
+    "@supermanure/settings-server": "workspace:*",
+    "@types/node": "^24.0.0",
+    "esbuild": "^0.25.0",
+    "typescript": "^5.7.0"
+  }
+}

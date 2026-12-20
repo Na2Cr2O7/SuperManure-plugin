@@ -1,0 +1,304 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import {
+  Body,
+  Consumable,
+  Nutrition,
+  StoolToken,
+  Timeline,
+  Toilet,
+  World,
+  applySettingsPatch,
+  createPreset,
+  getSettingsValues,
+  runOperation,
+} from '../src/index.js';
+
+function newWorld(seed = 1): World {
+  return new World({ seed });
+}
+
+function newBody(world: World): Body {
+  return world.ensureBody('default', 'N', '');
+}
+
+test('Nutrition factors keep the calibrated prototype values', () => {
+  const daily = new Nutrition();
+  assert.equal(daily.stoolMessFactor(), 2.9368);
+  assert.ok(Math.abs(daily.saturationFactor() - 724.8) < 1e-9);
+  const testFood = new Nutrition({
+    carbohydrate: 20, protein: 2, fat: 15, vitaminD: 30, hydrogenoxide: 200, fiber: 3,
+  });
+  assert.equal(testFood.stoolMessFactor(), 0.2826);
+  assert.ok(Math.abs(testFood.saturationFactor() - 91.6) < 1e-9);
+});
+
+test('StoolToken ticks, merges by mass, and rejects mixed phases', () => {
+  const token = new StoolToken();
+  for (let i = 0; i < 1000; i += 1) token.tick();
+  assert.ok(Math.abs(token.fluidP - 69.7) < 1e-9);
+  assert.ok(token.skatole > 0);
+
+  const left = new StoolToken({
+    mess: 100, fluidP: 70, skatole: 10, bristolStoolScale: 400, elapsed: 3,
+  });
+  const right = new StoolToken({
+    mess: 300, fluidP: 50, skatole: 30, bristolStoolScale: 600, elapsed: 5,
+  });
+  const merged = left.merge(right);
+  assert.equal(merged.mess, 400);
+  assert.equal(merged.fluidP, 55);
+  assert.equal(merged.skatole, 25);
+  assert.equal(merged.bristolStoolScale, 550);
+  assert.equal(merged.elapsed, 5);
+  assert.throws(() => left.merge(new StoolToken({ isGas: true, mess: 0, vol: 50 })));
+});
+
+test('Toilet health, clogging, urine overflow, and unblock', () => {
+  const light = new Toilet();
+  light.addToStock(new StoolToken({ mess: 300, vol: 0, bristolStoolScale: 570 }));
+  const result = light.flush();
+  assert.ok(result);
+  assert.ok(Math.abs(result!.healthLoss - 1.714285714) < 1e-6);
+  assert.equal(light.locked, false);
+
+  const heavy = new Toilet();
+  heavy.addToStock(new StoolToken({ mess: 4000, vol: 0, bristolStoolScale: 300 }));
+  const clogged = heavy.flush();
+  assert.ok(clogged?.clogged);
+  assert.equal(heavy.health, 0);
+  assert.equal(heavy.locked, true);
+  assert.equal(heavy.stock.length, 0);
+  assert.ok(clogged!.overflow);
+  assert.equal(heavy.flush(), null);
+  heavy.unBlock();
+  assert.equal(heavy.locked, false);
+  assert.equal(heavy.health, 90);
+
+  const urine = new Toilet();
+  urine.addToStock(3000);
+  urine.addToStock(1500);
+  const stored = urine.stock.toArray();
+  assert.deepEqual(stored, [3000, 1000]);
+  assert.deepEqual(urine.overflow, [500]);
+});
+
+test('Consumable.digest applies Duplication and vitamin D excess', () => {
+  const world = newWorld();
+  world.settings.Duplication = 2;
+  const body = newBody(world);
+  const nutrition = new Nutrition({
+    carbohydrate: 20, protein: 2, fat: 15, vitaminD: 30, hydrogenoxide: 200, fiber: 3,
+  });
+  const food = new Consumable('测试食物', nutrition);
+  food.DigestElapse = 0;
+  food.GasPoss = 0;
+  food.digest(body);
+  assert.equal(body.largeIntestine.length, 1);
+  const solid = body.largeIntestine.at(0)!;
+  assert.ok(Math.abs(solid.mess - (food.DefectateMess / 20) * 2) < 1e-9);
+  assert.ok(Math.abs(body.urination - (50 / 20) * 2 - 50) < 1e-9);
+
+  const looseWorld = newWorld();
+  const looseBody = newBody(looseWorld);
+  looseBody.nutrition.vitaminD = 20; // excess ratio = 1
+  const looseFood = new Consumable('测试食物', nutrition);
+  looseFood.DigestElapse = 0;
+  looseFood.GasPoss = 0;
+  looseFood.digest(looseBody);
+  const loose = looseBody.largeIntestine.at(0)!;
+  assert.ok(Math.abs(loose.mess - (looseFood.DefectateMess / 20) * 1.5) < 1e-9);
+  assert.equal(loose.fluidP, 90);
+  assert.equal(loose.bristolStoolScale, 700);
+
+  const firmWorld = newWorld();
+  const firmBody = newBody(firmWorld);
+  firmBody.nutrition.vitaminD = 20; // excess ratio = 1
+  firmBody.DefaultManureFactor = 0.5;
+  const firmFood = new Consumable('测试食物', nutrition);
+  firmFood.DigestElapse = 0;
+  firmFood.GasPoss = 0;
+  firmFood.digest(firmBody);
+  const firm = firmBody.largeIntestine.at(0)!;
+  assert.ok(Math.abs(firm.mess - (firmFood.DefectateMess / 20) * 0.25) < 1e-9);
+  assert.equal(firm.fluidP, 50);
+  assert.equal(firm.bristolStoolScale, 270);
+});
+
+test('Eating a full preset accrues its nutrition and clears the stomach', () => {
+  const world = newWorld();
+  world.settings.narrationMode = 'off';
+  const body = newBody(world);
+  const rice = createPreset('白米饭', 1, world.settings)[0]!;
+  body.addConsumablesToDiningTable(rice);
+  world.tick(2000);
+  assert.equal(body.diningTable.length, 0);
+  assert.equal(body.stomach.length, 0);
+  assert.ok(Math.abs(body.nutrition.carbohydrate - 56) < 1e-9);
+  assert.ok(Math.abs(body.nutrition.protein - 5) < 1e-9);
+  assert.ok(Math.abs(body.nutrition.fat - 0.6) < 1e-9);
+  assert.ok(Math.abs(body.nutrition.hydrogenoxide - 230) < 1e-9);
+  assert.ok(Math.abs(body.nutrition.fiber - 0.6) < 1e-9);
+  assert.ok(body.largeIntestine.length > 0);
+});
+
+test('Defecation reflex enters the toilet and emits per-token events', () => {
+  const world = newWorld();
+  world.settings.narrationMode = 'off';
+  const body = newBody(world);
+  body.urination = 0;
+  body.largeIntestine.push(new StoolToken({
+    mess: 350, vol: 0, fluidP: 70, bristolStoolScale: 570,
+  }));
+  world.tick(1);
+  assert.equal(body.inToilet, true);
+  assert.equal(body.timeline.events.at(-1)!.kind, 'toilet');
+  world.tick(1);
+  assert.equal(body.inToilet, false);
+  assert.equal(body.toilet!.stock.length, 1);
+  assert.ok(body.timeline.events.some((event) => event.kind === 'defecate'));
+  assert.ok(body.timeline.events.some((event) => event.text.includes('排出大便')));
+});
+
+test('Large-intestine trimming preserves mass', () => {
+  const world = newWorld();
+  const body = newBody(world);
+  body.DefualtTrimTime = 1;
+  body.urination = 0;
+  body.largeIntestine.push(new StoolToken({
+    mess: 20, vol: 0, bristolStoolScale: 570,
+  }));
+  world.tick(1);
+  const tokens = body.largeIntestine.toArray();
+  const total = tokens.reduce((sum, token) => sum + token.mess, 0);
+  assert.ok(Math.abs(total - 20) < 1e-9);
+  assert.ok(tokens.length >= 3);
+});
+
+test('Saturation decay and intestine-defense recovery match the calibrations', () => {
+  const world = newWorld();
+  const body = newBody(world);
+  body.saturation = 80;
+  const decay = (body as unknown as { _decaySaturation(): void })._decaySaturation.bind(body);
+  for (let i = 0; i < 14400; i += 1) decay();
+  assert.ok(Math.abs(body.saturation - 18) < 0.1);
+
+  body.IntestineDefense = 2;
+  body.lastDefenseChangeTick = 0;
+  body.day = 80;
+  body.dayTick = 0;
+  (body as unknown as { _recoverIntestineDefense(): void })._recoverIntestineDefense();
+  assert.equal(body.IntestineDefense, 0);
+});
+
+test('Timeline drops oldest events beyond its cap', () => {
+  const timeline = new Timeline(3);
+  for (let i = 1; i <= 5; i += 1) timeline.record(i, i, 'text', `event-${i}`);
+  assert.equal(timeline.length, 3);
+  assert.equal(timeline.dropped, 2);
+  assert.equal(timeline.at(0)!.id, 3);
+  assert.deepEqual(timeline.recent({ limit: 2 }).map((event) => event.id), [4, 5]);
+  assert.deepEqual(timeline.recent({ offset: 1, limit: 1 }).map((event) => event.id), [4]);
+});
+
+test('Narration modes: off, important with throttle, and full', () => {
+  const world = newWorld();
+  const body = newBody(world);
+  world.settings.narrationMode = 'off';
+  body.urination = 100;
+  body.urinate();
+  assert.equal(world.takeNarrationRequests().length, 0);
+
+  world.settings.narrationMode = 'important';
+  world.settings.narrationThrottleTicks = 100;
+  world.elapsed = 10;
+  body.urination = 100;
+  body.urinate();
+  const first = world.takeNarrationRequests();
+  assert.equal(first.length, 1);
+  assert.equal(first[0]!.kind, 'urinate');
+  assert.ok(body.timeline.events.some((event) => event.llmPrompt !== null));
+  body.urination = 100;
+  body.urinate();
+  assert.equal(world.takeNarrationRequests().length, 0);
+
+  world.settings.narrationMode = 'all';
+  body.urination = 100;
+  body.urinate();
+  body.urination = 100;
+  body.urinate();
+  assert.equal(world.takeNarrationRequests().length, 2);
+});
+
+test('World snapshots restore deterministically and continue identically', () => {
+  const world = new World({ seed: 12345 });
+  world.settings.narrationMode = 'off';
+  const body = newBody(world);
+  body.addConsumablesToDiningTable(createPreset('红薯', 2, world.settings));
+  body.addConsumablesToDiningTable(createPreset('白开水', 1, world.settings));
+  world.tick(3000);
+
+  const snapshot = world.toJSON();
+  const restored = World.fromJSON(JSON.parse(JSON.stringify(snapshot)));
+  assert.deepEqual(restored.toJSON(), snapshot);
+
+  world.tick(1000);
+  restored.tick(1000);
+  assert.deepEqual(restored.toJSON(), world.toJSON());
+});
+
+test('Settings schema reads and patches live values with validation', () => {
+  const world = newWorld();
+  const body = newBody(world);
+  const values = getSettingsValues(world, body.id);
+  assert.equal(values['world.tps'], 20);
+  assert.equal(values['body.UrinaryBladderReflact'], 500);
+  assert.equal(values['toilet.MaxStockStool'], 4000);
+
+  const ok = applySettingsPatch(world, body.id, {
+    'world.tps': 30,
+    'world.Duplication': 2.5,
+    'body.DefecationReflact': 250,
+    'toilet.CanFlush': false,
+  });
+  assert.equal(ok.ok, true);
+  assert.equal(world.settings.tps, 30);
+  assert.equal(world.settings.Duplication, 2.5);
+  assert.equal(body.DefecationReflact, 250);
+  assert.equal(body.toilet!.CanFlush, false);
+
+  const bad = applySettingsPatch(world, body.id, {
+    'world.tps': 0,
+    'body.name': '',
+    'no.such.field': 1,
+  });
+  assert.equal(bad.ok, false);
+  assert.equal(bad.errors.length, 3);
+  assert.equal(world.settings.tps, 30);
+  assert.equal(body.name, 'N');
+});
+
+test('Operations eat, preview, append, flush, and registry are coordinated', () => {
+  const world = newWorld();
+  world.settings.narrationMode = 'off';
+  const body = newBody(world);
+  const eat = runOperation(world, body.id, 'eat', { preset: '白米饭', count: 2 });
+  assert.equal(eat.ok, true);
+  assert.equal(body.diningTable.length, 2);
+  const preview = runOperation(world, body.id, 'preview_stool', { preset: '白米饭' });
+  assert.equal(preview.ok, true);
+  assert.ok(preview.text.includes('StoolToken'));
+
+  body.toilet!.addToStock(new StoolToken({ mess: 500, vol: 0, bristolStoolScale: 570 }));
+  const flush = runOperation(world, body.id, 'flush');
+  assert.equal(flush.ok, true);
+  assert.ok(flush.text.includes('冲厕所完成'));
+  assert.equal(body.toilet!.stock.length, 0);
+
+  world.registry.register(createPreset('鸡蛋', 1, world.settings)[0]!);
+  const append = runOperation(world, body.id, 'append_registry');
+  assert.equal(append.ok, true);
+  assert.equal(body.diningTable.length, 3);
+  const unknown = runOperation(world, body.id, 'preview_stool', { preset: '不存在' });
+  assert.equal(unknown.ok, false);
+});

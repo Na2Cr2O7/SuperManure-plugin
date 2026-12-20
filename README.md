@@ -1,0 +1,59 @@
+# 超级肥料插件（SuperManure，代号 雷霆）
+
+把 Python 原型 `superManure` 实现为可跨 Agent 框架复用的 TypeScript 组件，并提供一个 DeepSeek Harness（DSH）插件。原原型位于 `D:\py\py2\Notebooks\superManure`，本仓库不修改它。
+
+## 仓库结构
+
+| 路径 | 作用 |
+|---|---|
+| `packages/core` | 框架无关的纯 TypeScript 模拟核心：领域模型、tick 规则、操作、设置 schema、快照、叙事策略。无文件/网络/定时器依赖。 |
+| `core` | `packages/core` 的同步副本（构建时由 `scripts/sync-core.mjs` 更新），供其他 Agent 框架适配器直接复用。 |
+| `packages/settings-server` | 独立设置服务与静态前端（Node HTTP、无浏览器框架依赖；使用 7.css 的 Windows 7 风格界面，含状态、设置、时间线和预设视图）。可被任意框架适配器复用。 |
+| `Deepseek Harness` | DSH 插件包：工具、斜杠命令、定时推进、状态持久化、DSH LLM 叙事、设置页面入口、客户端设置区链接和命令结果浮层。 |
+| `packages/core/test`、`packages/settings-server/test`、`Deepseek Harness/test` | 数值/行为/快照/设置 API/适配器测试。 |
+
+## 当前实现要点
+
+- **核心语言 TypeScript，Python 仅作原型参考与数值来源。**
+- **一个 DSH profile 共享一个身体**，存于该 profile 目录的 `supermanure/world.json`（数据目录由 `ctx.profileContext.dir` 解析；也可用 `SUPERMANURE_DATA_DIR` 覆盖）。
+- **只在 DSH 运行时推进**，没有离线补算。插件卸载/重载会保存并恢复状态。
+- **斜杠命令**：在 DSH 中执行（如 `/supermanure-status`、`/supermanure-flush`、`/supermanure-eat 白米饭 2`）。DSH 在空白会话里不渲染命令卡片；本插件会通过右下角浮层显示命令结果，开始正常对话后也会保留命令卡片。
+- **叙事默认关闭**，设置项有 `off` / `important`（仅排便、排尿、失禁并限流）/ `all` 三种；使用 DSH 当前默认模型（关闭深度推理，`maxTokens: 256`），队列上限 64。提示词集中在 `packages/core/src/prompts.ts`，目前是原型占位文案，后续会重写。
+- **设置界面是独立 WebUI**（默认 `127.0.0.1:38471`，端口被占用时自动顺延），由插件启动并与当前运行时共享同一个 World。页面本身不做 iframe 嵌入，而是由 DSH 设置里的链接跳转（`/plugins/supermanure/settings` 重定向到带令牌的地址；也可用 `/supermanure-settings` 命令获取直接链接）。
+- **WebUI 时间线**：设置页面提供与 `/supermanure-timeline` 对应的“时间线”标签页，可按类型筛选、调整最近条数、显示/隐藏 LLM 文本、自动刷新；数据来自同一份插件状态，只读展示。
+- **WebUI 风格**：设置页使用 7.css v0.21.1 的 Windows 7 风格组件（本地副本 `packages/settings-server/ui/7.css`，MIT）；界面标记遵循 `7CSS/index.html` 的语义与可访问性要求（label、fieldset/legend、role=tab/tabpanel、role=progressbar 等）。详见 `packages/settings-server/README.md`。
+- **兼容层**：`@supermanure/core` 不依赖 DSH；适配器只负责绑定宿主、推进 tick、持久化、暴露工具/命令、实现 LLM 叙事和启动设置服务。未来 OpenCode 适配器可复用全部核心与设置服务，只写对应的宿主胶水。
+
+## 开发
+
+依赖：Node.js（已在 v26 上验证）、TypeScript、esbuild。使用 pnpm 安装依赖：
+
+```bash
+pnpm install
+```
+
+构建与测试（脚本见根 `package.json`）：
+
+```bash
+pnpm run build
+pnpm test
+```
+
+构建会先编译 `packages/core`，再把它同步到根目录副本 `core/`（`scripts/sync-core.mjs`），然后编译设置服务和 `Deepseek Harness` 插件。
+
+当前环境的 `npm` 命令行本身可能不可用（Node 安装路径问题），可直接执行：
+
+```bash
+node scripts/build.mjs
+node scripts/test.mjs
+```
+
+## 在 DSH 中安装
+
+构建后，通过 DSH 的 **插件 → 添加插件** 选择本地目录 `D:\SuperManure\Deepseek Harness`（或使用 `plugin_manager` 的 `install_bundle`）。安装后：
+
+- 模型工具：`supermanure`
+- 常用命令：`/supermanure-status`、`/supermanure-timeline`、`/supermanure-eat <预设名> [数量]`、`/supermanure-flush`、`/supermanure-settings` 等
+- 设置入口：**设置 → 超级肥料插件**，或 `/supermanure-settings`
+
+更多 DSH 侧说明见 [Deepseek Harness/README.md](Deepseek%20Harness/README.md)；核心 API 的类型声明在 `packages/core/dist/src/index.d.ts`，根目录副本在 `core/`。

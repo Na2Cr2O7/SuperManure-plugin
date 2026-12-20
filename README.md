@@ -13,15 +13,16 @@
 | `core` | `packages/core` 的同步副本（构建时由 `scripts/sync-core.mjs` 更新），供其他 Agent 框架适配器直接复用。 |
 | `core_py` | `packages/core` 的 Python 移植（`core_py/` 即 Python 包，纯标准库、无第三方依赖）：相同的领域模型、tick 规则、快照格式、设置 schema、惰性叙事与文本输出，供 Python 端 Agent 框架适配器复用；与 JS 版通过 `core_py/tests/fixtures/reference.json` 跨语言比对。详见 [core_py/README.md](core_py/README.md)。 |
 | `packages/settings-server` | 独立设置服务与静态前端（Node HTTP、无浏览器框架依赖；使用 7.css 的 Windows 7 风格界面，含状态、设置、时间线和预设视图）。可被任意框架适配器复用。 |
+| `settings_server_py` | `packages/settings-server` 的 Python 移植（`settings_server_py/` 即 Python 包，当前用标准库实现、自带 `ui/` 静态资源副本）：同一套 HTTP API、认证/同源校验、端口顺延、状态码与 JSON 响应，提供 `WorldSettingsBackend`、`WorldBackendHooks`、`create_settings_server` 与 7.css WebUI，可配合 `core_py` 供 Python 端 Agent 框架适配器复用；与 JS 版通过 `settings_server_py/tests/fixtures/backend_reference.json` 跨语言比对。详见 [settings_server_py/README.md](settings_server_py/README.md)。 |
 | `Deepseek Harness` | DSH 插件包：工具、斜杠命令、定时推进、状态持久化、DSH LLM 叙事、设置页面入口、客户端设置区链接和命令结果浮层。 |
 | `OpenCode` | OpenCode V2 适配插件包：`Plugin.define` 入口、`supermanure` 工具与斜杠命令、定时推进、状态持久化、OpenCode 无状态文本生成叙事、设置页面入口与叙事模型选择。 |
-| `packages/core/test`、`packages/settings-server/test`、`Deepseek Harness/test`、`OpenCode/test` | 数值/行为/快照/设置 API/适配器测试。 |
+| `packages/core/test`、`packages/settings-server/test`、`Deepseek Harness/test`、`OpenCode/test`、`core_py/tests`、`settings_server_py/tests` | 数值/行为/快照/设置 API/适配器测试，以及 Python 移植包的单元、HTTP 与跨语言 parity 测试。 |
 
 修改 `packages/core` 的代码 Agent 请先读 [packages/core/AGENTS.md](packages/core/AGENTS.md)，其中详细说明了模块职责、tick 顺序、叙事流程、快照兼容约束和改动清单。
 
 ## 当前实现要点
 
-- **核心语言 TypeScript，Python 端提供功能等价的移植包 `core_py`（纯标准库）**，供 Python Agent 框架适配器直接复用；原原型 Python 代码仍作数值来源参考。
+- **核心语言 TypeScript，Python 端提供功能等价的移植包 `core_py` 与 `settings_server_py`（当前均为纯标准库实现）**，分别对应 `packages/core` 与 `packages/settings-server`，供 Python Agent 框架适配器直接复用；原原型 Python 代码仍作数值来源参考。
 - **一个 DSH profile 共享一个身体**，存于该 profile 目录的 `supermanure/world.json`（数据目录由 `ctx.profileContext.dir` 解析；也可用 `SUPERMANURE_DATA_DIR` 覆盖）。
 - **只在 DSH 运行时推进**，没有离线补算。插件卸载/重载会保存并恢复状态。
 - **斜杠命令**：在 DSH 中执行（如 `/supermanure-status`、`/supermanure-flush`、`/supermanure-eat 白米饭 2`）。DSH 在空白会话里不渲染命令卡片；本插件会通过右下角浮层显示命令结果，开始正常对话后也会保留命令卡片。

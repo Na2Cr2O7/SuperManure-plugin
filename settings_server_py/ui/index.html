@@ -1,0 +1,288 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>超级肥料插件 — 设置</title>
+  <link rel="stylesheet" href="/7.css">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body class="has-scrollbar">
+  <main id="app" class="window active app-window">
+    <div class="title-bar">
+      <div class="title-bar-text">超级肥料插件 — 设置</div>
+    </div>
+    <div class="window-body has-space">
+      <header class="app-header">
+        <div>
+          <h1>超级肥料插件</h1>
+          <p id="subtitle" class="subtitle">SuperManure · 身体模拟设置</p>
+        </div>
+        <div id="adapter-info" class="adapter-info"></div>
+      </header>
+
+      <div id="connection-warning" class="connection-warning is-hidden" role="alert">
+        <span id="connection-warning-text"></span>
+        <button id="connection-retry" type="button">重试</button>
+      </div>
+
+      <section class="tabs" aria-label="超级肥料插件设置页面">
+        <menu role="tablist" aria-label="超级肥料插件页面">
+          <button role="tab" id="tab-btn-status" aria-controls="tab-status" aria-selected="true">状态</button>
+          <button role="tab" id="tab-btn-settings" aria-controls="tab-settings" aria-selected="false">设置</button>
+          <button role="tab" id="tab-btn-timeline" aria-controls="tab-timeline" aria-selected="false">时间线</button>
+          <button role="tab" id="tab-btn-presets" aria-controls="tab-presets" aria-selected="false">预设</button>
+          <button role="tab" id="tab-btn-creative" aria-controls="tab-creative" aria-selected="false">创造</button>
+        </menu>
+
+        <article role="tabpanel" id="tab-status" aria-labelledby="tab-btn-status">
+          <div class="panel-head">
+            <div>
+              <h2>实时状态</h2>
+              <p class="hint">只在宿主适配器运行期间推进。</p>
+            </div>
+            <div class="actions">
+              <button id="pause-toggle" class="js-action" type="button" disabled>暂停</button>
+              <button id="action-flush" class="js-action" type="button" disabled>冲水</button>
+              <button id="action-unblock" class="js-action" type="button" disabled>疏通厕所</button>
+            </div>
+          </div>
+          <div id="status-grid" class="status-grid"><p class="hint">正在加载…</p></div>
+          <div id="digest-details" class="digest-details"><p class="hint">正在加载餐桌与胃的详细信息…</p></div>
+          <div id="last-message" class="last-message is-hidden"></div>
+        </article>
+
+        <article role="tabpanel" id="tab-settings" aria-labelledby="tab-btn-settings" hidden>
+          <div class="panel-head">
+            <div>
+              <h2>设置</h2>
+              <p class="hint">修改会立即生效并保存；世界设置和身体设置按组排列。</p>
+            </div>
+            <div class="actions">
+              <span class="check-control">
+                <input type="checkbox" id="show-advanced">
+                <label for="show-advanced" title="隐藏高级项不会丢弃已修改的值；应用并保存时仍会提交。">显示高级项</label>
+              </span>
+              <button id="reset-form" type="button" disabled>还原</button>
+              <button id="save-settings" class="default" type="button" disabled>应用并保存</button>
+            </div>
+          </div>
+          <div id="settings-form"></div>
+        </article>
+
+        <article role="tabpanel" id="tab-timeline" aria-labelledby="tab-btn-timeline" hidden>
+          <div class="panel-head">
+            <div>
+              <h2>时间线</h2>
+              <p class="hint">按时间顺序显示，最新事件在下方；滚动到上方可查看较早事件。叙事文本不会自动生成，点击某条事件的“生成叙事”按钮才调用模型。</p>
+            </div>
+            <div class="actions">
+              <button id="timeline-refresh" type="button">刷新</button>
+            </div>
+          </div>
+          <div class="timeline-controls">
+            <div class="control-row">
+              <label for="timeline-kind">类型</label>
+              <select id="timeline-kind"><option value="">全部</option></select>
+            </div>
+            <div class="control-row">
+              <label for="timeline-limit">显示最近</label>
+              <select id="timeline-limit">
+                <option value="20">20 条</option>
+                <option value="50" selected>50 条</option>
+                <option value="100">100 条</option>
+                <option value="200">200 条</option>
+                <option value="500">500 条</option>
+                <option value="1000">1000 条</option>
+              </select>
+            </div>
+            <span class="check-control">
+              <input type="checkbox" id="timeline-auto" checked>
+              <label for="timeline-auto">自动刷新</label>
+            </span>
+            <span class="check-control">
+              <input type="checkbox" id="timeline-llm" checked>
+              <label for="timeline-llm">显示 LLM 文本</label>
+            </span>
+          </div>
+          <div id="timeline-meta" class="timeline-meta"></div>
+          <div id="timeline-error" class="timeline-error is-hidden"></div>
+          <div id="timeline-scroll" class="timeline-scroll has-scrollbar">
+            <table class="data-table">
+              <colgroup>
+                <col style="width: 12%">
+                <col style="width: 8%">
+                <col style="width: 35%">
+                <col style="width: 33%">
+                <col style="width: 12%">
+              </colgroup>
+              <thead>
+                <tr>
+                  <th scope="col">时间</th>
+                  <th scope="col">类型</th>
+                  <th scope="col">内容</th>
+                  <th scope="col">LLM 文本</th>
+                  <th scope="col">操作</th>
+                </tr>
+              </thead>
+              <tbody id="timeline-body"></tbody>
+            </table>
+          </div>
+        </article>
+
+        <article role="tabpanel" id="tab-presets" aria-labelledby="tab-btn-presets" hidden>
+          <div class="panel-head">
+            <div>
+              <h2>预设食物与药品</h2>
+              <p class="hint">选择一份，把它加入餐桌。</p>
+            </div>
+            <div class="actions">
+              <button id="action-append-registry" class="js-action" type="button" disabled>注册表全部加入餐桌</button>
+            </div>
+          </div>
+          <div id="presets"></div>
+        </article>
+
+        <article role="tabpanel" id="tab-creative" aria-labelledby="tab-btn-creative" hidden>
+          <div class="panel-head">
+            <div>
+              <h2>创造模式</h2>
+              <p class="hint">直接改写模拟内部状态，绕过正常限制；修改立即生效并保存。模拟仍在运行，数值之后仍会继续变化。</p>
+            </div>
+            <div class="actions">
+              <button id="creative-refresh" type="button">读取当前值</button>
+            </div>
+          </div>
+
+          <fieldset class="creative-group">
+            <legend>身体数值</legend>
+            <p class="hint">修改输入框后点击“应用数值修改”；只提交相对上次读取有变化的值。厕所健康只修改健康值，锁定状态在“设置 → 厕所”中独立控制。</p>
+            <div class="field-grid creative-stat-grid">
+              <div class="form-field">
+                <label class="field-label" for="creative-saturation">饱和度</label>
+                <input type="number" id="creative-saturation" data-creative-field="saturation" min="0" step="1">
+              </div>
+              <div class="form-field">
+                <label class="field-label" for="creative-bladder-capacity">膀胱容量（尿意阈值，mL）</label>
+                <input type="number" id="creative-bladder-capacity" data-creative-field="bladderCapacity" min="1" step="10">
+              </div>
+              <div class="form-field">
+                <label class="field-label" for="creative-anti-bowel">抗肠易激（0–100）</label>
+                <input type="number" id="creative-anti-bowel" data-creative-field="antiBowelSyndrome" min="0" max="100" step="0.1">
+              </div>
+              <div class="form-field">
+                <label class="field-label" for="creative-intestine-defense">肠防御</label>
+                <input type="number" id="creative-intestine-defense" data-creative-field="intestineDefense" min="0" step="0.1">
+              </div>
+              <div class="form-field">
+                <label class="field-label" for="creative-toilet-health">厕所健康（0–100）</label>
+                <input type="number" id="creative-toilet-health" data-creative-field="toiletHealth" min="0" max="100" step="0.1">
+              </div>
+            </div>
+            <div class="actions creative-actions">
+              <button id="creative-apply-stats" class="default js-action" type="button" disabled>应用数值修改</button>
+            </div>
+          </fieldset>
+
+          <fieldset class="creative-group">
+            <legend>餐桌内容</legend>
+            <div class="inline-add">
+              <div class="control-row">
+                <label for="creative-dining-preset">预设</label>
+                <select id="creative-dining-preset"></select>
+              </div>
+              <div class="control-row">
+                <label for="creative-dining-count">份数</label>
+                <input type="number" id="creative-dining-count" min="1" max="1000" step="1" value="1">
+              </div>
+              <button id="creative-add-dining" class="js-action" type="button" disabled>加入餐桌</button>
+              <button id="creative-clear-dining" class="js-action" type="button" disabled>清空餐桌</button>
+            </div>
+            <div id="creative-dining-list" class="creative-list"><p class="hint">正在加载…</p></div>
+          </fieldset>
+
+          <fieldset class="creative-group">
+            <legend>胃内容</legend>
+            <div class="inline-add">
+              <div class="control-row">
+                <label for="creative-stomach-preset">预设</label>
+                <select id="creative-stomach-preset"></select>
+              </div>
+              <div class="control-row">
+                <label for="creative-stomach-count">口数</label>
+                <input type="number" id="creative-stomach-count" min="1" max="1000" step="1" value="1">
+              </div>
+              <button id="creative-add-stomach" class="js-action" type="button" disabled>加入胃（按口）</button>
+              <button id="creative-clear-stomach" class="js-action" type="button" disabled>清空胃</button>
+            </div>
+            <div id="creative-stomach-list" class="creative-list"><p class="hint">正在加载…</p></div>
+          </fieldset>
+
+          <fieldset class="creative-group">
+            <legend>大肠内容</legend>
+            <div class="creative-subgroup">
+              <h3>添加固体粪便 token</h3>
+              <div class="field-grid creative-token-grid">
+                <div class="form-field">
+                  <label class="field-label" for="creative-stool-mass">质量（g）</label>
+                  <input type="number" id="creative-stool-mass" min="0.001" step="1" value="100">
+                </div>
+                <div class="form-field">
+                  <label class="field-label" for="creative-stool-bristol">布里斯托等级（1–7）</label>
+                  <input type="number" id="creative-stool-bristol" min="1" max="7" step="0.1" value="4.2">
+                </div>
+                <div class="form-field">
+                  <label class="field-label" for="creative-stool-fluid">含水率（%）</label>
+                  <input type="number" id="creative-stool-fluid" min="0" max="100" step="1" value="70">
+                </div>
+                <div class="form-field">
+                  <label class="field-label" for="creative-stool-skatole">粪臭素（0–100）</label>
+                  <input type="number" id="creative-stool-skatole" min="0" max="100" step="0.1" value="0">
+                </div>
+              </div>
+              <div class="actions creative-actions">
+                <button id="creative-add-stool" class="js-action" type="button" disabled>添加粪便 token</button>
+              </div>
+            </div>
+            <div class="creative-subgroup">
+              <h3>添加气体 token</h3>
+              <div class="field-grid creative-token-grid">
+                <div class="form-field">
+                  <label class="field-label" for="creative-gas-volume">体积（mL）</label>
+                  <input type="number" id="creative-gas-volume" min="0.001" step="10" value="200">
+                </div>
+                <div class="form-field">
+                  <label class="field-label" for="creative-gas-skatole">粪臭素（0–100）</label>
+                  <input type="number" id="creative-gas-skatole" min="0" max="100" step="0.1" value="0">
+                </div>
+              </div>
+              <div class="actions creative-actions">
+                <button id="creative-add-gas" class="js-action" type="button" disabled>添加气体 token</button>
+              </div>
+            </div>
+            <div id="creative-large-list" class="creative-list"><p class="hint">正在加载…</p></div>
+            <div class="actions creative-actions">
+              <button id="creative-clear-large" class="js-action" type="button" disabled>清空大肠</button>
+            </div>
+          </fieldset>
+        </article>
+      </section>
+
+      <fieldset class="danger-zone">
+        <legend>重置</legend>
+        <p class="hint">重置会清空当前档案共享身体的全部模拟状态、时间线和餐食，并从初始状态重新开始。</p>
+        <button id="action-reset" class="js-action" type="button" disabled>重置世界</button>
+      </fieldset>
+
+      <p class="app-footer">超级肥料插件 · SuperManure · 独立设置页面</p>
+    </div>
+    <div class="status-bar">
+      <p class="status-bar-field" id="status-footer-field">等待连接</p>
+      <p class="status-bar-field" id="status-updated">—</p>
+    </div>
+  </main>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <script src="/app.js"></script>
+</body>
+</html>

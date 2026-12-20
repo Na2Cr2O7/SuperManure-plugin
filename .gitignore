@@ -9,3 +9,7 @@ Thumbs.db
 ProjectPython/
 __pycache__/
 *.py[cod]
+apiKey.txt
+build/
+*.egg-info/
+TestMaiBot/

@@ -13,3 +13,4 @@ apiKey.txt
 build/
 *.egg-info/
 TestMaiBot/
+.workbuddy/*

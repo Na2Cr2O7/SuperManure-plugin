@@ -3,6 +3,10 @@ import { test } from 'node:test';
 import {
   Body,
   Consumable,
+  DEFAULT_DESCRIPTION,
+  DEFAULT_NAME,
+  DEFAULT_NARRATION_SYSTEM_PROMPT,
+  LEGACY_NARRATION_SYSTEM_PROMPT,
   Nutrition,
   StoolToken,
   Timeline,
@@ -14,6 +18,7 @@ import {
   getBodySummary,
   getSettingsValues,
   runOperation,
+  upgradeLegacyDefaults,
 } from '../src/index.js';
 
 function newWorld(seed = 1): World {
@@ -23,6 +28,38 @@ function newWorld(seed = 1): World {
 function newBody(world: World): Body {
   return world.ensureBody('default', 'N', '');
 }
+
+test('New worlds start with the bundled persona and untouched legacy defaults upgrade', () => {
+  const fresh = new World();
+  const freshBody = fresh.ensureBody();
+  assert.equal(freshBody.name, DEFAULT_NAME);
+  assert.equal(freshBody.description, DEFAULT_DESCRIPTION);
+  assert.ok(DEFAULT_DESCRIPTION.includes('【外貌特征】'));
+  assert.ok(DEFAULT_DESCRIPTION.includes('【性格与行为模式】'));
+  assert.ok(DEFAULT_NARRATION_SYSTEM_PROMPT.includes('不应当随意给出数值'));
+
+  const legacy = new World();
+  const legacyBody = legacy.ensureBody('default', 'N', '');
+  legacyBody.recordEvent('text', '旧时间线事件');
+  legacy.settings.narrationSystemPrompt = LEGACY_NARRATION_SYSTEM_PROMPT;
+  const restored = World.fromJSON(JSON.parse(JSON.stringify(legacy.toJSON())));
+  assert.equal(upgradeLegacyDefaults(restored), true);
+  const restoredBody = restored.getBody('default');
+  assert.equal(restoredBody.name, DEFAULT_NAME);
+  assert.equal(restoredBody.description, DEFAULT_DESCRIPTION);
+  assert.equal(restored.settings.narrationSystemPrompt, DEFAULT_NARRATION_SYSTEM_PROMPT);
+  assert.ok(restoredBody.timeline.events.some((event) => event.text === '旧时间线事件'));
+
+  const customized = new World();
+  const customBody = customized.ensureBody('default', 'N', '保留我的人设');
+  customBody.recordEvent('text', '自定义世界');
+  customized.settings.narrationSystemPrompt = '我的叙事提示词';
+  const kept = World.fromJSON(JSON.parse(JSON.stringify(customized.toJSON())));
+  assert.equal(upgradeLegacyDefaults(kept), false);
+  assert.equal(kept.getBody('default').name, 'N');
+  assert.equal(kept.getBody('default').description, '保留我的人设');
+  assert.equal(kept.settings.narrationSystemPrompt, '我的叙事提示词');
+});
 
 test('Nutrition factors keep the calibrated prototype values', () => {
   const daily = new Nutrition();

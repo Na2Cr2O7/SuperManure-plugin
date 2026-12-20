@@ -29,9 +29,9 @@ export function testSteps() {
   buildSteps();
   runStep('tests', [
     '--test',
-    'packages/core/dist/test',
-    'packages/settings-server/dist/test',
-    'Deepseek Harness/test',
+    'packages/core/dist/test/*.test.js',
+    'packages/settings-server/dist/test/*.test.js',
+    'Deepseek Harness/test/*.test.mjs',
   ]);
 }
 

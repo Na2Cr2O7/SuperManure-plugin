@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
+import { DEFAULT_DESCRIPTION, DEFAULT_NAME } from '@supermanure/core';
 import { apply } from '../dist/index.js';
 
 async function waitFor(check, timeoutMs = 5000) {
@@ -256,7 +257,10 @@ test('DSH adapter registers tools/commands, runs actions, and starts its setting
     assert.equal(fake.llmCalls[0].model, 'fake-fast');
     assert.equal(fake.llmCalls[0].reasoningEffort, 'off');
     assert.equal(fake.llmCalls[0].maxTokens, 256);
-    assert.equal(fake.llmCalls[0].system, 'SYSTEM N / ');
+    assert.equal(
+      fake.llmCalls[0].system,
+      `SYSTEM ${DEFAULT_NAME} / ${DEFAULT_DESCRIPTION}`,
+    );
     assert.ok(fake.llmCalls[0].messages[0].content[0].text.includes('尿失禁'));
     let narrationCompleted = false;
     for (let attempt = 0; attempt < 40 && !narrationCompleted; attempt += 1) {

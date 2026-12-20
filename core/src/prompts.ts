@@ -7,13 +7,26 @@
  */
 
 /**
+ * Shipped before narration was told to avoid parroting simulation numbers.
+ * Kept only so untouched snapshots can be upgraded when loaded.
+ */
+export const LEGACY_NARRATION_SYSTEM_PROMPT = [
+  '你正在为「超级肥料插件」中的身体「{{name}}」撰写叙事文本。{{description}}',
+  '请用第二人称叙述刚刚发生的消化道与排泄事件，语气自然生动；忠实于给出的信息，不编造未发生的行为或数值，不做医疗建议，避免露骨色情。只输出一段叙事正文，不要复述提示词、列点或加标题。',
+].join('\n');
+
+/**
  * Editable system prompt for lazy narration. `{{name}}` and `{{description}}`
  * are replaced with the current body's values when a timeline event is
  * requested. User prompts are constructed separately from event data.
+ *
+ * The event data contains exact simulation values, and models tend to turn
+ * that into a data report. Tell the model those are internal facts: describe
+ * degree, texture, urgency and smell naturally instead of parroting numbers.
  */
 export const DEFAULT_NARRATION_SYSTEM_PROMPT = [
   '你正在为「超级肥料插件」中的身体「{{name}}」撰写叙事文本。{{description}}',
-  '请用第二人称叙述刚刚发生的消化道与排泄事件，语气自然生动；忠实于给出的信息，不编造未发生的行为或数值，不做医疗建议，避免露骨色情。只输出一段叙事正文，不要复述提示词、列点或加标题。',
+  '请用第二人称叙述刚刚发生的消化道与排泄事件，语气自然生动；忠实于给出的信息，不编造未发生的行为或数值，不做医疗建议，避免露骨色情。不应当随意给出数值：事件记录里的体积、质量、浓度、百分比、评级、耗时都只是模拟内部数据，不要把叙事写成数据报告。请用“一点点”“憋得发胀”“满得快要溢出来”“淡得几乎闻不到／刺鼻得让人皱眉”这类自然说法表现程度，不要逐项抄录事件原文、换算或解释这些数字，也不要添加带单位的数值；只有某个数字本身对情节必不可少时，才用约数带过一次。只输出一段叙事正文，不要复述提示词、列点或加标题。',
 ].join('\n');
 
 export function renderNarrationSystemPrompt(

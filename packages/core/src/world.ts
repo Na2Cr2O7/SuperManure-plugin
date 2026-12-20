@@ -5,9 +5,19 @@ import {
   consumableFromJSON,
   type ConsumableJSON,
 } from './consumables.js';
+import {
+  DEFAULT_DESCRIPTION,
+  DEFAULT_NAME,
+  LEGACY_DEFAULT_DESCRIPTION,
+  LEGACY_DEFAULT_NAME,
+} from './defaults.js';
 import { Nutrition, type NutritionData } from './nutrition.js';
 import { buildNarrationUserPrompt } from './narration.js';
-import { renderNarrationSystemPrompt } from './prompts.js';
+import {
+  DEFAULT_NARRATION_SYSTEM_PROMPT,
+  LEGACY_NARRATION_SYSTEM_PROMPT,
+  renderNarrationSystemPrompt,
+} from './prompts.js';
 import { SeededRng, type Rng } from './rng.js';
 import {
   createDefaultWorldSettings,
@@ -76,14 +86,22 @@ export class World {
     this.rng = options.rng ?? new SeededRng(options.seed);
   }
 
-  createBody(id = 'default', name = 'N', description = ''): Body {
+  createBody(
+    id = 'default',
+    name = DEFAULT_NAME,
+    description = DEFAULT_DESCRIPTION,
+  ): Body {
     if (this.bodies.has(id)) throw new Error(`body already exists: ${id}`);
     const body = new Body(this, id, name, description);
     this.bodies.set(id, body);
     return body;
   }
 
-  ensureBody(id = 'default', name = 'N', description = ''): Body {
+  ensureBody(
+    id = 'default',
+    name = DEFAULT_NAME,
+    description = DEFAULT_DESCRIPTION,
+  ): Body {
     return this.bodies.get(id) ?? this.createBody(id, name, description);
   }
 
@@ -254,11 +272,34 @@ export class World {
       const body = Body.fromJSON(world, rawBody);
       world.bodies.set(body.id, body);
     }
-    if (world.bodies.size === 0) world.createBody('default', 'N', '');
+    if (world.bodies.size === 0) world.createBody();
     for (const item of data.registry ?? []) {
       world.registry.register(consumableFromJSON(item));
     }
     world.failInterruptedNarrations();
     return world;
   }
+}
+
+/**
+ * Upgrade snapshots made before the bundled persona and number-averse
+ * narration prompt. Only untouched legacy defaults are changed; custom names,
+ * descriptions, and prompts are left exactly as stored. Call this explicitly
+ * after loading a user's snapshot so plain JSON round-trips stay deterministic.
+ */
+export function upgradeLegacyDefaults(world: World): boolean {
+  let changed = false;
+  if (world.settings.narrationSystemPrompt === LEGACY_NARRATION_SYSTEM_PROMPT) {
+    world.settings.narrationSystemPrompt = DEFAULT_NARRATION_SYSTEM_PROMPT;
+    changed = true;
+  }
+  for (const body of world.bodies.values()) {
+    if (body.name === LEGACY_DEFAULT_NAME
+      && body.description.trim() === LEGACY_DEFAULT_DESCRIPTION) {
+      body.name = DEFAULT_NAME;
+      body.description = DEFAULT_DESCRIPTION;
+      changed = true;
+    }
+  }
+  return changed;
 }

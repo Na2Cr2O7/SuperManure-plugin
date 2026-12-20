@@ -6,8 +6,13 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const source = path.join(root, 'packages', 'core');
 const target = path.join(root, 'core');
 
-fs.rmSync(target, { recursive: true, force: true });
 fs.mkdirSync(target, { recursive: true });
+// Sync inside the existing directory instead of removing it. On Windows the
+// target can still be a process's working directory, which makes removing the
+// directory itself fail with EPERM even though all of its contents are writable.
+for (const entry of fs.readdirSync(target)) {
+  fs.rmSync(path.join(target, entry), { recursive: true, force: true });
+}
 
 for (const entry of ['package.json', 'tsconfig.json', 'src', 'test', 'dist', 'README.md']) {
   const from = path.join(source, entry);

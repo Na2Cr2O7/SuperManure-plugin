@@ -27,6 +27,7 @@ Key exports:
 - `World.toJSON()` / `World.fromJSON()` snapshots, with a versioned envelope.
 - `getBodySummary()` includes detailed `diningTable`, `stomach`, and `largeIntestine` queue entries (with stable keys for deletion).
 - `applyCreative()` / `ECreativeStatus()` (and `runOperation(world, bodyId, 'creative', { creative })`) expose creative-mode edits: body values plus add/remove/clear for dining table, stomach, and large-intestine tokens.
+- `DEFAULT_NAME` / `DEFAULT_DESCRIPTION` define the bundled default persona used by new worlds. `upgradeLegacyDefaults(world)` explicitly upgrades only untouched legacy default persona/prompt data after loading a user snapshot; `World.fromJSON()` itself remains a lossless round-trip.
 - Lazy narration: `World.requestNarrationForEvent(bodyId, eventId)` builds one event's prompt only on demand; `takeNarrationRequests()` plus `completeNarration` / `failNarration` handle the asynchronous host side. `world.settings.narrationSystemPrompt` is the editable system prompt (`{{name}}`, `{{description}}`); `buildNarrationUserPrompt()` is the built-in user prompt builder.
 - `prompts.ts` holds the provisional narration prompt templates.
 

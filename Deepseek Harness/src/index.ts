@@ -7,6 +7,7 @@ import {
   OPERATION_NAMES,
   World,
   runOperation,
+  upgradeLegacyDefaults,
   type NarrationRequest,
   type OperationParams,
 } from '@supermanure/core';
@@ -190,6 +191,9 @@ function loadWorld(worldFile: string, logger: Console): World {
   try {
     const raw = JSON.parse(fs.readFileSync(worldFile, 'utf8')) as unknown;
     const world = World.fromJSON(raw);
+    if (upgradeLegacyDefaults(world)) {
+      logger.info('[supermanure] upgraded untouched legacy persona and narration defaults');
+    }
     logger.info(`[supermanure] loaded world from ${worldFile}`);
     return world;
   } catch (error) {
@@ -222,7 +226,7 @@ export function apply(ctx: any, config: any = {}): void {
   const token = loadOrCreateToken(tokenFile);
 
   let world = loadWorld(worldFile, logger);
-  world.ensureBody(BODY_ID, 'N', '');
+  world.ensureBody(BODY_ID);
 
   let disposed = false;
   let paused = false;
@@ -607,7 +611,7 @@ export function apply(ctx: any, config: any = {}): void {
     abort?.abort();
     world.failAllPendingNarrations('世界已重制');
     world.reset();
-    world.ensureBody(BODY_ID, 'N', '');
+    world.ensureBody(BODY_ID);
     dirty = true;
   }
 

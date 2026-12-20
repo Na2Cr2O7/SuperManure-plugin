@@ -18,7 +18,8 @@
 - **一个 DSH profile 共享一个身体**，存于该 profile 目录的 `supermanure/world.json`（数据目录由 `ctx.profileContext.dir` 解析；也可用 `SUPERMANURE_DATA_DIR` 覆盖）。
 - **只在 DSH 运行时推进**，没有离线补算。插件卸载/重载会保存并恢复状态。
 - **斜杠命令**：在 DSH 中执行（如 `/supermanure-status`、`/supermanure-flush`、`/supermanure-eat 白米饭 2`）。DSH 在空白会话里不渲染命令卡片；本插件会通过右下角浮层显示命令结果，开始正常对话后也会保留命令卡片。
-- **惰性叙事**：事件发生时不会自动调用模型。在 WebUI 的“时间线”标签页点击某条事件的“生成叙事/重新生成”按钮，才会为该事件请求一次模型生成并保存结果；点击“离开厕所”时，用户提示词会汇总本次如厕期间（从“前往厕所”到“离开厕所”）的全部事件。叙事 system 提示词可在设置页“叙事文本”中编辑（支持 `{{name}}`、`{{description}}` 占位符），user 提示词由 core 根据事件数据自动构造。DSH 适配器可在“叙事模型”中选择模型，默认跟随 DSH 默认模型；优先关闭深度推理（`reasoningEffort: 'off'`），不支持时使用最低档并提高 maxTokens。队列上限 64。user 提示词模板与默认 system 提示词集中在 `packages/core/src/prompts.ts` 和 `narration.ts`。
+- **惰性叙事**：事件发生时不会自动调用模型。在 WebUI 的“时间线”标签页点击某条事件的“生成叙事/重新生成”按钮，才会为该事件请求一次模型生成并保存结果；点击“离开厕所”时，用户提示词会汇总本次如厕期间（从“前往厕所”到“离开厕所”）的全部事件。叙事 system 提示词可在设置页“叙事文本”中编辑（支持 `{{name}}`、`{{description}}` 占位符），user 提示词由 core 根据事件数据自动构造；默认 system 提示词要求用自然语言描述程度，避免把体积、浓度、百分比等模拟内部数值写成数据报告。DSH 适配器可在“叙事模型”中选择模型，默认跟随 DSH 默认模型；优先关闭深度推理（`reasoningEffort: 'off'`），不支持时使用最低档并提高 maxTokens。队列上限 64。user 提示词模板与默认 system 提示词集中在 `packages/core/src/prompts.ts` 和 `narration.ts`。
+- **默认人设**：新世界及重置后的默认身体为“缄钥铃”，人设描述内置在 `packages/core/src/defaults.ts`。加载旧快照时，仅当名字和描述仍是未改动的旧默认（`N` / 空字符串）才套用新人设，自定义人设会保留；叙事提示词若仍是未改动的旧版默认，也会升级为新的反数值堆砌版本。
 - **设置界面是独立 WebUI**（默认 `127.0.0.1:38471`，端口被占用时自动顺延），由插件启动并与当前运行时共享同一个 World。页面本身不做 iframe 嵌入，而是由 DSH 设置里的链接跳转（`/plugins/supermanure/settings` 重定向到带令牌的地址；也可用 `/supermanure-settings` 命令获取直接链接）。
 - **WebUI 时间线**：设置页面提供与 `/supermanure-timeline` 对应的“时间线”标签页，可按类型筛选、调整最近条数、显示/隐藏 LLM 文本、自动刷新；数据来自同一份插件状态，只读展示。
 - **WebUI 风格**：设置页使用 7.css v0.21.1 的 Windows 7 风格组件（本地副本 `packages/settings-server/ui/7.css`，MIT）；界面标记遵循 `7CSS/index.html` 的语义与可访问性要求（label、fieldset/legend、role=tab/tabpanel、role=progressbar 等）。详见 `packages/settings-server/README.md`。

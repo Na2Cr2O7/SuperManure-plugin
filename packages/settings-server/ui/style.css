@@ -410,6 +410,73 @@ table.data-table tbody td {
   color: #a00000;
 }
 
+.creative-group > legend {
+  padding: 0 4px;
+  font-size: 9.5pt;
+}
+
+.creative-group > .hint {
+  margin-top: 0;
+}
+
+.creative-stat-grid {
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+}
+
+.creative-token-grid {
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+}
+
+.creative-actions {
+  margin-top: 8px;
+}
+
+.inline-add {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+}
+
+.inline-add .control-row {
+  gap: 6px;
+}
+
+.inline-add select {
+  min-width: 200px;
+  max-width: 320px;
+}
+
+.inline-add input[type="number"] {
+  width: 84px;
+}
+
+.creative-list {
+  margin-top: 8px;
+}
+
+.creative-list > .hint {
+  margin: 4px 0 0;
+}
+
+.creative-list .table-scroll {
+  max-height: 240px;
+  margin-top: 4px;
+  border: 1px solid #c7d8e7;
+  background: #fff;
+}
+
+.creative-subgroup {
+  margin-top: 8px;
+}
+
+.creative-subgroup > h3 {
+  margin: 6px 0 4px;
+  color: #153a5e;
+  font-size: 9.5pt;
+  font-weight: 600;
+}
+
 .danger-zone {
   margin-top: 12px;
 }

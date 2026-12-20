@@ -23,6 +23,7 @@
 - **WebUI 时间线**：设置页面提供与 `/supermanure-timeline` 对应的“时间线”标签页，可按类型筛选、调整最近条数、显示/隐藏 LLM 文本、自动刷新；数据来自同一份插件状态，只读展示。
 - **WebUI 风格**：设置页使用 7.css v0.21.1 的 Windows 7 风格组件（本地副本 `packages/settings-server/ui/7.css`，MIT）；界面标记遵循 `7CSS/index.html` 的语义与可访问性要求（label、fieldset/legend、role=tab/tabpanel、role=progressbar 等）。详见 `packages/settings-server/README.md`。
 - **实时状态详情**：状态页的“餐桌与胃”区域列出餐桌队列（名称、已吃/剩余口数、当前进食、下一口倒计时）和胃内待消化队列（第几口、消化进度、剩余 tick）；对应数据由 `getBodySummary()` 的 `diningTable` / `stomach` 数组提供。厕所设置组新增 `toilet.locked`（手动锁定/解锁，拒绝冲水）。
+- **创造模式**：WebUI 新增“创造”标签页，可直接设置饱和度、膀胱容量（尿意阈值）、抗肠易激、肠防御、厕所健康，并添加/删除/清空餐桌、胃和大肠内容。餐桌/胃可从 27 种预设添加（餐桌按份、胃按口）；大肠可添加固体或气体 token（质量、布里斯托等级、含水率、粪臭素 / 体积）。删除时校验刚读取的内容 key，内容已变化会拒绝；修改绕过正常限制并立即保存。DSH `supermanure` 工具的 `creative` action 与 core 的 `applyCreative()` 提供同样能力。
 - **兼容层**：`@supermanure/core` 不依赖 DSH；适配器只负责绑定宿主、推进 tick、持久化、暴露工具/命令、实现 LLM 叙事和启动设置服务。未来 OpenCode 适配器可复用全部核心与设置服务，只写对应的宿主胶水。
 
 ## 开发

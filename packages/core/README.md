@@ -25,6 +25,8 @@ Key exports:
 - `World`, `Body`, `StoolToken`, `Toilet`, `Consumable`, presets and the `runOperation` facade.
 - `SETTINGS_GROUPS`, `getSettingsValues`, `applySettingsPatch` for schema-driven settings UI.
 - `World.toJSON()` / `World.fromJSON()` snapshots, with a versioned envelope.
+- `getBodySummary()` includes detailed `diningTable`, `stomach`, and `largeIntestine` queue entries (with stable keys for deletion).
+- `applyCreative()` / `ECreativeStatus()` (and `runOperation(world, bodyId, 'creative', { creative })`) expose creative-mode edits: body values plus add/remove/clear for dining table, stomach, and large-intestine tokens.
 - `World.takeNarrationRequests()` plus `completeNarration` / `failNarration` for asynchronous host-side narration.
 - `prompts.ts` holds the provisional narration prompt templates.
 

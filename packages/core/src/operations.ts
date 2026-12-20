@@ -1,4 +1,5 @@
 import type { Body } from './body.js';
+import { applyCreative, ECreativeStatus } from './creative.js';
 import {
   EAppendToDiningTable,
   EToiletAvailable,
@@ -33,6 +34,7 @@ export const OPERATION_NAMES = [
   'preview_stool',
   'world_settings',
   'ticker',
+  'creative',
 ] as const;
 
 export type OperationName = typeof OPERATION_NAMES[number];
@@ -46,6 +48,8 @@ export interface OperationParams {
   offset?: number | string;
   includeLLM?: boolean;
   groupConsecutive?: boolean;
+  /** Raw creative-mode request; omit to read the creative state. */
+  creative?: unknown;
 }
 
 export interface OperationResult {
@@ -149,6 +153,13 @@ export function runOperation(
         return { ok: true, text: EWorldSettingstatus(world) };
       case 'ticker':
         return { ok: true, text: ETickerstatus(world) };
+      case 'creative': {
+        const body = requireBody(world, bodyId);
+        if (params.creative === undefined) {
+          return { ok: true, text: ECreativeStatus(world, body.id) };
+        }
+        return applyCreative(world, body.id, params.creative);
+      }
       default:
         return {
           ok: false,

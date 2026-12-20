@@ -33,6 +33,7 @@
           <button role="tab" id="tab-btn-settings" aria-controls="tab-settings" aria-selected="false">设置</button>
           <button role="tab" id="tab-btn-timeline" aria-controls="tab-timeline" aria-selected="false">时间线</button>
           <button role="tab" id="tab-btn-presets" aria-controls="tab-presets" aria-selected="false">预设</button>
+          <button role="tab" id="tab-btn-creative" aria-controls="tab-creative" aria-selected="false">创造</button>
         </menu>
 
         <article role="tabpanel" id="tab-status" aria-labelledby="tab-btn-status">
@@ -139,6 +140,130 @@
             </div>
           </div>
           <div id="presets"></div>
+        </article>
+
+        <article role="tabpanel" id="tab-creative" aria-labelledby="tab-btn-creative" hidden>
+          <div class="panel-head">
+            <div>
+              <h2>创造模式</h2>
+              <p class="hint">直接改写模拟内部状态，绕过正常限制；修改立即生效并保存。模拟仍在运行，数值之后仍会继续变化。</p>
+            </div>
+            <div class="actions">
+              <button id="creative-refresh" type="button">读取当前值</button>
+            </div>
+          </div>
+
+          <fieldset class="creative-group">
+            <legend>身体数值</legend>
+            <p class="hint">修改输入框后点击“应用数值修改”；只提交相对上次读取有变化的值。</p>
+            <div class="field-grid creative-stat-grid">
+              <div class="form-field">
+                <label class="field-label" for="creative-saturation">饱和度</label>
+                <input type="number" id="creative-saturation" data-creative-field="saturation" min="0" step="1">
+              </div>
+              <div class="form-field">
+                <label class="field-label" for="creative-bladder-capacity">膀胱容量（尿意阈值，mL）</label>
+                <input type="number" id="creative-bladder-capacity" data-creative-field="bladderCapacity" min="1" step="10">
+              </div>
+              <div class="form-field">
+                <label class="field-label" for="creative-anti-bowel">抗肠易激（0–100）</label>
+                <input type="number" id="creative-anti-bowel" data-creative-field="antiBowelSyndrome" min="0" max="100" step="0.1">
+              </div>
+              <div class="form-field">
+                <label class="field-label" for="creative-intestine-defense">肠防御</label>
+                <input type="number" id="creative-intestine-defense" data-creative-field="intestineDefense" min="0" step="0.1">
+              </div>
+              <div class="form-field">
+                <label class="field-label" for="creative-toilet-health">厕所健康（0–100）</label>
+                <input type="number" id="creative-toilet-health" data-creative-field="toiletHealth" min="0" max="100" step="0.1">
+              </div>
+            </div>
+            <div class="actions creative-actions">
+              <button id="creative-apply-stats" class="default js-action" type="button" disabled>应用数值修改</button>
+            </div>
+          </fieldset>
+
+          <fieldset class="creative-group">
+            <legend>餐桌内容</legend>
+            <div class="inline-add">
+              <div class="control-row">
+                <label for="creative-dining-preset">预设</label>
+                <select id="creative-dining-preset"></select>
+              </div>
+              <div class="control-row">
+                <label for="creative-dining-count">份数</label>
+                <input type="number" id="creative-dining-count" min="1" max="1000" step="1" value="1">
+              </div>
+              <button id="creative-add-dining" class="js-action" type="button" disabled>加入餐桌</button>
+              <button id="creative-clear-dining" class="js-action" type="button" disabled>清空餐桌</button>
+            </div>
+            <div id="creative-dining-list" class="creative-list"><p class="hint">正在加载…</p></div>
+          </fieldset>
+
+          <fieldset class="creative-group">
+            <legend>胃内容</legend>
+            <div class="inline-add">
+              <div class="control-row">
+                <label for="creative-stomach-preset">预设</label>
+                <select id="creative-stomach-preset"></select>
+              </div>
+              <div class="control-row">
+                <label for="creative-stomach-count">口数</label>
+                <input type="number" id="creative-stomach-count" min="1" max="1000" step="1" value="1">
+              </div>
+              <button id="creative-add-stomach" class="js-action" type="button" disabled>加入胃（按口）</button>
+              <button id="creative-clear-stomach" class="js-action" type="button" disabled>清空胃</button>
+            </div>
+            <div id="creative-stomach-list" class="creative-list"><p class="hint">正在加载…</p></div>
+          </fieldset>
+
+          <fieldset class="creative-group">
+            <legend>大肠内容</legend>
+            <div class="creative-subgroup">
+              <h3>添加固体粪便 token</h3>
+              <div class="field-grid creative-token-grid">
+                <div class="form-field">
+                  <label class="field-label" for="creative-stool-mass">质量（g）</label>
+                  <input type="number" id="creative-stool-mass" min="0.001" step="1" value="100">
+                </div>
+                <div class="form-field">
+                  <label class="field-label" for="creative-stool-bristol">布里斯托等级（1–7）</label>
+                  <input type="number" id="creative-stool-bristol" min="1" max="7" step="0.1" value="4.2">
+                </div>
+                <div class="form-field">
+                  <label class="field-label" for="creative-stool-fluid">含水率（%）</label>
+                  <input type="number" id="creative-stool-fluid" min="0" max="100" step="1" value="70">
+                </div>
+                <div class="form-field">
+                  <label class="field-label" for="creative-stool-skatole">粪臭素（0–100）</label>
+                  <input type="number" id="creative-stool-skatole" min="0" max="100" step="0.1" value="0">
+                </div>
+              </div>
+              <div class="actions creative-actions">
+                <button id="creative-add-stool" class="js-action" type="button" disabled>添加粪便 token</button>
+              </div>
+            </div>
+            <div class="creative-subgroup">
+              <h3>添加气体 token</h3>
+              <div class="field-grid creative-token-grid">
+                <div class="form-field">
+                  <label class="field-label" for="creative-gas-volume">体积（mL）</label>
+                  <input type="number" id="creative-gas-volume" min="0.001" step="10" value="200">
+                </div>
+                <div class="form-field">
+                  <label class="field-label" for="creative-gas-skatole">粪臭素（0–100）</label>
+                  <input type="number" id="creative-gas-skatole" min="0" max="100" step="0.1" value="0">
+                </div>
+              </div>
+              <div class="actions creative-actions">
+                <button id="creative-add-gas" class="js-action" type="button" disabled>添加气体 token</button>
+              </div>
+            </div>
+            <div id="creative-large-list" class="creative-list"><p class="hint">正在加载…</p></div>
+            <div class="actions creative-actions">
+              <button id="creative-clear-large" class="js-action" type="button" disabled>清空大肠</button>
+            </div>
+          </fieldset>
         </article>
       </section>
 

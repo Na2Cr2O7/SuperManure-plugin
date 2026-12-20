@@ -712,6 +712,7 @@ export function apply(ctx: any, config: any = {}): void {
     if (typeof args.offset === 'number' || typeof args.offset === 'string') params.offset = args.offset;
     if (typeof args.includeLLM === 'boolean') params.includeLLM = args.includeLLM;
     if (typeof args.groupConsecutive === 'boolean') params.groupConsecutive = args.groupConsecutive;
+    if (args.creative !== undefined) params.creative = args.creative;
     return params;
   }
 
@@ -720,7 +721,8 @@ export function apply(ctx: any, config: any = {}): void {
     description:
       'Read or act on the profile-wide 超级肥料插件 (SuperManure) digestion and toilet simulation. '
       + 'Actions: status, timeline, presets, registry, toilet, toilet_available, flush, unblock, '
-      + 'eat (preset, count), append_registry, preview_stool (preset), world_settings, ticker.',
+      + 'eat (preset, count), append_registry, preview_stool (preset), world_settings, ticker, '
+      + 'creative (read creative state or pass a creative request object to directly edit body values or lists).',
     parameters: {
       type: 'object',
       properties: {
@@ -756,6 +758,19 @@ export function apply(ctx: any, config: any = {}): void {
         includeLLM: {
           type: 'boolean',
           description: 'Include generated narration text in timeline output.',
+        },
+        creative: {
+          type: 'object',
+          description:
+            'Creative-mode request used when action="creative"; omit it to read the current editable state and list indices. '
+            + 'Requests: {"type":"set","values":{"saturation"?:number,"bladderCapacity"?:number,"antiBowelSyndrome"?:number,"intestineDefense"?:number,"toiletHealth"?:number}}; '
+            + '{"type":"add","target":"diningTable"|"stomach","preset":string,"count"?:integer}; '
+            + '{"type":"addToken","kind":"solid"|"gas","mass"?:number,"volume"?:number,"bristol"?:number,"fluidP"?:number,"skatole"?:number}; '
+            + '{"type":"remove","target":"diningTable"|"stomach"|"largeIntestine","index":integer,"expected"?:string}; '
+            + '{"type":"clear","target":"diningTable"|"stomach"|"largeIntestine"}. '
+            + 'List indices are zero-based. For add: diningTable count means servings, stomach count means bites; '
+            + 'bristol is 1–7, fluidP/skatole are 0–100. This bypasses normal simulation limits.',
+          additionalProperties: true,
         },
       },
       required: ['action'],

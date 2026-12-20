@@ -4,14 +4,14 @@
 
 ## 使用方式
 
-- **模型工具**：注册一个 `supermanure` 工具，支持 `status`、`timeline`、`presets`、`registry`、`toilet`、`toilet_available`、`flush`、`unblock`、`eat`、`append_registry`、`preview_stool`、`world_settings`、`ticker`。
+- **模型工具**：注册一个 `supermanure` 工具，支持 `status`、`timeline`、`presets`、`registry`、`toilet`、`toilet_available`、`flush`、`unblock`、`eat`、`append_registry`、`preview_stool`、`world_settings`、`ticker`、`creative`。`creative` 不传 `creative` 参数时返回当前创造模式状态；传入 `creative: { type: "set" | "add" | "addToken" | "remove" | "clear", ... }` 请求可改写身体数值或餐桌/胃/大肠内容。
 - **斜杠命令**：`/supermanure`（状态）、`/supermanure-status`、`/supermanure-timeline [limit] [--kind <kind>] [--offset N] [--no-llm] [--flat]`、`/supermanure-presets`、`/supermanure-registry`、`/supermanure-toilet`、`/supermanure-toilet-available`、`/supermanure-flush`、`/supermanure-unblock`、`/supermanure-append`、`/supermanure-eat <预设名> [数量]`、`/supermanure-preview <预设名>`、`/supermanure-world`、`/supermanure-ticker`、`/supermanure-settings`。
 - **命令结果提示**：在 DSH 的空白会话里，聊天区在首次模型回合前不渲染命令卡片；此时插件会在右下角浮层显示命令结果。开始正常对话后，命令结果也会作为会话中的命令卡片保留。
-- **设置页面**：独立的本地 Web 页面（7.css Windows 7 风格，提供状态、设置、时间线和预设标签页）。打开方式：
+- **设置页面**：独立的本地 Web 页面（7.css Windows 7 风格，提供状态、设置、时间线、预设和创造模式标签页）。打开方式：
   1. 在 DSH 的 **设置 → 超级肥料插件**（插件行也可进入）点击“打开超级肥料插件设置”；
   2. 或运行 `/supermanure-settings` 获取带令牌的直接链接。
 
-设置页包含实时状态（含餐桌队列与胃内消化队列详情）、世界/营养/身体/厕所/叙事参数编辑、27 种预设食物/药品列表、暂停/继续、冲水、疏通、重置和“预设加入餐桌”按钮；厕所设置含手动“锁定厕所”开关；**时间线**标签页可查看最近事件（按类型筛选、显示 LLM 文本、自动刷新、滚动到较早事件）。
+设置页包含实时状态（含餐桌队列与胃内消化队列详情）、世界/营养/身体/厕所/叙事参数编辑、27 种预设食物/药品列表、暂停/继续、冲水、疏通、重置和“预设加入餐桌”按钮；厕所设置含手动“锁定厕所”开关；**时间线**标签页可查看最近事件（按类型筛选、显示 LLM 文本、自动刷新、滚动到较早事件）；**创造**标签页可直接设置饱和度、膀胱容量、抗肠易激、肠防御、厕所健康，添加/删除/清空餐桌、胃和大肠内容（大肠支持粪便/气体 token）。
 
 ## 行为与限制
 

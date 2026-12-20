@@ -162,6 +162,28 @@ test('settings server bootstraps, authenticates, mutates, and closes', async () 
         'X-Supermanure-Request': '1',
         cookie,
       },
+      body: JSON.stringify({
+        action: 'creative',
+        type: 'set',
+        values: { saturation: 42, bladderCapacity: 700 },
+      }),
+    });
+    assert.equal(response.status, 200);
+    const creative = await response.json() as any;
+    assert.equal(creative.ok, true);
+    assert.equal(world.getBody('default').saturation, 42);
+    assert.equal(world.getBody('default').UrinaryBladderReflact, 700);
+    assert.equal(creative.status.body.saturation, 42);
+    assert.ok(Array.isArray(creative.status.body.diningTable));
+    assert.ok(Array.isArray(creative.status.body.largeIntestine));
+
+    response = await fetch(`${server.url}api/action`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Supermanure-Request': '1',
+        cookie,
+      },
       body: JSON.stringify({ action: 'pause' }),
     });
     assert.equal(response.status, 200);

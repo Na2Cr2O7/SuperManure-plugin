@@ -273,6 +273,16 @@ test('DSH adapter registers tools/commands, runs actions, and starts its setting
 
     const unknown = await fake.commands.get('supermanure-eat').handler({ rawInput: '' });
     assert.equal(unknown.kind, 'error');
+
+    const creativeState = await fake.tool.execute({ action: 'creative' });
+    assert.ok(creativeState.includes('创造模式'));
+    const creativeSet = await fake.tool.execute({
+      action: 'creative',
+      creative: { type: 'set', values: { saturation: 35 } },
+    });
+    assert.ok(creativeSet.includes('饱和度=35.0'));
+    const creativeAfter = await fake.tool.execute({ action: 'creative' });
+    assert.ok(creativeAfter.includes('饱和度：35.0'));
   } finally {
     fake.dispose();
     await new Promise((resolve) => setTimeout(resolve, 100));

@@ -1,5 +1,6 @@
 import {
   applySettingsPatch,
+  applyCreative,
   allSettingsFields,
   getBodySummary,
   getPresetSummaries,
@@ -238,6 +239,16 @@ export class WorldSettingsBackend implements SettingsBackend {
       case 'save': {
         await this.hooks.save?.();
         return { ok: true, message: '已保存。', status: this.buildStatus() };
+      }
+      case 'creative': {
+        const result = applyCreative(this.world, this.bodyId(), args);
+        if (result.ok) await this.hooks.save?.();
+        return {
+          ok: result.ok,
+          message: result.text,
+          status: this.buildStatus(),
+          data: result.data,
+        };
       }
       case 'flush':
       case 'unblock':

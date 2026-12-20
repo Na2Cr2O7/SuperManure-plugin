@@ -39,6 +39,7 @@ export interface BodySummary {
   currentEating: string | null;
   diningTable: DiningTableSummaryItem[];
   stomach: StomachSummaryItem[];
+  largeIntestine: LargeIntestineSummaryItem[];
   antiBowelSyndrome: number;
   intestineDefense: number;
   defenseRecoverDays: number;
@@ -66,6 +67,7 @@ export interface BodySummary {
 
 /** One full serving waiting on (or currently leaving) the dining table. */
 export interface DiningTableSummaryItem {
+  key: string;
   displayName: string;
   kind: string;
   /** Remaining bites in this serving. */
@@ -80,6 +82,7 @@ export interface DiningTableSummaryItem {
 
 /** One bite waiting in (or currently moving through) the stomach. */
 export interface StomachSummaryItem {
+  key: string;
   displayName: string;
   kind: string;
   /** 1-based bite number within its source serving. */
@@ -93,6 +96,57 @@ export interface StomachSummaryItem {
   active: boolean;
 }
 
+/** One stool or gas token currently held by the large intestine. */
+export interface LargeIntestineSummaryItem {
+  index: number;
+  key: string;
+  isGas: boolean;
+  mess: number;
+  vol: number;
+  bristolStoolScale: number;
+  fluidP: number;
+  skatole: number;
+  elapsed: number;
+  dehydrationResistance: number;
+}
+
+/**
+ * Stable keys let the creative UI delete the item the user actually saw,
+ * without treating quickly changing clocks or digest progress as identity.
+ */
+export function diningTableItemKey(item: Consumable): string {
+  return JSON.stringify([
+    'dining',
+    item.kind,
+    item.displayName,
+    item.DefaultSlice,
+    item.TakeInterval,
+    item.DigestElapse,
+  ]);
+}
+
+export function stomachItemKey(item: Consumable): string {
+  return JSON.stringify([
+    'stomach',
+    item.kind,
+    item.displayName,
+    item.DefaultSlice,
+    item.slice,
+    item.DigestElapse,
+  ]);
+}
+
+export function largeIntestineTokenKey(token: StoolToken): string {
+  return JSON.stringify([
+    'large',
+    token.isGas,
+    token.mess,
+    token.vol,
+    token.bristolStoolScale,
+    token.dehydrationResistance,
+  ]);
+}
+
 export function getBodySummary(world: World, bodyId = 'default'): BodySummary {
   const body = world.bodies.get(bodyId);
   if (!body) throw new Error(`身体不存在：${bodyId}`);
@@ -104,6 +158,7 @@ export function getBodySummary(world: World, bodyId = 'default'): BodySummary {
   const diningTable = body.diningTable.toArray().map((item, index): DiningTableSummaryItem => {
     const active = index === 0;
     return {
+      key: diningTableItemKey(item),
       displayName: item.displayName,
       kind: item.kind,
       slice: item.slice,
@@ -119,6 +174,7 @@ export function getBodySummary(world: World, bodyId = 'default'): BodySummary {
     const spent = Math.max(0, item.tick - item.prevTick);
     const elapsed = Math.max(1, item.DigestElapse);
     return {
+      key: stomachItemKey(item),
       displayName: item.displayName,
       kind: item.kind,
       bite: Math.max(1, item.DefaultSlice - item.slice),
@@ -130,6 +186,18 @@ export function getBodySummary(world: World, bodyId = 'default'): BodySummary {
       active,
     };
   });
+  const largeIntestine = body.largeIntestine.toArray().map((token, index): LargeIntestineSummaryItem => ({
+    index,
+    key: largeIntestineTokenKey(token),
+    isGas: token.isGas,
+    mess: token.mess,
+    vol: token.vol,
+    bristolStoolScale: token.bristolStoolScale,
+    fluidP: token.fluidP,
+    skatole: token.skatole,
+    elapsed: token.elapsed,
+    dehydrationResistance: token.dehydrationResistance,
+  }));
   const toilet = body.toilet;
   let toiletSummary: BodySummary['toilet'] = null;
   if (toilet) {
@@ -187,6 +255,7 @@ export function getBodySummary(world: World, bodyId = 'default'): BodySummary {
       : null,
     diningTable,
     stomach,
+    largeIntestine,
     antiBowelSyndrome: body.antiBowelSyndrome,
     intestineDefense: body.IntestineDefense,
     defenseRecoverDays: body.DefenseRecoverDays,

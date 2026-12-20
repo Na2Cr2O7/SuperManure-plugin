@@ -8,6 +8,7 @@ import {
   Timeline,
   Toilet,
   World,
+  applyCreative,
   applySettingsPatch,
   createPreset,
   getBodySummary,
@@ -311,6 +312,97 @@ test('Body summary exposes dining table and stomach queue details', () => {
   assert.equal(summary.stomach[0]!.bite, 1);
   assert.ok(summary.stomach[0]!.digestProgress > 0);
   assert.ok((summary.stomach[0]!.digestRemainingTicks ?? -1) >= 0);
+});
+
+test('Creative mode edits body values and queue contents with stale-key protection', () => {
+  const world = newWorld();
+  world.settings.narrationMode = 'off';
+  const body = newBody(world);
+
+  const set = applyCreative(world, body.id, {
+    type: 'set',
+    values: {
+      saturation: 33,
+      bladderCapacity: 750,
+      antiBowelSyndrome: 42,
+      intestineDefense: 12.5,
+      toiletHealth: 88,
+    },
+  });
+  assert.equal(set.ok, true);
+  assert.equal(body.saturation, 33);
+  assert.equal(body.UrinaryBladderReflact, 750);
+  assert.equal(body.antiBowelSyndrome, 42);
+  assert.equal(body.IntestineDefense, 12.5);
+  assert.equal(body.toilet!.health, 88);
+
+  const invalid = applyCreative(world, body.id, {
+    type: 'set',
+    values: { saturation: -1, antiBowelSyndrome: 200 },
+  });
+  assert.equal(invalid.ok, false);
+  assert.equal(body.saturation, 33);
+  assert.equal(body.antiBowelSyndrome, 42);
+
+  assert.equal(applyCreative(world, body.id, {
+    type: 'add', target: 'diningTable', preset: '白米饭', count: 2,
+  }).ok, true);
+  assert.equal(body.diningTable.length, 2);
+  assert.equal(applyCreative(world, body.id, {
+    type: 'add', target: 'stomach', preset: '白米饭', count: 2,
+  }).ok, true);
+  assert.equal(body.stomach.length, 2);
+  assert.equal(body.stomach.at(0)!.slice, body.stomach.at(0)!.DefaultSlice - 1);
+  assert.equal(body.stomach.at(1)!.slice, body.stomach.at(1)!.DefaultSlice - 2);
+
+  assert.equal(applyCreative(world, body.id, {
+    type: 'addToken', kind: 'solid', mass: 120, bristol: 4.2, fluidP: 65, skatole: 3,
+  }).ok, true);
+  assert.equal(applyCreative(world, body.id, {
+    type: 'addToken', kind: 'gas', volume: 300, skatole: 5,
+  }).ok, true);
+  let summary = getBodySummary(world, body.id);
+  assert.equal(summary.largeIntestine.length, 2);
+  assert.equal(summary.largeIntestine.some((token) => token.isGas), true);
+  assert.ok(summary.diningTable.every((item) => typeof item.key === 'string' && item.key.length > 0));
+
+  const wrongKey = applyCreative(world, body.id, {
+    type: 'remove', target: 'largeIntestine', index: 0, expected: 'not-the-key',
+  });
+  assert.equal(wrongKey.ok, false);
+  assert.equal(body.largeIntestine.length, 2);
+
+  summary = getBodySummary(world, body.id);
+  assert.equal(applyCreative(world, body.id, {
+    type: 'remove',
+    target: 'largeIntestine',
+    index: 0,
+    expected: summary.largeIntestine[0]!.key,
+  }).ok, true);
+  assert.equal(body.largeIntestine.length, 1);
+
+  summary = getBodySummary(world, body.id);
+  assert.equal(applyCreative(world, body.id, {
+    type: 'remove',
+    target: 'diningTable',
+    index: 1,
+    expected: summary.diningTable[1]!.key,
+  }).ok, true);
+  assert.equal(body.diningTable.length, 1);
+
+  assert.equal(applyCreative(world, body.id, { type: 'clear', target: 'stomach' }).ok, true);
+  assert.equal(body.stomach.length, 0);
+  assert.equal(applyCreative(world, body.id, { type: 'clear', target: 'largeIntestine' }).ok, true);
+  assert.equal(body.largeIntestine.length, 0);
+
+  const viaOperation = runOperation(world, body.id, 'creative', {
+    creative: { type: 'set', values: { saturation: 44 } },
+  });
+  assert.equal(viaOperation.ok, true);
+  assert.equal(body.saturation, 44);
+  const state = runOperation(world, body.id, 'creative');
+  assert.equal(state.ok, true);
+  assert.ok(state.text.includes('创造模式'));
 });
 
 test('Operations eat, preview, append, flush, and registry are coordinated', () => {

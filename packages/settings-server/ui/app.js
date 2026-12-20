@@ -1,8 +1,15 @@
 (function () {
   'use strict';
 
-  const TAB_IDS = ['status', 'settings', 'timeline', 'presets'];
+  const TAB_IDS = ['status', 'settings', 'timeline', 'presets', 'creative'];
   const DEFAULT_TIMELINE_LIMIT = 50;
+  const CREATIVE_FIELDS = [
+    { key: 'saturation', label: '饱和度' },
+    { key: 'bladderCapacity', label: '膀胱容量' },
+    { key: 'antiBowelSyndrome', label: '抗肠易激' },
+    { key: 'intestineDefense', label: '肠防御' },
+    { key: 'toiletHealth', label: '厕所健康' },
+  ];
 
   const state = {
     schema: [],
@@ -20,6 +27,9 @@
     activeTab: 'status',
     timelineKinds: [],
     timelineKindLabels: {},
+    creative: {
+      baseline: null,
+    },
     timeline: {
       events: [],
       meta: null,
@@ -230,6 +240,7 @@
     if (!status || !status.body) {
       grid.append(el('div', { className: 'hint', text: state.loaded ? '暂无状态数据。' : '正在加载…' }));
       renderDigestDetails(null);
+      renderCreativeLists(null);
       return;
     }
     const body = status.body;
@@ -293,6 +304,7 @@
       $('status-updated').textContent = `上次更新 ${state.lastUpdatedAt.toLocaleTimeString()}`;
     }
     renderDigestDetails(status);
+    renderCreativeLists(status);
     syncLiveStatusValues(status);
   }
 
@@ -439,6 +451,346 @@
       node.scrollTop = previous.top;
       node.scrollLeft = previous.left;
     });
+  }
+
+  function creativeValueFromStatus(status, key) {
+    const body = status?.body;
+    if (!body) return null;
+    if (key === 'saturation') return typeof body.saturation === 'number' ? body.saturation : null;
+    if (key === 'bladderCapacity') {
+      return typeof body.urinaryBladderReflact === 'number' ? body.urinaryBladderReflact : null;
+    }
+    if (key === 'antiBowelSyndrome') {
+      return typeof body.antiBowelSyndrome === 'number' ? body.antiBowelSyndrome : null;
+    }
+    if (key === 'intestineDefense') {
+      return typeof body.intestineDefense === 'number' ? body.intestineDefense : null;
+    }
+    if (key === 'toiletHealth') {
+      return body.toilet && typeof body.toilet.health === 'number' ? body.toilet.health : null;
+    }
+    return null;
+  }
+
+  function formatInputNumber(value) {
+    const number = Number(value);
+    if (!Number.isFinite(number)) return '';
+    return String(Number(number.toFixed(4)));
+  }
+
+  function syncCreativeInputsFromStatus(status) {
+    if (!status || !status.body) return;
+    const baseline = {};
+    for (const field of CREATIVE_FIELDS) {
+      const value = creativeValueFromStatus(status, field.key);
+      const control = document.querySelector(`[data-creative-field="${field.key}"]`);
+      if (control) control.value = value === null ? '' : formatInputNumber(value);
+      if (value !== null) baseline[field.key] = value;
+    }
+    state.creative.baseline = baseline;
+  }
+
+  function readCreativeInputValues() {
+    const values = {};
+    document.querySelectorAll('[data-creative-field]').forEach((node) => {
+      const raw = node.value.trim();
+      values[node.dataset.creativeField] = raw === '' ? null : Number(raw);
+    });
+    return values;
+  }
+
+  function creativeNumbersEqual(a, b) {
+    return Number.isFinite(a) && Number.isFinite(b) && Math.abs(a - b) < 1e-9;
+  }
+
+  function creativeInputsDifferFromBaseline() {
+    const baseline = state.creative.baseline;
+    if (!baseline) return false;
+    const current = readCreativeInputValues();
+    return CREATIVE_FIELDS.some((field) => {
+      const value = current[field.key];
+      if (value === null || value === undefined) return false;
+      if (!Number.isFinite(value)) return true;
+      const previous = baseline[field.key];
+      return typeof previous === 'number' && !creativeNumbersEqual(value, previous);
+    });
+  }
+
+  function readCreativeNumber(id, label) {
+    const node = $(id);
+    const raw = node ? node.value.trim() : '';
+    const value = raw === '' ? Number.NaN : Number(raw);
+    if (!Number.isFinite(value)) {
+      toast(`${label}必须是数字。`, 'error');
+      if (node) node.focus();
+      return null;
+    }
+    return value;
+  }
+
+  function readCreativeCount(id, label) {
+    const node = $(id);
+    const value = node ? Number(node.value) : Number.NaN;
+    if (!Number.isInteger(value) || value < 1 || value > 1000) {
+      toast(`${label}必须是 1–1000 的整数。`, 'error');
+      if (node) node.focus();
+      return null;
+    }
+    return value;
+  }
+
+  async function applyCreativeStats() {
+    if (state.actionBusy || state.saving || !state.loaded) return;
+    const current = readCreativeInputValues();
+    const baseline = state.creative.baseline || {};
+    const patch = {};
+    for (const field of CREATIVE_FIELDS) {
+      const value = current[field.key];
+      if (!Number.isFinite(value)) {
+        toast(`${field.label}必须是数字。`, 'error');
+        const control = document.querySelector(`[data-creative-field="${field.key}"]`);
+        if (control) control.focus();
+        return;
+      }
+      const previous = baseline[field.key];
+      if (typeof previous === 'number' && creativeNumbersEqual(value, previous)) continue;
+      patch[field.key] = value;
+    }
+    if (Object.keys(patch).length === 0) {
+      toast('没有修改。', '');
+      return;
+    }
+    const result = await doAction(
+      'creative',
+      { type: 'set', values: patch },
+      `已应用 ${Object.keys(patch).length} 项身体数值。`,
+    );
+    if (result) syncCreativeInputsFromStatus(state.status);
+  }
+
+  function populateCreativePresets() {
+    for (const id of ['creative-dining-preset', 'creative-stomach-preset']) {
+      const select = $(id);
+      if (!select) continue;
+      const previous = select.value;
+      clear(select);
+      for (const preset of state.presets) {
+        select.append(el('option', {
+          value: preset.name,
+          text: preset.displayName || preset.name,
+        }));
+      }
+      if (state.presets.some((preset) => preset.name === previous)) select.value = previous;
+    }
+  }
+
+  async function addCreativePreset(target) {
+    const isDining = target === 'diningTable';
+    const preset = $(isDining ? 'creative-dining-preset' : 'creative-stomach-preset')?.value;
+    if (!preset) {
+      toast('请先选择预设。', 'error');
+      return;
+    }
+    const count = readCreativeCount(
+      isDining ? 'creative-dining-count' : 'creative-stomach-count',
+      isDining ? '份数' : '口数',
+    );
+    if (count === null) return;
+    const result = await doAction(
+      'creative',
+      { type: 'add', target, preset, count },
+      `已向${isDining ? '餐桌' : '胃'}加入 ${count} ${isDining ? '份' : '口'}「${preset}」。`,
+    );
+    if (result) syncCreativeInputsFromStatus(state.status);
+  }
+
+  async function addCreativeStoolToken() {
+    const mass = readCreativeNumber('creative-stool-mass', '质量');
+    if (mass === null) return;
+    const bristol = readCreativeNumber('creative-stool-bristol', '布里斯托等级');
+    if (bristol === null) return;
+    const fluidP = readCreativeNumber('creative-stool-fluid', '含水率');
+    if (fluidP === null) return;
+    const skatole = readCreativeNumber('creative-stool-skatole', '粪臭素');
+    if (skatole === null) return;
+    const result = await doAction(
+      'creative',
+      { type: 'addToken', kind: 'solid', mass, bristol, fluidP, skatole },
+      '已向大肠添加固体 token。',
+    );
+    if (result) syncCreativeInputsFromStatus(state.status);
+  }
+
+  async function addCreativeGasToken() {
+    const volume = readCreativeNumber('creative-gas-volume', '体积');
+    if (volume === null) return;
+    const skatole = readCreativeNumber('creative-gas-skatole', '粪臭素');
+    if (skatole === null) return;
+    const result = await doAction(
+      'creative',
+      { type: 'addToken', kind: 'gas', volume, skatole },
+      '已向大肠添加气体 token。',
+    );
+    if (result) syncCreativeInputsFromStatus(state.status);
+  }
+
+  function removeCreativeItem(target, index, key, label) {
+    doAction(
+      'creative',
+      { type: 'remove', target, index, expected: key },
+      `已删除${label}。`,
+    ).then((result) => {
+      if (result) syncCreativeInputsFromStatus(state.status);
+    });
+  }
+
+  function clearCreativeTarget(target, label) {
+    if (!window.confirm(`确定要清空${label}吗？`)) return;
+    doAction('creative', { type: 'clear', target }, `已清空${label}。`).then((result) => {
+      if (result) syncCreativeInputsFromStatus(state.status);
+    });
+  }
+
+  function renderCreativeTable(container, listName, headers, rows, emptyMessage) {
+    clear(container);
+    if (rows.length === 0) {
+      container.append(el('p', { className: 'hint', text: emptyMessage }));
+      return;
+    }
+    const table = el('table', { className: 'data-table' });
+    table.append(el('thead', null, el('tr', null,
+      ...headers.map((header) => el('th', { scope: 'col', text: header })),
+    )));
+    table.append(el('tbody', null, rows));
+    container.append(el('div', {
+      className: 'table-scroll has-scrollbar creative-list-scroll',
+      data: { creativeList: listName },
+    }, table));
+  }
+
+  function renderCreativeLists(status) {
+    const root = $('tab-creative');
+    if (!root) return;
+    const previousScroll = {};
+    root.querySelectorAll('[data-creative-list]').forEach((node) => {
+      previousScroll[node.dataset.creativeList] = {
+        top: node.scrollTop,
+        left: node.scrollLeft,
+      };
+    });
+
+    const diningContainer = $('creative-dining-list');
+    const stomachContainer = $('creative-stomach-list');
+    const largeContainer = $('creative-large-list');
+    const body = status?.body;
+    const dining = Array.isArray(body?.diningTable) ? body.diningTable : [];
+    const stomach = Array.isArray(body?.stomach) ? body.stomach : [];
+    const large = Array.isArray(body?.largeIntestine) ? body.largeIntestine : [];
+
+    const diningRows = dining.map((item, index) => {
+      const total = Math.max(1, Number(item.defaultSlice) || 0);
+      const remaining = Math.max(0, Number(item.slice) || 0);
+      const eaten = Math.max(0, total - remaining);
+      return el('tr', null,
+        el('td', { text: String(index + 1) }),
+        el('td', null,
+          el('div', { text: item.displayName || '—' }),
+          el('div', { className: 'hint', text: item.active ? '正在吃' : '排队中' }),
+        ),
+        el('td', { text: `已吃 ${formatNumber(eaten)} / ${formatNumber(total)} 口 · 剩余 ${formatNumber(remaining)} 口` }),
+        el('td', null, el('button', {
+          type: 'button',
+          className: 'js-action',
+          text: '删除',
+          onClick: () => removeCreativeItem(
+            'diningTable',
+            index,
+            item.key,
+            `餐桌的「${item.displayName || '该项'}」`,
+          ),
+        })),
+      );
+    });
+    renderCreativeTable(
+      diningContainer,
+      'dining',
+      ['#', '名称', '用餐进度', '操作'],
+      diningRows,
+      '餐桌是空的。',
+    );
+
+    const stomachRows = stomach.map((item, index) => {
+      const progress = Math.max(0, Math.min(100, Number(item.digestProgress) || 0));
+      return el('tr', null,
+        el('td', { text: String(index + 1) }),
+        el('td', null,
+          el('div', { text: item.displayName || '—' }),
+          el('div', { className: 'hint', text: item.active ? '消化中' : '等待消化' }),
+        ),
+        el('td', { text: `第 ${formatNumber(item.bite)} / ${formatNumber(item.defaultSlice)} 口` }),
+        el('td', { text: `${formatNumber(progress, 1)}%` }),
+        el('td', null, el('button', {
+          type: 'button',
+          className: 'js-action',
+          text: '删除',
+          onClick: () => removeCreativeItem(
+            'stomach',
+            index,
+            item.key,
+            `胃内的「${item.displayName || '该项'}」`,
+          ),
+        })),
+      );
+    });
+    renderCreativeTable(
+      stomachContainer,
+      'stomach',
+      ['#', '名称', '口次', '消化进度', '操作'],
+      stomachRows,
+      '胃是空的。',
+    );
+
+    const largeRows = large.map((token, index) => {
+      const isGas = Boolean(token.isGas);
+      const amount = isGas
+        ? `${formatNumber(token.vol)} mL`
+        : `${formatNumber(token.mess)} g`;
+      const details = isGas
+        ? `粪臭素 ${formatNumber(token.skatole)}`
+        : `布里斯托 ${formatNumber(token.bristolStoolScale / 100, 2)} 级 · 含水 ${formatNumber(token.fluidP)}% · 粪臭素 ${formatNumber(token.skatole)}`;
+      return el('tr', null,
+        el('td', { text: String(index + 1) }),
+        el('td', { text: isGas ? '气体' : '固体' }),
+        el('td', { text: amount }),
+        el('td', { text: details }),
+        el('td', null, el('button', {
+          type: 'button',
+          className: 'js-action',
+          text: '删除',
+          onClick: () => removeCreativeItem(
+            'largeIntestine',
+            index,
+            token.key,
+            `大肠的${isGas ? '气体' : '固体'} token`,
+          ),
+        })),
+      );
+    });
+    renderCreativeTable(
+      largeContainer,
+      'large',
+      ['#', '类型', '数量', '详情', '操作'],
+      largeRows,
+      '大肠是空的。',
+    );
+
+    root.querySelectorAll('[data-creative-list]').forEach((node) => {
+      const previous = previousScroll[node.dataset.creativeList];
+      if (!previous) return;
+      node.scrollTop = previous.top;
+      node.scrollLeft = previous.left;
+    });
+    applyActionState();
   }
 
   function fieldInput(field, value, controlId) {
@@ -802,6 +1154,9 @@
     if (tabId === 'timeline') {
       refreshTimeline({ initial: true });
     }
+    if (tabId === 'creative') {
+      syncCreativeInputsFromStatus(state.status);
+    }
   }
 
   function initTabs() {
@@ -899,6 +1254,8 @@
     renderStatus();
     renderForm();
     renderPresets();
+    populateCreativePresets();
+    syncCreativeInputsFromStatus(state.status);
     populateTimelineKinds();
     applyActionState();
     setFooterStatus('已连接 · 超级肥料插件');
@@ -1131,8 +1488,25 @@
       state.timeline.stickToBottom = scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight < 48;
     });
 
+    $('creative-refresh').addEventListener('click', () => {
+      if (!state.status || !state.status.body) {
+        toast('状态尚未加载。', 'error');
+        return;
+      }
+      syncCreativeInputsFromStatus(state.status);
+      toast('已读取当前身体数值。', 'ok');
+    });
+    $('creative-apply-stats').addEventListener('click', applyCreativeStats);
+    $('creative-add-dining').addEventListener('click', () => addCreativePreset('diningTable'));
+    $('creative-add-stomach').addEventListener('click', () => addCreativePreset('stomach'));
+    $('creative-add-stool').addEventListener('click', addCreativeStoolToken);
+    $('creative-add-gas').addEventListener('click', addCreativeGasToken);
+    $('creative-clear-dining').addEventListener('click', () => clearCreativeTarget('diningTable', '餐桌'));
+    $('creative-clear-stomach').addEventListener('click', () => clearCreativeTarget('stomach', '胃'));
+    $('creative-clear-large').addEventListener('click', () => clearCreativeTarget('largeIntestine', '大肠'));
+
     window.addEventListener('beforeunload', (event) => {
-      if (!state.dirty) return;
+      if (!state.dirty && !creativeInputsDifferFromBaseline()) return;
       event.preventDefault();
       event.returnValue = '';
     });

@@ -14,7 +14,7 @@ for (const entry of fs.readdirSync(target)) {
   fs.rmSync(path.join(target, entry), { recursive: true, force: true });
 }
 
-for (const entry of ['package.json', 'tsconfig.json', 'src', 'test', 'dist', 'README.md']) {
+for (const entry of ['AGENTS.md', 'package.json', 'tsconfig.json', 'src', 'test', 'dist', 'README.md']) {
   const from = path.join(source, entry);
   if (!fs.existsSync(from)) continue;
   fs.cpSync(from, path.join(target, entry), { recursive: true });

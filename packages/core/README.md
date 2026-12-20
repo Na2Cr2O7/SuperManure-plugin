@@ -2,6 +2,8 @@
 
 Framework-agnostic TypeScript simulation core for 超级肥料插件（SuperManure）. It has no file, network, timer, React, or DSH dependency: hosts supply the clock/tick driver, persistence, narration LLM, and UI.
 
+代码 Agent 修改本包前请先读 [AGENTS.md](./AGENTS.md)：其中说明了模块边界、tick 顺序、惰性叙事状态机、快照兼容性和常见改动清单。
+
 ```ts
 import {
   World,
@@ -10,7 +12,7 @@ import {
 } from '@supermanure/core';
 
 const world = new World({ seed: 1 });
-const body = world.ensureBody('default', 'N', '');
+const body = world.ensureBody(); // 使用内置默认人设
 body.addConsumablesToDiningTable(createPreset('白米饭', 1, world.settings));
 
 world.tick(20); // one tick = one game second at TPS 20

@@ -12,6 +12,8 @@
 | `Deepseek Harness` | DSH 插件包：工具、斜杠命令、定时推进、状态持久化、DSH LLM 叙事、设置页面入口、客户端设置区链接和命令结果浮层。 |
 | `packages/core/test`、`packages/settings-server/test`、`Deepseek Harness/test` | 数值/行为/快照/设置 API/适配器测试。 |
 
+修改 `packages/core` 的代码 Agent 请先读 [packages/core/AGENTS.md](packages/core/AGENTS.md)，其中详细说明了模块职责、tick 顺序、叙事流程、快照兼容约束和改动清单。
+
 ## 当前实现要点
 
 - **核心语言 TypeScript，Python 仅作原型参考与数值来源。**

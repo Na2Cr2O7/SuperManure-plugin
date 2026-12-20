@@ -6,8 +6,24 @@
  * Every template is deterministic except for the numbers supplied by callers.
  */
 
-export function narrationSystem(name: string, description: string): string {
-  return `为成员${name}:${description}，以第二人称生成文字`;
+/**
+ * Editable system prompt for lazy narration. `{{name}}` and `{{description}}`
+ * are replaced with the current body's values when a timeline event is
+ * requested. User prompts are constructed separately from event data.
+ */
+export const DEFAULT_NARRATION_SYSTEM_PROMPT = [
+  '你正在为「超级肥料插件」中的身体「{{name}}」撰写叙事文本。{{description}}',
+  '请用第二人称叙述刚刚发生的消化道与排泄事件，语气自然生动；忠实于给出的信息，不编造未发生的行为或数值，不做医疗建议，避免露骨色情。只输出一段叙事正文，不要复述提示词、列点或加标题。',
+].join('\n');
+
+export function renderNarrationSystemPrompt(
+  template: string,
+  name: string,
+  description: string,
+): string {
+  return template
+    .replaceAll('{{name}}', name)
+    .replaceAll('{{description}}', description);
 }
 
 export function gasNarrationPrompt(args: {
@@ -62,6 +78,20 @@ export function urinaryIncontinenceNarrationPrompt(args: {
 }): string {
   return (
     `${args.name}发生尿失禁，排出 ${args.volume.toFixed(1)}mL 尿液。`
+    + `是否处于厕所:${args.inToilet}。`
+  );
+}
+
+export function fecalIncontinenceNarrationPrompt(args: {
+  name: string;
+  count: number;
+  solidMass: number;
+  gasVolume: number;
+  inToilet: boolean;
+}): string {
+  return (
+    `${args.name}发生大便失禁：排出 ${args.count} 个内容物`
+    + `（固体 ${args.solidMass.toFixed(1)}g，气体 ${args.gasVolume.toFixed(1)}mL）。`
     + `是否处于厕所:${args.inToilet}。`
   );
 }

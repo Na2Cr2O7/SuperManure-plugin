@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "超级肥料插件 (Super Fertilizer Plugin; SuperManure, code name Thunder) — a profile-shared digestion and excretion simulation for DeepSeek Harness agents.",
+  "description": "超级肥料插件 (Super Fertilizer Plugin; SuperManure) — a profile-shared digestion and excretion simulation for DeepSeek Harness agents.",
   "exports": {
     ".": "./dist/index.js",
     "./client": "./dist/client.js",

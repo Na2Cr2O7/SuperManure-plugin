@@ -246,11 +246,6 @@
     const body = status.body;
     const world = status.world || {};
     const toilet = body.toilet;
-    const narrationLabels = {
-      off: '关闭',
-      important: '重要事件（限流）',
-      all: '完全开启',
-    };
     const solidPercent = body.defecationReflact > 0
       ? (body.solidMass / body.defecationReflact) * 100
       : 0;
@@ -260,7 +255,7 @@
     const toiletPercent = toilet ? toilet.health : 0;
     const cards = [
       statCard('身体', body.name, formatDayTime(body.day, body.dayTick)),
-      statCard('世界时钟', `${formatNumber(world.elapsed)} tick`, `TPS ${formatNumber(world.tps)} · 叙事 ${narrationLabels[world.narrationMode] || world.narrationMode}`),
+      statCard('世界时钟', `${formatNumber(world.elapsed)} tick`, `TPS ${formatNumber(world.tps)} · 叙事按需生成`),
       statCard('饱和度', formatNumber(body.saturation, 1), body.inToilet ? '在厕所' : '不在厕所', {
         progress: Math.min(100, body.saturation),
       }),
@@ -849,6 +844,7 @@
           className: [
             'form-field',
             field.type === 'boolean' ? 'form-field-inline' : '',
+            field.wide ? 'field-wide' : '',
             field.advanced ? 'advanced' : '',
             field.advanced && !state.showAdvanced ? 'is-hidden' : '',
           ].filter(Boolean).join(' '),
@@ -1021,7 +1017,7 @@
     const hasFilter = Boolean(state.timeline.kind);
     if (events.length === 0) {
       tbody.append(el('tr', null, el('td', {
-        colspan: '4',
+        colspan: '5',
         className: 'hint',
         text: hasFilter ? '没有符合当前筛选条件的事件。' : '暂无事件。',
       })));
@@ -1043,11 +1039,23 @@
         } else {
           llmChildren.push('—');
         }
+        const pending = Boolean(event.llmPending);
+        const actionLabel = pending
+          ? '生成中…'
+          : (event.llmError ? '重试' : (event.llmText ? '重新生成' : '生成叙事'));
+        const actionButton = el('button', {
+          type: 'button',
+          className: pending ? undefined : 'js-action timeline-generate',
+          disabled: pending,
+          text: actionLabel,
+          onClick: () => requestTimelineNarration(event.id),
+        });
         tbody.append(el('tr', null,
           el('td', { className: 'timeline-time', text: formatEventTime(event) }),
           el('td', { className: 'timeline-kind', text: label }),
           el('td', { text: event.text || '（无文本）' }),
           el('td', null, llmChildren),
+          el('td', { className: 'timeline-action' }, actionButton),
         ));
       }
     }
@@ -1071,6 +1079,14 @@
         scroller.scrollTop = scroller.scrollHeight;
       });
     }
+    applyActionState();
+  }
+
+  async function requestTimelineNarration(eventId) {
+    if (state.actionBusy || state.saving || !state.loaded) return;
+    const result = await doAction('narrate', { eventId }, '已请求生成叙事文本。');
+    if (!result) return;
+    await refreshTimeline({ initial: false });
   }
 
   async function refreshTimeline(options) {
@@ -1188,11 +1204,9 @@
   function ensurePolling() {
     if (pollingStarted) return;
     pollingStarted = true;
-    let tick = 0;
     setInterval(() => {
       refreshStatus();
-      tick += 1;
-      if (state.activeTab === 'timeline' && state.timeline.auto && tick % 3 === 0) {
+      if (state.activeTab === 'timeline' && state.timeline.auto) {
         refreshTimeline({ initial: false });
       }
     }, 2000);

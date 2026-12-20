@@ -129,7 +129,6 @@ test('Consumable.digest applies Duplication and vitamin D excess', () => {
 
 test('Eating a full preset accrues its nutrition and clears the stomach', () => {
   const world = newWorld();
-  world.settings.narrationMode = 'off';
   const body = newBody(world);
   const rice = createPreset('白米饭', 1, world.settings)[0]!;
   body.addConsumablesToDiningTable(rice);
@@ -146,7 +145,6 @@ test('Eating a full preset accrues its nutrition and clears the stomach', () => 
 
 test('Defecation reflex enters the toilet and emits per-token events', () => {
   const world = newWorld();
-  world.settings.narrationMode = 'off';
   const body = newBody(world);
   body.urination = 0;
   body.largeIntestine.push(new StoolToken({
@@ -203,38 +201,65 @@ test('Timeline drops oldest events beyond its cap', () => {
   assert.deepEqual(timeline.recent({ offset: 1, limit: 1 }).map((event) => event.id), [4]);
 });
 
-test('Narration modes: off, important with throttle, and full', () => {
+test('Lazy narration builds prompts on request, renders the system prompt, and gathers a toilet visit', () => {
   const world = newWorld();
   const body = newBody(world);
-  world.settings.narrationMode = 'off';
   body.urination = 100;
   body.urinate();
+  const first = body.timeline.events.at(-1)!;
+  assert.equal(first.kind, 'urinate');
+  assert.equal(first.llmPrompt, null);
   assert.equal(world.takeNarrationRequests().length, 0);
 
-  world.settings.narrationMode = 'important';
-  world.settings.narrationThrottleTicks = 100;
-  world.elapsed = 10;
-  body.urination = 100;
-  body.urinate();
-  const first = world.takeNarrationRequests();
-  assert.equal(first.length, 1);
-  assert.equal(first[0]!.kind, 'urinate');
-  assert.ok(body.timeline.events.some((event) => event.llmPrompt !== null));
-  body.urination = 100;
-  body.urinate();
-  assert.equal(world.takeNarrationRequests().length, 0);
+  body.description = '测试人设';
+  assert.equal(world.requestNarrationForEvent(body.id, first.id).ok, true);
+  assert.equal(first.llmPending, true);
+  assert.ok((first.llmPrompt as string | null)?.includes('排尿'));
+  const [request] = world.takeNarrationRequests();
+  assert.equal(request?.kind, 'urinate');
+  assert.ok(request?.system.includes('N'));
+  assert.ok(request?.system.includes('测试人设'));
+  assert.equal(world.requestNarrationForEvent(body.id, first.id).ok, false);
+  assert.equal(world.completeNarration(body.id, first.id, '这段是叙事。'), true);
+  assert.equal(first.llmText, '这段是叙事。');
+  assert.equal(first.llmPending, false);
 
-  world.settings.narrationMode = 'all';
-  body.urination = 100;
-  body.urinate();
-  body.urination = 100;
-  body.urinate();
-  assert.equal(world.takeNarrationRequests().length, 2);
+  world.settings.narrationSystemPrompt = 'SYSTEM {{name}} / {{description}}';
+  body.description = '新描述';
+  assert.equal(world.requestNarrationForEvent(body.id, first.id).ok, true);
+  const [again] = world.takeNarrationRequests();
+  assert.equal(again?.system, 'SYSTEM N / 新描述');
+  assert.equal(again?.prompt.includes('排尿'), true);
+
+  const generic = body.recordEvent('eat', '开始吃白米饭', { phase: 'start' });
+  assert.equal(world.requestNarrationForEvent(body.id, generic.id).ok, true);
+  const [genericRequest] = world.takeNarrationRequests();
+  assert.ok(genericRequest?.prompt.includes('开始吃白米饭'));
+  assert.equal(world.completeNarration(body.id, generic.id, '好吃。'), true);
+
+  body.autoGotoToilet = true;
+  body.UrinaryBladderReflact = 100;
+  body.IncontinenceUrinary = 5000;
+  body.urination = 150;
+  world.tick(2);
+  const toiletEvents = body.timeline.events.filter((event) => event.kind === 'toilet'
+    && (event.data.phase === 'enter' || event.data.phase === 'leave'));
+  const enter = toiletEvents.find((event) => event.data.phase === 'enter');
+  const leave = toiletEvents.find((event) => event.data.phase === 'leave');
+  assert.ok(enter);
+  assert.ok(leave);
+  const visitUrinations = body.timeline.events.filter((event) => event.kind === 'urinate'
+    && event.tick >= enter.tick && event.tick <= leave.tick);
+  assert.ok(visitUrinations.length >= 1);
+  assert.equal(world.requestNarrationForEvent(body.id, leave.id).ok, true);
+  const [leaveRequest] = world.takeNarrationRequests();
+  assert.ok(leaveRequest?.prompt.includes('前往厕所'));
+  assert.ok(leaveRequest?.prompt.includes('排尿'));
+  assert.ok(leaveRequest?.prompt.includes('离开厕所'));
 });
 
 test('World snapshots restore deterministically and continue identically', () => {
   const world = new World({ seed: 12345 });
-  world.settings.narrationMode = 'off';
   const body = newBody(world);
   body.addConsumablesToDiningTable(createPreset('红薯', 2, world.settings));
   body.addConsumablesToDiningTable(createPreset('白开水', 1, world.settings));
@@ -289,7 +314,6 @@ test('Settings schema reads and patches live values with validation', () => {
 
 test('Body summary exposes dining table and stomach queue details', () => {
   const world = newWorld();
-  world.settings.narrationMode = 'off';
   const body = newBody(world);
   body.addConsumablesToDiningTable(createPreset('白米饭', 1, world.settings));
   body.addConsumablesToDiningTable(createPreset('鸡蛋', 1, world.settings));
@@ -316,7 +340,6 @@ test('Body summary exposes dining table and stomach queue details', () => {
 
 test('Creative mode edits body values and queue contents with stale-key protection', () => {
   const world = newWorld();
-  world.settings.narrationMode = 'off';
   const body = newBody(world);
 
   const set = applyCreative(world, body.id, {
@@ -407,7 +430,6 @@ test('Creative mode edits body values and queue contents with stale-key protecti
 
 test('Operations eat, preview, append, flush, and registry are coordinated', () => {
   const world = newWorld();
-  world.settings.narrationMode = 'off';
   const body = newBody(world);
   const eat = runOperation(world, body.id, 'eat', { preset: '白米饭', count: 2 });
   assert.equal(eat.ok, true);

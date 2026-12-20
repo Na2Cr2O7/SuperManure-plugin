@@ -5,17 +5,10 @@ import {
   type ConsumableJSON,
 } from './consumables.js';
 import { Nutrition, type NutritionData } from './nutrition.js';
-import {
-  gasNarrationPrompt,
-  narrationSystem,
-  stoolNarrationPrompt,
-  urinateNarrationPrompt,
-  urinaryIncontinenceNarrationPrompt,
-} from './prompts.js';
 import { StoolToken, type StoolTokenData } from './stool.js';
 import { Timeline, TimelineEvent, type TimelineEventJSON } from './timeline.js';
 import { Toilet, type ToiletData } from './toilet.js';
-import { Deque, fixed, formatHMS, pct } from './util.js';
+import { Deque, fixed, pct } from './util.js';
 import type { World } from './world.js';
 
 export interface BodyData {
@@ -123,21 +116,6 @@ export class Body {
 
   recordEvent(kind: string, text: string, data: Record<string, unknown> = {}): TimelineEvent {
     return this.world.recordEvent(this, kind, text, data);
-  }
-
-  _generateText(
-    prompt: string,
-    system: string,
-    event: TimelineEvent | null = null,
-    options: { kind?: string; text?: string; data?: Record<string, unknown> } = {},
-  ): TimelineEvent {
-    const target = event ?? this.recordEvent(
-      options.kind ?? 'text',
-      options.text ?? prompt,
-      options.data ?? {},
-    );
-    this.world.requestNarration(this, target, prompt, system);
-    return target;
   }
 
   _absoluteTick(): number {
@@ -447,15 +425,10 @@ export class Body {
     this.urination = 0.0;
     const inToilet = this.inToilet && this.toilet !== null;
     if (inToilet) this.toilet!.addToStock(volume);
-    const event = this.recordEvent(
+    this.recordEvent(
       'urinate',
       `排尿 ${fixed(volume, 1)}mL${inToilet ? '（在厕所，记入马桶）' : ''}`,
       { volume, inToilet },
-    );
-    this._generateText(
-      urinateNarrationPrompt({ name: this.name, volume, inToilet: this.inToilet }),
-      narrationSystem(this.name, this.description),
-      event,
     );
   }
 
@@ -467,23 +440,11 @@ export class Body {
     const last = this.largeIntestine.back();
     if (!last || !last.isGas) return;
     const gas = this.largeIntestine.pop()!;
-    const event = this.recordEvent(
+    this.recordEvent(
       'flatulence',
       `放屁 ${fixed(gas.vol, 1)}mL（粪臭素 ${fixed(gas.skatole, 2)}）`
         + `${incontinent ? '（失禁）' : ''}`,
-      { volume: gas.vol, skatole: gas.skatole, incontinent },
-    );
-    this._generateText(
-      gasNarrationPrompt({
-        name: this.name,
-        volume: gas.vol,
-        skatole: gas.skatole,
-        inToilet: this.inToilet,
-        incontinent,
-        timeText: '',
-      }),
-      narrationSystem(this.name, this.description),
-      event,
+      { volume: gas.vol, skatole: gas.skatole, incontinent, inToilet: this.inToilet },
     );
   }
 
@@ -506,7 +467,7 @@ export class Body {
       const stillNeedUrinate = this.urination >= this.UrinaryBladderReflact;
       if (!stillNeedDefecate && !stillNeedUrinate) {
         this.inToilet = false;
-        this.recordEvent('toilet', '离开厕所');
+        this.recordEvent('toilet', '离开厕所', { phase: 'leave' });
       }
       return;
     }
@@ -528,47 +489,24 @@ export class Body {
       const reasons: string[] = [];
       if (needDefecate) reasons.push('排便反射');
       if (needUrinate) reasons.push('排尿反射');
-      this.recordEvent('toilet', `前往厕所（${reasons.join('/')}）`, { reasons });
+      this.recordEvent('toilet', `前往厕所（${reasons.join('/')}）`, { reasons, phase: 'enter' });
     }
   }
 
   emit(stool: StoolToken, defecateTicks = 0, incontinent = false): void {
-    const timeText = defecateTicks > 0
-      ? `本次排出预计用时${defecateTicks}tick（${formatHMS(defecateTicks)}）。`
-      : '';
     let summary: string;
     let kind: string;
-    let prompt: string;
     if (stool.isGas) {
       summary = `放屁 ${fixed(stool.vol, 1)}mL（粪臭素 ${fixed(stool.skatole, 2)}）`;
       kind = 'flatulence';
-      prompt = gasNarrationPrompt({
-        name: this.name,
-        volume: stool.vol,
-        skatole: stool.skatole,
-        inToilet: this.inToilet,
-        incontinent,
-        timeText,
-      });
     } else {
       summary = `排出大便 ${fixed(stool.mess, 1)}g（布里斯托 ${fixed(stool.bristolStoolScale / 100, 2)} 级，`
         + `含水率 ${fixed(stool.fluidP, 1)}%，粪臭素 ${fixed(stool.skatole, 2)}）`;
       kind = 'defecate';
-      prompt = stoolNarrationPrompt({
-        name: this.name,
-        mess: stool.mess,
-        bristolStoolScale: stool.bristolStoolScale,
-        fluidP: stool.fluidP,
-        skatole: stool.skatole,
-        elapsed: stool.elapsed,
-        inToilet: this.inToilet,
-        incontinent,
-        timeText,
-      });
     }
     if (defecateTicks > 0) summary += `，预计用时 ${defecateTicks} tick`;
     if (incontinent) summary += '（失禁）';
-    const event = this.recordEvent(kind, summary, {
+    this.recordEvent(kind, summary, {
       isGas: stool.isGas,
       mess: stool.mess,
       vol: stool.vol,
@@ -578,8 +516,8 @@ export class Body {
       elapsed: stool.elapsed,
       defecateTicks,
       incontinent,
+      inToilet: this.inToilet,
     });
-    this._generateText(prompt, narrationSystem(this.name, this.description), event);
   }
 
   static _mergeTokens(tokens: StoolToken[]): StoolToken {
@@ -614,7 +552,7 @@ export class Body {
     this.recordEvent(
       'incontinence',
       `大便失禁：排出 ${count} 个内容物（固体 ${fixed(solidMass, 1)}g，气体 ${fixed(gasVolume, 1)}mL）`,
-      { count, solidMass, gasVolume },
+      { count, solidMass, gasVolume, inToilet: this.inToilet },
     );
     while (this.largeIntestine.length > 0) {
       const stool = this.largeIntestine.pop()!;
@@ -625,15 +563,10 @@ export class Body {
   incontinentUrine(): void {
     const volume = this.urination;
     this.urination = 0.0;
-    const event = this.recordEvent(
+    this.recordEvent(
       'incontinence',
       `尿失禁：排出 ${fixed(volume, 1)}mL 尿液`,
-      { volume },
-    );
-    this._generateText(
-      urinaryIncontinenceNarrationPrompt({ name: this.name, volume, inToilet: this.inToilet }),
-      narrationSystem(this.name, this.description),
-      event,
+      { volume, inToilet: this.inToilet },
     );
   }
 

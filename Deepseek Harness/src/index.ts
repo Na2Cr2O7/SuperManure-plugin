@@ -643,8 +643,11 @@ export function apply(ctx: any, config: any = {}): void {
     bodyId: BODY_ID,
     hooks: {
       title: '超级肥料插件',
-      description: 'SuperManure · 代号 雷霆 · 身体模拟设置',
+      description: 'SuperManure · 身体模拟设置',
       adapterSettings: narrationAdapterSettings,
+      onNarrationRequested: () => {
+        requestNarrationDrain();
+      },
       isPaused: () => paused,
       pause: () => {
         paused = true;

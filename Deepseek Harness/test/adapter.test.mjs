@@ -217,17 +217,59 @@ test('DSH adapter registers tools/commands, runs actions, and starts its setting
     assert.equal(invalidModel.ok, false);
     assert.ok(invalidModel.errors.some((item) => item.field === 'dsh.narrationModel'));
 
+    // Lazy narration: recording an event alone never calls the model.
+    const customSystem = 'SYSTEM {{name}} / {{description}}';
     response = await fetch(apiUrl('/api/settings'), {
       method: 'PATCH',
       headers: writeHeaders,
-      body: JSON.stringify({ patch: { 'world.narrationMode': 'all', 'body.IncontinenceUrinary': 1 } }),
+      body: JSON.stringify({
+        patch: { 'world.narrationSystemPrompt': customSystem, 'body.IncontinenceUrinary': 1 },
+      }),
     });
     assert.equal(response.status, 200);
-    assert.ok(await waitFor(() => fake.llmCalls.length >= 1), 'narration is generated');
+    await new Promise((resolve) => setTimeout(resolve, 150));
+    assert.equal(fake.llmCalls.length, 0, 'no narration call happens automatically');
+
+    const findUrinationEvent = async () => {
+      for (let attempt = 0; attempt < 60; attempt += 1) {
+        const timelineResponse = await fetch(
+          apiUrl('/api/timeline?kind=incontinence&limit=20&includeLLM=0'),
+          { headers: getHeaders },
+        );
+        const timeline = await timelineResponse.json();
+        const event = timeline.events.find((item) => item.data && typeof item.data.volume === 'number');
+        if (event) return event;
+        await new Promise((resolve) => setTimeout(resolve, 50));
+      }
+      return null;
+    };
+    const firstUrination = await findUrinationEvent();
+    assert.ok(firstUrination, 'urinary incontinence event was recorded');
+    response = await fetch(apiUrl('/api/action'), {
+      method: 'POST',
+      headers: writeHeaders,
+      body: JSON.stringify({ action: 'narrate', eventId: firstUrination.id }),
+    });
+    assert.equal(response.status, 200);
+    assert.ok(await waitFor(() => fake.llmCalls.length >= 1), 'narration is generated after an explicit request');
     assert.equal(fake.llmCalls[0].provider, 'fake');
     assert.equal(fake.llmCalls[0].model, 'fake-fast');
     assert.equal(fake.llmCalls[0].reasoningEffort, 'off');
     assert.equal(fake.llmCalls[0].maxTokens, 256);
+    assert.equal(fake.llmCalls[0].system, 'SYSTEM N / ');
+    assert.ok(fake.llmCalls[0].messages[0].content[0].text.includes('尿失禁'));
+    let narrationCompleted = false;
+    for (let attempt = 0; attempt < 40 && !narrationCompleted; attempt += 1) {
+      const timelineResponse = await fetch(
+        apiUrl('/api/timeline?kind=incontinence&limit=20'),
+        { headers: getHeaders },
+      );
+      const timeline = await timelineResponse.json();
+      const event = timeline.events.find((item) => item.id === firstUrination.id);
+      if (event && event.llmText === '测试叙事。') narrationCompleted = true;
+      else await new Promise((resolve) => setTimeout(resolve, 25));
+    }
+    assert.ok(narrationCompleted, 'narration completed for the requested event');
 
     response = await fetch(apiUrl('/api/action'), {
       method: 'POST',
@@ -246,7 +288,15 @@ test('DSH adapter registers tools/commands, runs actions, and starts its setting
     response = await fetch(apiUrl('/api/settings'), {
       method: 'PATCH',
       headers: writeHeaders,
-      body: JSON.stringify({ patch: { 'world.narrationMode': 'all', 'body.IncontinenceUrinary': 1 } }),
+      body: JSON.stringify({ patch: { 'body.IncontinenceUrinary': 1 } }),
+    });
+    assert.equal(response.status, 200);
+    const secondUrination = await findUrinationEvent();
+    assert.ok(secondUrination, 'second urinary incontinence event was recorded');
+    response = await fetch(apiUrl('/api/action'), {
+      method: 'POST',
+      headers: writeHeaders,
+      body: JSON.stringify({ action: 'narrate', eventId: secondUrination.id }),
     });
     assert.equal(response.status, 200);
     assert.ok(await waitFor(() => fake.llmCalls.length > beforeSecond), 'narration uses the newly selected model');

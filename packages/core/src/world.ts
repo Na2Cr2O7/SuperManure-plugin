@@ -1,4 +1,4 @@
-import { IMPORTANT_NARRATION_KINDS, SNAPSHOT_VERSION } from './constants.js';
+import { SNAPSHOT_VERSION } from './constants.js';
 import { Body, type BodyData } from './body.js';
 import {
   ConsumableRegistry,
@@ -6,10 +6,11 @@ import {
   type ConsumableJSON,
 } from './consumables.js';
 import { Nutrition, type NutritionData } from './nutrition.js';
+import { buildNarrationUserPrompt } from './narration.js';
+import { renderNarrationSystemPrompt } from './prompts.js';
 import { SeededRng, type Rng } from './rng.js';
 import {
   createDefaultWorldSettings,
-  type NarrationMode,
   type WorldSettings,
 } from './settings.js';
 import type { TimelineEvent } from './timeline.js';
@@ -30,21 +31,24 @@ export interface WorldData {
     oneDayNutrition: NutritionData;
     MaxStoolTokensPerSplit: number;
     TimelineMaxEvents: number;
-    narrationMode: NarrationMode;
-    narrationThrottleTicks: number;
+    narrationSystemPrompt: string;
   };
   bodies: BodyData[];
   registry: ConsumableJSON[];
   rngState: number;
   elapsed: number;
   nextEventId: number;
-  lastNarrationTick: number | null;
 }
 
 export interface WorldOptions {
   seed?: number;
   rng?: Rng;
   settings?: Partial<WorldSettings>;
+}
+
+export interface NarrationRequestResult {
+  ok: boolean;
+  text: string;
 }
 
 export class World {
@@ -54,7 +58,6 @@ export class World {
   registry = new ConsumableRegistry();
   elapsed = 0;
   nextEventId = 1;
-  lastNarrationTick: number | null = null;
   private pendingNarrations: NarrationRequest[] = [];
 
   constructor(options: WorldOptions = {}) {
@@ -100,7 +103,6 @@ export class World {
     this.registry = new ConsumableRegistry();
     this.rng = new SeededRng(seed);
     this.elapsed = 0;
-    this.lastNarrationTick = null;
     this.pendingNarrations = [];
   }
 
@@ -123,30 +125,28 @@ export class World {
     }
   }
 
-  requestNarration(
-    body: Body,
-    event: TimelineEvent,
-    prompt: string,
-    system: string,
-  ): boolean {
-    const mode = this.settings.narrationMode;
-    if (mode === 'off') return false;
-    if (mode === 'important') {
-      if (!IMPORTANT_NARRATION_KINDS.has(event.kind)) return false;
-      const throttle = this.settings.narrationThrottleTicks;
-      if (
-        throttle > 0
-        && this.lastNarrationTick !== null
-        && this.elapsed - this.lastNarrationTick < throttle
-      ) {
-        return false;
-      }
-      this.lastNarrationTick = this.elapsed;
+  /**
+   * Lazy narration: only an explicit request for one timeline event queues an
+   * LLM call. The user prompt is rebuilt from stored event data at request time.
+   */
+  requestNarrationForEvent(bodyId: string, eventId: number): NarrationRequestResult {
+    const body = this.bodies.get(bodyId);
+    if (!body) return { ok: false, text: `身体不存在：${bodyId}` };
+    const event = body.timeline.events.find((item) => item.id === eventId);
+    if (!event) return { ok: false, text: `事件 #${eventId} 不存在或已被时间线丢弃。` };
+    if (event.llmPending) {
+      return { ok: false, text: `事件 #${eventId} 的叙事文本正在生成中。` };
     }
-
+    const prompt = buildNarrationUserPrompt(body, event);
+    const system = renderNarrationSystemPrompt(
+      this.settings.narrationSystemPrompt,
+      body.name,
+      body.description,
+    );
     event.llmPrompt = prompt;
     event.llmText = null;
     event.llmError = null;
+    body.lastGenerationError = null;
     this.pendingNarrations.push({
       eventId: event.id,
       bodyId: body.id,
@@ -154,7 +154,7 @@ export class World {
       system,
       kind: event.kind,
     });
-    return true;
+    return { ok: true, text: `已请求为事件 #${eventId} 生成叙事文本。` };
   }
 
   takeNarrationRequests(): NarrationRequest[] {
@@ -214,8 +214,7 @@ export class World {
         oneDayNutrition: this.settings.oneDayNutrition.toJSON(),
         MaxStoolTokensPerSplit: this.settings.MaxStoolTokensPerSplit,
         TimelineMaxEvents: this.settings.TimelineMaxEvents,
-        narrationMode: this.settings.narrationMode,
-        narrationThrottleTicks: this.settings.narrationThrottleTicks,
+        narrationSystemPrompt: this.settings.narrationSystemPrompt,
       },
       bodies: Array.from(this.bodies.values()).map((body) => body.toJSON()),
       registry: this.registry.list().map((item) => item.toJSON()),
@@ -224,7 +223,6 @@ export class World {
         : Math.floor(Math.random() * 0xffffffff),
       elapsed: this.elapsed,
       nextEventId: this.nextEventId,
-      lastNarrationTick: this.lastNarrationTick,
     };
   }
 
@@ -246,14 +244,12 @@ export class World {
         : settings.oneDayNutrition;
       settings.MaxStoolTokensPerSplit = rawSettings.MaxStoolTokensPerSplit ?? settings.MaxStoolTokensPerSplit;
       settings.TimelineMaxEvents = rawSettings.TimelineMaxEvents ?? settings.TimelineMaxEvents;
-      settings.narrationMode = rawSettings.narrationMode ?? settings.narrationMode;
-      settings.narrationThrottleTicks = rawSettings.narrationThrottleTicks ?? settings.narrationThrottleTicks;
+      settings.narrationSystemPrompt = rawSettings.narrationSystemPrompt ?? settings.narrationSystemPrompt;
     }
     const world = new World({ settings });
     world.rng = SeededRng.fromState(data.rngState ?? 1);
     world.elapsed = data.elapsed ?? 0;
     world.nextEventId = data.nextEventId ?? 1;
-    world.lastNarrationTick = data.lastNarrationTick ?? null;
     for (const rawBody of data.bodies ?? []) {
       const body = Body.fromJSON(world, rawBody);
       world.bodies.set(body.id, body);

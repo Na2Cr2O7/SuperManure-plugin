@@ -1,6 +1,5 @@
 import { Nutrition } from './nutrition.js';
-
-export type NarrationMode = 'off' | 'important' | 'all';
+import { DEFAULT_NARRATION_SYSTEM_PROMPT } from './prompts.js';
 
 export interface WorldSettings {
   tps: number;
@@ -8,9 +7,8 @@ export interface WorldSettings {
   oneDayNutrition: Nutrition;
   MaxStoolTokensPerSplit: number;
   TimelineMaxEvents: number;
-  narrationMode: NarrationMode;
-  /** Important-only narration is limited to one request per this many world ticks. */
-  narrationThrottleTicks: number;
+  /** System prompt for on-demand narration; {{name}} and {{description}} are placeholders. */
+  narrationSystemPrompt: string;
 }
 
 export function createDefaultWorldSettings(): WorldSettings {
@@ -20,7 +18,6 @@ export function createDefaultWorldSettings(): WorldSettings {
     oneDayNutrition: new Nutrition(),
     MaxStoolTokensPerSplit: 2000,
     TimelineMaxEvents: 1000,
-    narrationMode: 'off',
-    narrationThrottleTicks: 1200,
+    narrationSystemPrompt: DEFAULT_NARRATION_SYSTEM_PROMPT,
   };
 }

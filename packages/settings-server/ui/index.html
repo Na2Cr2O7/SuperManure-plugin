@@ -17,7 +17,7 @@
       <header class="app-header">
         <div>
           <h1>超级肥料插件</h1>
-          <p id="subtitle" class="subtitle">SuperManure · 代号 雷霆 · 身体模拟设置</p>
+          <p id="subtitle" class="subtitle">SuperManure · 身体模拟设置</p>
         </div>
         <div id="adapter-info" class="adapter-info"></div>
       </header>
@@ -75,7 +75,7 @@
           <div class="panel-head">
             <div>
               <h2>时间线</h2>
-              <p class="hint">按时间顺序显示，最新事件在下方；滚动到上方可查看较早事件。</p>
+              <p class="hint">按时间顺序显示，最新事件在下方；滚动到上方可查看较早事件。叙事文本不会自动生成，点击某条事件的“生成叙事”按钮才调用模型。</p>
             </div>
             <div class="actions">
               <button id="timeline-refresh" type="button">刷新</button>
@@ -111,10 +111,11 @@
           <div id="timeline-scroll" class="timeline-scroll has-scrollbar">
             <table class="data-table">
               <colgroup>
-                <col style="width: 15%">
-                <col style="width: 10%">
-                <col style="width: 45%">
-                <col style="width: 30%">
+                <col style="width: 12%">
+                <col style="width: 8%">
+                <col style="width: 35%">
+                <col style="width: 33%">
+                <col style="width: 12%">
               </colgroup>
               <thead>
                 <tr>
@@ -122,6 +123,7 @@
                   <th scope="col">类型</th>
                   <th scope="col">内容</th>
                   <th scope="col">LLM 文本</th>
+                  <th scope="col">操作</th>
                 </tr>
               </thead>
               <tbody id="timeline-body"></tbody>
@@ -273,7 +275,7 @@
         <button id="action-reset" class="js-action" type="button" disabled>重置世界</button>
       </fieldset>
 
-      <p class="app-footer">超级肥料插件 · SuperManure · 代号 雷霆 · 独立设置页面</p>
+      <p class="app-footer">超级肥料插件 · SuperManure · 独立设置页面</p>
     </div>
     <div class="status-bar">
       <p class="status-bar-field" id="status-footer-field">等待连接</p>

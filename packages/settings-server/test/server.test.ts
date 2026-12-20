@@ -9,7 +9,6 @@ import {
 test('settings server bootstraps, authenticates, mutates, and closes', async () => {
   const world = new World({ rng: { random: () => 0.5 } });
   const body = world.ensureBody('default', 'N', '');
-  world.settings.narrationMode = 'off';
   const firstEvent = body.recordEvent('text', '时间线测试事件 A');
   firstEvent.llmPrompt = '测试提示词';
   firstEvent.llmText = '生成的文本';
@@ -96,7 +95,7 @@ test('settings server bootstraps, authenticates, mutates, and closes', async () 
     assert.equal(timeline.events[0].kind, 'eat');
     assert.equal(timeline.events[0].llmPrompt, null);
     assert.equal(timeline.events[0].llmText, null);
-    assert.equal(timeline.events[0].llmPending, false);
+    assert.equal(timeline.events[0].llmPending, true);
 
     response = await fetch(`${server.url}api/timeline?kind=not-a-kind`, { headers: auth });
     timeline = await response.json() as any;

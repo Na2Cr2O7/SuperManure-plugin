@@ -21,6 +21,8 @@ export interface SettingsFieldDef {
   maxLength?: number;
   options?: readonly { value: string; label: string }[];
   advanced?: boolean;
+  /** Long-form field that should span the whole form grid. */
+  wide?: boolean;
 }
 
 export interface SettingsGroupDef {
@@ -146,19 +148,12 @@ export const SETTINGS_GROUPS: readonly SettingsGroupDef[] = [
   {
     id: 'narration',
     title: '叙事文本',
-    description: '默认关闭。开启后会由宿主适配器额外发起后台文本生成请求（消耗模型额度）；DSH 适配器可在下方“叙事模型”中选择模型，默认跟随 DSH 默认模型。重要事件指排便、排尿、失禁并按间隔限流；完全开启还会为排气等事件生成文本。当前提示词仍是原型占位文案，后续会调整。',
+    description: '惰性生成：不会自动为事件写叙事，只有在时间线中点击“生成叙事”时才调用模型。这里编辑的是 system 提示词（user 提示词由事件数据自动构造）；支持 {{name}} 与 {{description}} 占位符。DSH 适配器可在下方“叙事模型”中选择模型，默认跟随 DSH 默认模型。',
     fields: [
-      field('world', 'narrationMode', '叙事文本模式', 'enum', {
-        options: [
-          { value: 'off', label: '关闭（仅确定性事件）' },
-          { value: 'important', label: '仅重要事件（排便/排尿/失禁，限流）' },
-          { value: 'all', label: '完全开启（含排气等全部事件）' },
-        ],
-        description: '重要事件 = 排便、排尿、失禁；完全开启 = 所有原本会触发文本生成的事件（包括排气）。',
-      }),
-      number('world', 'narrationThrottleTicks', '重要事件最小间隔', {
-        min: 0, step: 60, unit: 'tick',
-        description: '仅“重要事件”模式使用；0 表示不额外限流。20 TPS 下 1200 tick ≈ 60 秒。',
+      field('world', 'narrationSystemPrompt', '叙事系统提示词（system）', 'string', {
+        maxLength: 20000,
+        wide: true,
+        description: '支持占位符 {{name}} 和 {{description}}。修改只影响之后请求的叙事生成，不会改写已有时间线文本。',
       }),
     ],
   },

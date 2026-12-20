@@ -10,7 +10,6 @@ import type {
 export interface SettingsWorldStatus {
   elapsed: number;
   tps: number;
-  narrationMode: string;
   Duplication: number;
   bodies: number;
   registryCount: number;

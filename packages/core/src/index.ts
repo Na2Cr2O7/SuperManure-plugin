@@ -9,6 +9,7 @@ export * from './toilet.js';
 export * from './consumables.js';
 export * from './presets.js';
 export * from './prompts.js';
+export * from './narration.js';
 export * from './body.js';
 export * from './world.js';
 export * from './schema.js';

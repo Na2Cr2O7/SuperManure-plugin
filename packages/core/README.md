@@ -1,6 +1,6 @@
 # @supermanure/core
 
-Framework-agnostic TypeScript simulation core for 超级肥料插件（SuperManure，代号 雷霆）. It has no file, network, timer, React, or DSH dependency: hosts supply the clock/tick driver, persistence, narration LLM, and UI.
+Framework-agnostic TypeScript simulation core for 超级肥料插件（SuperManure）. It has no file, network, timer, React, or DSH dependency: hosts supply the clock/tick driver, persistence, narration LLM, and UI.
 
 ```ts
 import {
@@ -27,7 +27,7 @@ Key exports:
 - `World.toJSON()` / `World.fromJSON()` snapshots, with a versioned envelope.
 - `getBodySummary()` includes detailed `diningTable`, `stomach`, and `largeIntestine` queue entries (with stable keys for deletion).
 - `applyCreative()` / `ECreativeStatus()` (and `runOperation(world, bodyId, 'creative', { creative })`) expose creative-mode edits: body values plus add/remove/clear for dining table, stomach, and large-intestine tokens.
-- `World.takeNarrationRequests()` plus `completeNarration` / `failNarration` for asynchronous host-side narration.
+- Lazy narration: `World.requestNarrationForEvent(bodyId, eventId)` builds one event's prompt only on demand; `takeNarrationRequests()` plus `completeNarration` / `failNarration` handle the asynchronous host side. `world.settings.narrationSystemPrompt` is the editable system prompt (`{{name}}`, `{{description}}`); `buildNarrationUserPrompt()` is the built-in user prompt builder.
 - `prompts.ts` holds the provisional narration prompt templates.
 
 `packages/core` is the canonical source. The top-level `core/` directory is a synchronized copy for reuse in other agent-framework adapters; the repository build regenerates it with `scripts/sync-core.mjs`.

@@ -34,6 +34,8 @@ export interface WorldBackendHooks {
   save?: () => void | Promise<void>;
   adapterInfo?: () => Record<string, unknown>;
   extraStatus?: () => Record<string, unknown>;
+  /** Wake the adapter's narration pump after a timeline event is requested. */
+  onNarrationRequested?: () => void | Promise<void>;
   /** Adapter-specific schema and persistence, merged after the core settings. */
   adapterSettings?: AdapterSettingsBackend;
   title?: string;
@@ -69,7 +71,6 @@ export class WorldSettingsBackend implements SettingsBackend {
       world: {
         elapsed: this.world.elapsed,
         tps: this.world.settings.tps,
-        narrationMode: this.world.settings.narrationMode,
         Duplication: this.world.settings.Duplication,
         bodies: this.world.bodies.size,
         registryCount: this.world.registry.list().length,
@@ -127,7 +128,7 @@ export class WorldSettingsBackend implements SettingsBackend {
       return {
         ...base,
         label: TIMELINE_KIND_LABELS[event.kind] ?? event.kind,
-        llmPending: includeLLM && event.llmPending,
+        llmPending: event.llmPending,
         timestamp: event.timestamp,
       };
     });
@@ -249,6 +250,21 @@ export class WorldSettingsBackend implements SettingsBackend {
           status: this.buildStatus(),
           data: result.data,
         };
+      }
+      case 'narrate': {
+        const eventId = typeof args.eventId === 'number'
+          ? args.eventId
+          : Number(args.eventId);
+        if (!Number.isInteger(eventId)) {
+          return { ok: false, message: 'eventId 必须是整数。', status: this.buildStatus() };
+        }
+        const result = this.world.requestNarrationForEvent(this.bodyId(), eventId);
+        if (!result.ok) {
+          return { ok: false, message: result.text, status: this.buildStatus() };
+        }
+        await this.hooks.onNarrationRequested?.();
+        await this.hooks.save?.();
+        return { ok: true, message: result.text, status: this.buildStatus() };
       }
       case 'flush':
       case 'unblock':

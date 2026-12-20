@@ -53,7 +53,7 @@ export function EWorldSettingstatus(world: World): string {
     `- 每日推荐：碳水化合物 ${fixed(n.carbohydrate, 1)}g，蛋白质 ${fixed(n.protein, 1)}g，`
       + `脂肪 ${fixed(n.fat, 1)}g，维生素D ${fixed(n.vitaminD, 1)}μg，`
       + `水 ${fixed(n.hydrogenoxide, 1)}mL，膳食纤维 ${fixed(n.fiber, 1)}g`,
-    `- 叙事文本：${world.settings.narrationMode}，重要事件最小间隔 ${world.settings.narrationThrottleTicks} tick`,
+    `- 叙事文本：惰性生成（点击时间线事件请求模型）；system 提示词 ${world.settings.narrationSystemPrompt.length} 字符`,
   ].join('\n');
 }
 

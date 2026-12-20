@@ -257,6 +257,14 @@ body {
   min-width: 0;
 }
 
+.form-field.field-wide {
+  grid-column: 1 / -1;
+}
+
+.field-wide textarea {
+  min-height: 140px;
+}
+
 .form-field-inline {
   flex-direction: row;
   flex-wrap: wrap;
@@ -381,19 +389,31 @@ table.data-table tbody td {
 }
 
 .timeline-scroll th:nth-child(1) {
-  width: 15%;
+  width: 12%;
 }
 
 .timeline-scroll th:nth-child(2) {
-  width: 10%;
+  width: 8%;
 }
 
 .timeline-scroll th:nth-child(3) {
-  width: 45%;
+  width: 35%;
 }
 
 .timeline-scroll th:nth-child(4) {
-  width: 30%;
+  width: 33%;
+}
+
+.timeline-scroll th:nth-child(5) {
+  width: 12%;
+}
+
+.timeline-scroll table {
+  min-width: 820px;
+}
+
+.timeline-action {
+  white-space: nowrap;
 }
 
 .timeline-time,

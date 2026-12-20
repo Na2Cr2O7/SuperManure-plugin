@@ -45,7 +45,6 @@ export interface BodySummary {
   defenseRecoverDays: number;
   vitaminDExcessRatio: number;
   DefaultManureFactor: number;
-  narrationMode: string;
   timelineCount: number;
   lastMessage: string;
   lastGenerationError: string | null;
@@ -261,7 +260,6 @@ export function getBodySummary(world: World, bodyId = 'default'): BodySummary {
     defenseRecoverDays: body.DefenseRecoverDays,
     vitaminDExcessRatio: body.getVitaminDExcessRatio(),
     DefaultManureFactor: body.DefaultManureFactor,
-    narrationMode: world.settings.narrationMode,
     timelineCount: body.timeline.length,
     lastMessage: body.lastMessage,
     lastGenerationError: body.lastGenerationError,

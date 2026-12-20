@@ -8,7 +8,7 @@ window.__ModuleLoader__.load({
     const en = {
       nav: 'Super Fertilizer Plugin',
       title: 'Super Fertilizer Plugin settings',
-      body: '超级肥料插件 (Super Fertilizer Plugin; SuperManure, code name Thunder) is configured on an independent local web page. It runs only while DSH is running and uses one body shared by this profile. The page also lets you choose the model used for narration and includes a Creative tab for editing body and digestive contents.',
+      body: '超级肥料插件 (Super Fertilizer Plugin; SuperManure) is configured on an independent local web page. It runs only while DSH is running and uses one body shared by this profile. The page lets you choose the narration model, edit the narration system prompt, generate narration on demand from timeline events, and use the Creative tab for editing body and digestive contents.',
       open: 'Open Super Fertilizer Plugin settings',
       fallbackLink: 'If the link does not open, run /supermanure-settings in any session to get a direct link. The link contains a local access token — keep it private.',
       fallbackCommand: 'Run /supermanure-settings in any session to get the settings link; this DSH surface does not expose an HTTP link. The returned link contains a local access token — keep it private.',
@@ -22,7 +22,7 @@ window.__ModuleLoader__.load({
     const zh = {
       nav: '超级肥料插件',
       title: '超级肥料插件设置',
-      body: '超级肥料插件（SuperManure，代号 雷霆）的消化道模拟参数位于独立的本地设置页面。模拟只在 DSH 运行时推进，并且整个档案共享同一个身体。设置页也可以选择用于叙事文本的模型，并在“创造”标签页直接编辑身体与消化道内容。',
+      body: '超级肥料插件（SuperManure）的消化道模拟参数位于独立的本地设置页面。模拟只在 DSH 运行时推进，并且整个档案共享同一个身体。设置页可以选择叙事模型、编辑叙事 system 提示词，在时间线中按需生成叙事，并在“创造”标签页直接编辑身体与消化道内容。',
       open: '打开超级肥料插件设置',
       fallbackLink: '如果链接无法打开，请在任意会话中运行 /supermanure-settings 获取直接链接。链接包含本机访问令牌，请勿分享给不可信的人。',
       fallbackCommand: '请在任意会话中运行 /supermanure-settings 获取设置页面链接；当前 DSH 界面无法直接打开 HTTP 链接。链接包含本机访问令牌，请勿分享给不可信的人。',

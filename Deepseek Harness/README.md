@@ -44,3 +44,19 @@ pnpm test
 ```
 
 构建产物位于本目录的 `dist/`（`index.js`、`client.js`、`ui/`）。通过 DSH 的 **插件 → 添加插件** 安装本地目录 `Deepseek Harness`。
+
+## 在 DSH 中安装
+
+下载完整仓库后...才能使用
+
+构建后，通过 DSH 的 **插件 → 添加插件** 选择本地目录 `Deepseek Harness`（或使用 `plugin_manager` 的 `install_bundle`）。安装后：
+
+- 模型工具：`supermanure`
+- 常用命令：`/supermanure-status`、`/supermanure-timeline`、`/supermanure-eat <预设名> [数量]`、`/supermanure-flush`、`/supermanure-settings` 等
+- 设置入口：**设置 → 超级肥料插件**，或 `/supermanure-settings`
+
+更多 DSH 侧说明见 [Deepseek Harness/README.md](Deepseek%20Harness/README.md)；核心 API 的类型声明在 `packages/core/dist/src/index.d.ts`，根目录副本在 `core/`。
+
+## 开源协议
+
+MITNC

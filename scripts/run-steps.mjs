@@ -23,6 +23,8 @@ export function buildSteps() {
   runStep('settings-server typecheck + build', [tsc, '-p', 'packages/settings-server/tsconfig.json']);
   runStep('dsh-plugin typecheck', [tsc, '-p', 'Deepseek Harness/tsconfig.json']);
   runStep('dsh-plugin bundle', ['Deepseek Harness/scripts/build.mjs']);
+  runStep('opencode-plugin typecheck', [tsc, '-p', 'OpenCode/tsconfig.json']);
+  runStep('opencode-plugin bundle', ['OpenCode/scripts/build.mjs']);
 }
 
 export function testSteps() {
@@ -32,6 +34,7 @@ export function testSteps() {
     'packages/core/dist/test/*.test.js',
     'packages/settings-server/dist/test/*.test.js',
     'Deepseek Harness/test/*.test.mjs',
+    'OpenCode/test/*.test.mjs',
   ]);
 }
 

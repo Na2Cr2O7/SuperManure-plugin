@@ -119,7 +119,7 @@
     }
   }
 
-  const AUTH_WARNING = '访问令牌已失效或已更换，请重新从 DSH 设置中的链接打开此页面。';
+  const AUTH_WARNING = '访问令牌已失效或已更换，请重新运行 /supermanure-settings 获取新的设置页面链接。';
 
   function showConnectionWarning(message) {
     $('connection-warning-text').textContent = message;

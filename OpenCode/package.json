@@ -1,0 +1,17 @@
+{
+  "name": "@local/supermanure-opencode",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "超级肥料插件 (Super Fertilizer Plugin; SuperManure) — an OpenCode V2 plugin adapter for the shared digestion and excretion simulation.",
+  "exports": {
+    ".": "./dist/index.js"
+  },
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "dependencies": {
+    "@opencode/plugin": "2.6.6"
+  }
+}

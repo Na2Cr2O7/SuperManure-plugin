@@ -1,0 +1,670 @@
+"""Behavior and regression tests ported from ``packages/core/test/core.test.ts``.
+
+Run from the repository root:
+    ProjectPython/python.exe -m unittest discover -s core_py/tests -t .
+"""
+
+from __future__ import annotations
+
+import copy
+import json
+import unittest
+
+import core_py as core
+
+
+def new_world(seed: int = 1) -> core.World:
+    return core.World(seed=seed)
+
+
+def new_body(world: core.World) -> core.Body:
+    return world.ensure_body("default", "N", "")
+
+
+class PersonaAndLegacyDefaultsTest(unittest.TestCase):
+    def test_new_worlds_start_with_bundled_persona_and_untouched_legacy_defaults_upgrade(self) -> None:
+        fresh = core.World()
+        fresh_body = fresh.ensure_body()
+        self.assertEqual(fresh_body.name, core.DEFAULT_NAME)
+        self.assertEqual(fresh_body.description, core.DEFAULT_DESCRIPTION)
+        self.assertIn("【外貌特征】", core.DEFAULT_DESCRIPTION)
+        self.assertIn("【性格与行为模式】", core.DEFAULT_DESCRIPTION)
+        self.assertIn("不应当随意给出数值", core.DEFAULT_NARRATION_SYSTEM_PROMPT)
+
+        legacy = core.World()
+        legacy_body = legacy.ensure_body("default", "N", "")
+        legacy_body.record_event("text", "旧时间线事件")
+        legacy.settings.narrationSystemPrompt = core.LEGACY_NARRATION_SYSTEM_PROMPT
+        restored = core.World.from_json(json.loads(json.dumps(legacy.to_json())))
+        self.assertTrue(core.upgrade_legacy_defaults(restored))
+        restored_body = restored.get_body("default")
+        self.assertEqual(restored_body.name, core.DEFAULT_NAME)
+        self.assertEqual(restored_body.description, core.DEFAULT_DESCRIPTION)
+        self.assertEqual(
+            restored.settings.narrationSystemPrompt, core.DEFAULT_NARRATION_SYSTEM_PROMPT
+        )
+        self.assertTrue(
+            any(event.text == "旧时间线事件" for event in restored_body.timeline.events)
+        )
+
+        customized = core.World()
+        custom_body = customized.ensure_body("default", "N", "保留我的人设")
+        custom_body.record_event("text", "自定义世界")
+        customized.settings.narrationSystemPrompt = "我的叙事提示词"
+        kept = core.World.from_json(json.loads(json.dumps(customized.to_json())))
+        self.assertFalse(core.upgrade_legacy_defaults(kept))
+        self.assertEqual(kept.get_body("default").name, "N")
+        self.assertEqual(kept.get_body("default").description, "保留我的人设")
+        self.assertEqual(kept.settings.narrationSystemPrompt, "我的叙事提示词")
+
+
+class NutritionAndTokenTest(unittest.TestCase):
+    def test_nutrition_factors_keep_calibrated_prototype_values(self) -> None:
+        daily = core.Nutrition()
+        self.assertEqual(daily.stool_mess_factor(), 2.9368)
+        self.assertAlmostEqual(daily.saturation_factor(), 724.8, places=9)
+        test_food = core.Nutrition(
+            {
+                "carbohydrate": 20,
+                "protein": 2,
+                "fat": 15,
+                "vitaminD": 30,
+                "hydrogenoxide": 200,
+                "fiber": 3,
+            }
+        )
+        self.assertEqual(test_food.stool_mess_factor(), 0.2826)
+        self.assertAlmostEqual(test_food.saturation_factor(), 91.6, places=9)
+
+    def test_stool_token_ticks_merges_by_mass_and_rejects_mixed_phases(self) -> None:
+        token = core.StoolToken()
+        for _ in range(1000):
+            token.tick()
+        self.assertAlmostEqual(token.fluidP, 69.7, places=9)
+        self.assertGreater(token.skatole, 0)
+
+        left = core.StoolToken(
+            {"mess": 100, "fluidP": 70, "skatole": 10, "bristolStoolScale": 400, "elapsed": 3}
+        )
+        right = core.StoolToken(
+            {"mess": 300, "fluidP": 50, "skatole": 30, "bristolStoolScale": 600, "elapsed": 5}
+        )
+        merged = left.merge(right)
+        self.assertEqual(merged.mess, 400)
+        self.assertEqual(merged.fluidP, 55)
+        self.assertEqual(merged.skatole, 25)
+        self.assertEqual(merged.bristolStoolScale, 550)
+        self.assertEqual(merged.elapsed, 5)
+        with self.assertRaises(ValueError):
+            left.merge(core.StoolToken({"isGas": True, "mess": 0, "vol": 50}))
+
+
+class ToiletTest(unittest.TestCase):
+    def test_toilet_health_clogging_urine_overflow_and_unblock(self) -> None:
+        light = core.Toilet()
+        light.add_to_stock(core.StoolToken({"mess": 300, "vol": 0, "bristolStoolScale": 570}))
+        result = light.flush()
+        self.assertIsNotNone(result)
+        assert result is not None
+        self.assertAlmostEqual(result.healthLoss, 1.714285714, places=6)
+        self.assertFalse(light.locked)
+
+        heavy = core.Toilet()
+        heavy.add_to_stock(core.StoolToken({"mess": 4000, "vol": 0, "bristolStoolScale": 300}))
+        clogged = heavy.flush()
+        self.assertIsNotNone(clogged)
+        assert clogged is not None
+        self.assertTrue(clogged.clogged)
+        self.assertEqual(heavy.health, 0)
+        self.assertTrue(heavy.locked)
+        self.assertEqual(len(heavy.stock), 0)
+        self.assertIsNotNone(clogged.overflow)
+        self.assertIsNone(heavy.flush())
+        heavy.un_block()
+        self.assertFalse(heavy.locked)
+        self.assertEqual(heavy.health, 90)
+
+        urine = core.Toilet()
+        urine.add_to_stock(3000)
+        urine.add_to_stock(1500)
+        self.assertEqual(urine.stock.to_array(), [3000, 1000])
+        self.assertEqual(urine.overflow, [500])
+
+
+class ConsumableTest(unittest.TestCase):
+    def test_consumable_digest_applies_duplication_and_vitamin_d_excess(self) -> None:
+        world = new_world()
+        world.settings.Duplication = 2
+        body = new_body(world)
+        nutrition = core.Nutrition(
+            {
+                "carbohydrate": 20,
+                "protein": 2,
+                "fat": 15,
+                "vitaminD": 30,
+                "hydrogenoxide": 200,
+                "fiber": 3,
+            }
+        )
+        food = core.Consumable("测试食物", nutrition)
+        food.DigestElapse = 0
+        food.GasPoss = 0
+        food.digest(body)
+        self.assertEqual(len(body.largeIntestine), 1)
+        solid = body.largeIntestine.at(0)
+        assert solid is not None
+        self.assertAlmostEqual(solid.mess, (food.DefectateMess / 20) * 2, places=9)
+        self.assertAlmostEqual(body.urination, (50 / 20) * 2 + 50, places=9)
+
+        loose_world = new_world()
+        loose_body = new_body(loose_world)
+        loose_body.nutrition.vitaminD = 20  # excess ratio = 1
+        loose_food = core.Consumable("测试食物", nutrition)
+        loose_food.DigestElapse = 0
+        loose_food.GasPoss = 0
+        loose_food.digest(loose_body)
+        loose = loose_body.largeIntestine.at(0)
+        assert loose is not None
+        self.assertAlmostEqual(loose.mess, (loose_food.DefectateMess / 20) * 1.5, places=9)
+        self.assertEqual(loose.fluidP, 90)
+        self.assertEqual(loose.bristolStoolScale, 700)
+
+        firm_world = new_world()
+        firm_body = new_body(firm_world)
+        firm_body.nutrition.vitaminD = 20  # excess ratio = 1
+        firm_body.DefaultManureFactor = 0.5
+        firm_food = core.Consumable("测试食物", nutrition)
+        firm_food.DigestElapse = 0
+        firm_food.GasPoss = 0
+        firm_food.digest(firm_body)
+        firm = firm_body.largeIntestine.at(0)
+        assert firm is not None
+        self.assertAlmostEqual(firm.mess, (firm_food.DefectateMess / 20) * 0.25, places=9)
+        self.assertEqual(firm.fluidP, 50)
+        self.assertEqual(firm.bristolStoolScale, 270)
+
+    def test_eating_full_preset_accrues_nutrition_and_clears_stomach(self) -> None:
+        world = new_world()
+        body = new_body(world)
+        rice = core.create_preset("白米饭", 1, world.settings)[0]
+        body.add_consumables_to_dining_table(rice)
+        world.tick(2000)
+        self.assertEqual(len(body.diningTable), 0)
+        self.assertEqual(len(body.stomach), 0)
+        self.assertAlmostEqual(body.nutrition.carbohydrate, 56, places=9)
+        self.assertAlmostEqual(body.nutrition.protein, 5, places=9)
+        self.assertAlmostEqual(body.nutrition.fat, 0.6, places=9)
+        self.assertAlmostEqual(body.nutrition.hydrogenoxide, 230, places=9)
+        self.assertAlmostEqual(body.nutrition.fiber, 0.6, places=9)
+        self.assertGreater(len(body.largeIntestine), 0)
+
+
+class BodyTickTest(unittest.TestCase):
+    def test_defecation_reflex_enters_toilet_and_emits_per_token_events(self) -> None:
+        world = new_world()
+        body = new_body(world)
+        body.urination = 0
+        body.largeIntestine.push(
+            core.StoolToken({"mess": 350, "vol": 0, "fluidP": 70, "bristolStoolScale": 570})
+        )
+        world.tick(1)
+        self.assertTrue(body.inToilet)
+        self.assertEqual(body.timeline.events[-1].kind, "toilet")
+        world.tick(1)
+        self.assertFalse(body.inToilet)
+        assert body.toilet is not None
+        self.assertEqual(len(body.toilet.stock), 1)
+        self.assertTrue(any(event.kind == "defecate" for event in body.timeline.events))
+        self.assertTrue(any("排出大便" in event.text for event in body.timeline.events))
+
+    def test_large_intestine_trimming_preserves_mass(self) -> None:
+        world = new_world()
+        body = new_body(world)
+        body.DefualtTrimTime = 1
+        body.urination = 0
+        body.largeIntestine.push(
+            core.StoolToken({"mess": 20, "vol": 0, "bristolStoolScale": 570})
+        )
+        world.tick(1)
+        tokens = body.largeIntestine.to_array()
+        self.assertAlmostEqual(sum(token.mess for token in tokens), 20, places=9)
+        self.assertGreaterEqual(len(tokens), 3)
+
+    def test_saturation_decay_and_intestine_defense_recovery_match_calibrations(self) -> None:
+        world = new_world()
+        body = new_body(world)
+        body.saturation = 80
+        for _ in range(14400):
+            body._decay_saturation()
+        self.assertLess(abs(body.saturation - 18), 0.1)
+
+        body.IntestineDefense = 2
+        body.lastDefenseChangeTick = 0
+        body.day = 80
+        body.dayTick = 0
+        body._recover_intestine_defense()
+        self.assertEqual(body.IntestineDefense, 0)
+
+
+class TimelineNarrationTest(unittest.TestCase):
+    def test_timeline_drops_oldest_events_beyond_its_cap(self) -> None:
+        timeline = core.Timeline(3)
+        for i in range(1, 6):
+            timeline.record(i, i, "text", f"event-{i}")
+        self.assertEqual(len(timeline), 3)
+        self.assertEqual(timeline.dropped, 2)
+        self.assertEqual(timeline.at(0).id, 3)
+        self.assertEqual([event.id for event in timeline.recent(limit=2)], [4, 5])
+        self.assertEqual([event.id for event in timeline.recent(offset=1, limit=1)], [4])
+
+    def test_lazy_narration_builds_prompts_on_request_and_gathers_toilet_visit(self) -> None:
+        world = new_world()
+        body = new_body(world)
+        body.urination = 100
+        body.urinate()
+        first = body.timeline.events[-1]
+        self.assertEqual(first.kind, "urinate")
+        self.assertIsNone(first.llmPrompt)
+        self.assertEqual(len(world.take_narration_requests()), 0)
+
+        body.description = "测试人设"
+        self.assertTrue(world.request_narration_for_event(body.id, first.id).ok)
+        self.assertTrue(first.llm_pending)
+        self.assertIn("排尿", first.llmPrompt or "")
+        requests = world.take_narration_requests()
+        request = requests[0]
+        self.assertEqual(request.kind, "urinate")
+        self.assertIn("N", request.system)
+        self.assertIn("测试人设", request.system)
+        self.assertFalse(world.request_narration_for_event(body.id, first.id).ok)
+        self.assertTrue(world.complete_narration(body.id, first.id, "这段是叙事。"))
+        self.assertEqual(first.llmText, "这段是叙事。")
+        self.assertFalse(first.llm_pending)
+
+        world.settings.narrationSystemPrompt = "SYSTEM {{name}} / {{description}}"
+        body.description = "新描述"
+        self.assertTrue(world.request_narration_for_event(body.id, first.id).ok)
+        again = world.take_narration_requests()[0]
+        self.assertEqual(again.system, "SYSTEM N / 新描述")
+        self.assertIn("排尿", again.prompt)
+
+        generic = body.record_event("eat", "开始吃白米饭", {"phase": "start"})
+        self.assertTrue(world.request_narration_for_event(body.id, generic.id).ok)
+        generic_request = world.take_narration_requests()[0]
+        self.assertIn("开始吃白米饭", generic_request.prompt)
+        self.assertTrue(world.complete_narration(body.id, generic.id, "好吃。"))
+
+        body.autoGotoToilet = True
+        body.UrinaryBladderReflact = 100
+        body.IncontinenceUrinary = 5000
+        body.urination = 150
+        world.tick(2)
+        toilet_events = [
+            event
+            for event in body.timeline.events
+            if event.kind == "toilet"
+            and (event.data.get("phase") == "enter" or event.data.get("phase") == "leave")
+        ]
+        enter = next(event for event in toilet_events if event.data.get("phase") == "enter")
+        leave = next(event for event in toilet_events if event.data.get("phase") == "leave")
+        visit_urinations = [
+            event
+            for event in body.timeline.events
+            if event.kind == "urinate" and enter.tick <= event.tick <= leave.tick
+        ]
+        self.assertGreaterEqual(len(visit_urinations), 1)
+        self.assertTrue(world.request_narration_for_event(body.id, leave.id).ok)
+        leave_request = world.take_narration_requests()[0]
+        self.assertIn("前往厕所", leave_request.prompt)
+        self.assertIn("排尿", leave_request.prompt)
+        self.assertIn("离开厕所", leave_request.prompt)
+
+
+class SnapshotTest(unittest.TestCase):
+    def test_world_snapshots_restore_deterministically_and_continue_identically(self) -> None:
+        world = core.World(seed=12345)
+        body = new_body(world)
+        body.add_consumables_to_dining_table(core.create_preset("红薯", 2, world.settings))
+        body.add_consumables_to_dining_table(core.create_preset("白开水", 1, world.settings))
+        world.tick(3000)
+
+        snapshot = world.to_json()
+        restored = core.World.from_json(json.loads(json.dumps(snapshot)))
+        self.assertEqual(restored.to_json(), snapshot)
+
+        world.tick(1000)
+        restored.tick(1000)
+        self.assertEqual(restored.to_json(), world.to_json())
+
+    def test_invalid_snapshots_and_missing_fields_are_handled(self) -> None:
+        with self.assertRaises(ValueError):
+            core.World.from_json(None)
+        with self.assertRaises(ValueError):
+            core.World.from_json({"version": 2})
+        minimal = core.World.from_json({"version": 1})
+        self.assertEqual(len(minimal.bodies), 1)
+        self.assertEqual(minimal.get_body().name, core.DEFAULT_NAME)
+        self.assertEqual(minimal.nextEventId, 1)
+
+
+class SettingsTest(unittest.TestCase):
+    def test_settings_schema_reads_and_patches_live_values_with_validation(self) -> None:
+        world = new_world()
+        body = new_body(world)
+        values = core.get_settings_values(world, body.id)
+        self.assertEqual(values["world.tps"], 20)
+        self.assertEqual(values["body.UrinaryBladderReflact"], 500)
+        self.assertEqual(values["toilet.MaxStockStool"], 4000)
+        self.assertEqual(values["toilet.locked"], False)
+
+        ok = core.apply_settings_patch(
+            world,
+            body.id,
+            {
+                "world.tps": 30,
+                "world.Duplication": 2.5,
+                "body.DefecationReflact": 250,
+                "toilet.CanFlush": False,
+                "toilet.locked": True,
+            },
+        )
+        self.assertTrue(ok.ok)
+        self.assertEqual(world.settings.tps, 30)
+        self.assertEqual(world.settings.Duplication, 2.5)
+        self.assertEqual(body.DefecationReflact, 250)
+        assert body.toilet is not None
+        self.assertEqual(body.toilet.CanFlush, False)
+        self.assertEqual(body.toilet.locked, True)
+
+        bad = core.apply_settings_patch(
+            world,
+            body.id,
+            {
+                "world.tps": 0,
+                "body.name": "",
+                "no.such.field": 1,
+            },
+        )
+        self.assertFalse(bad.ok)
+        self.assertEqual(len(bad.errors), 3)
+        self.assertEqual(world.settings.tps, 30)
+        self.assertEqual(body.name, "N")
+
+        unlock = core.apply_settings_patch(world, body.id, {"toilet.locked": False})
+        self.assertTrue(unlock.ok)
+        self.assertFalse(body.toilet.locked)
+
+    def test_settings_patch_rejects_non_object_and_applies_nothing_on_error(self) -> None:
+        world = new_world()
+        body = new_body(world)
+        result = core.apply_settings_patch(world, body.id, ["x"])  # type: ignore[arg-type]
+        self.assertFalse(result.ok)
+        self.assertEqual(result.errors[0]["message"], "patch 必须是对象")
+
+        result = core.apply_settings_patch(
+            world,
+            body.id,
+            {"world.tps": 45, "toilet.locked": "yes"},
+        )
+        self.assertFalse(result.ok)
+        self.assertEqual(world.settings.tps, 20)
+
+        for item in core.SETTINGS_GROUPS:
+            self.assertIn("fields", item)
+        ids = {field["id"] for field in core.all_settings_fields()}
+        self.assertIn("world.narrationSystemPrompt", ids)
+
+
+class SummaryCreativeOpsTest(unittest.TestCase):
+    def test_body_summary_exposes_dining_table_and_stomach_queue_details(self) -> None:
+        world = new_world()
+        body = new_body(world)
+        body.add_consumables_to_dining_table(core.create_preset("白米饭", 1, world.settings))
+        body.add_consumables_to_dining_table(core.create_preset("鸡蛋", 1, world.settings))
+        world.tick(25)
+
+        summary = core.get_body_summary(world, body.id)
+        self.assertEqual(len(summary["diningTable"]), 2)
+        first = summary["diningTable"][0]
+        self.assertEqual(first["displayName"], "白米饭")
+        self.assertTrue(first["active"])
+        self.assertEqual(first["defaultSlice"], 20)
+        self.assertLess(first["slice"], first["defaultSlice"])
+        self.assertGreaterEqual(first["nextBiteIn"], 0)
+        second = summary["diningTable"][1]
+        self.assertEqual(second["displayName"], "鸡蛋")
+        self.assertFalse(second["active"])
+        self.assertIsNone(second["nextBiteIn"])
+
+        self.assertGreaterEqual(len(summary["stomach"]), 1)
+        stomach_item = summary["stomach"][0]
+        self.assertEqual(stomach_item["displayName"], "白米饭")
+        self.assertTrue(stomach_item["active"])
+        self.assertEqual(stomach_item["bite"], 1)
+        self.assertGreater(stomach_item["digestProgress"], 0)
+        self.assertGreaterEqual(stomach_item["digestRemainingTicks"], 0)
+
+    def test_creative_mode_edits_values_and_queue_contents_with_stale_key_protection(self) -> None:
+        world = new_world()
+        body = new_body(world)
+
+        result = core.apply_creative(
+            world,
+            body.id,
+            {
+                "type": "set",
+                "values": {
+                    "saturation": 33,
+                    "bladderCapacity": 750,
+                    "antiBowelSyndrome": 42,
+                    "intestineDefense": 12.5,
+                    "toiletHealth": 88,
+                },
+            },
+        )
+        self.assertTrue(result.ok)
+        self.assertEqual(body.saturation, 33)
+        self.assertEqual(body.UrinaryBladderReflact, 750)
+        self.assertEqual(body.antiBowelSyndrome, 42)
+        self.assertEqual(body.IntestineDefense, 12.5)
+        assert body.toilet is not None
+        self.assertEqual(body.toilet.health, 88)
+
+        invalid = core.apply_creative(
+            world,
+            body.id,
+            {"type": "set", "values": {"saturation": -1, "antiBowelSyndrome": 200}},
+        )
+        self.assertFalse(invalid.ok)
+        self.assertEqual(body.saturation, 33)
+        self.assertEqual(body.antiBowelSyndrome, 42)
+
+        self.assertTrue(
+            core.apply_creative(
+                world,
+                body.id,
+                {"type": "add", "target": "diningTable", "preset": "白米饭", "count": 2},
+            ).ok
+        )
+        self.assertEqual(len(body.diningTable), 2)
+        self.assertTrue(
+            core.apply_creative(
+                world,
+                body.id,
+                {"type": "add", "target": "stomach", "preset": "白米饭", "count": 2},
+            ).ok
+        )
+        self.assertEqual(len(body.stomach), 2)
+        first_stomach = body.stomach.at(0)
+        second_stomach = body.stomach.at(1)
+        assert first_stomach is not None and second_stomach is not None
+        self.assertEqual(first_stomach.slice, first_stomach.DefaultSlice - 1)
+        self.assertEqual(second_stomach.slice, second_stomach.DefaultSlice - 2)
+
+        self.assertTrue(
+            core.apply_creative(
+                world,
+                body.id,
+                {
+                    "type": "addToken",
+                    "kind": "solid",
+                    "mass": 120,
+                    "bristol": 4.2,
+                    "fluidP": 65,
+                    "skatole": 3,
+                },
+            ).ok
+        )
+        self.assertTrue(
+            core.apply_creative(
+                world,
+                body.id,
+                {"type": "addToken", "kind": "gas", "volume": 300, "skatole": 5},
+            ).ok
+        )
+        summary = core.get_body_summary(world, body.id)
+        self.assertEqual(len(summary["largeIntestine"]), 2)
+        self.assertTrue(any(token["isGas"] for token in summary["largeIntestine"]))
+        self.assertTrue(all(isinstance(item["key"], str) and item["key"] for item in summary["diningTable"]))
+
+        wrong_key = core.apply_creative(
+            world,
+            body.id,
+            {"type": "remove", "target": "largeIntestine", "index": 0, "expected": "not-the-key"},
+        )
+        self.assertFalse(wrong_key.ok)
+        self.assertEqual(len(body.largeIntestine), 2)
+
+        summary = core.get_body_summary(world, body.id)
+        self.assertTrue(
+            core.apply_creative(
+                world,
+                body.id,
+                {
+                    "type": "remove",
+                    "target": "largeIntestine",
+                    "index": 0,
+                    "expected": summary["largeIntestine"][0]["key"],
+                },
+            ).ok
+        )
+        self.assertEqual(len(body.largeIntestine), 1)
+
+        summary = core.get_body_summary(world, body.id)
+        self.assertTrue(
+            core.apply_creative(
+                world,
+                body.id,
+                {
+                    "type": "remove",
+                    "target": "diningTable",
+                    "index": 1,
+                    "expected": summary["diningTable"][1]["key"],
+                },
+            ).ok
+        )
+        self.assertEqual(len(body.diningTable), 1)
+
+        self.assertTrue(
+            core.apply_creative(world, body.id, {"type": "clear", "target": "stomach"}).ok
+        )
+        self.assertEqual(len(body.stomach), 0)
+        self.assertTrue(
+            core.apply_creative(world, body.id, {"type": "clear", "target": "largeIntestine"}).ok
+        )
+        self.assertEqual(len(body.largeIntestine), 0)
+
+        via_operation = core.run_operation(
+            world, body.id, "creative", {"creative": {"type": "set", "values": {"saturation": 44}}}
+        )
+        self.assertTrue(via_operation.ok)
+        self.assertEqual(body.saturation, 44)
+        state = core.run_operation(world, body.id, "creative")
+        self.assertTrue(state.ok)
+        self.assertIn("创造模式", state.text)
+
+    def test_operations_eat_preview_append_flush_and_registry_are_coordinated(self) -> None:
+        world = new_world()
+        body = new_body(world)
+        eat = core.run_operation(world, body.id, "eat", {"preset": "白米饭", "count": 2})
+        self.assertTrue(eat.ok)
+        self.assertEqual(len(body.diningTable), 2)
+        preview = core.run_operation(world, body.id, "preview_stool", {"preset": "白米饭"})
+        self.assertTrue(preview.ok)
+        self.assertIn("StoolToken", preview.text)
+        self.assertIsInstance(preview.data, dict)
+
+        assert body.toilet is not None
+        body.toilet.add_to_stock(
+            core.StoolToken({"mess": 500, "vol": 0, "bristolStoolScale": 570})
+        )
+        flush = core.run_operation(world, body.id, "flush")
+        self.assertTrue(flush.ok)
+        self.assertIn("冲厕所完成", flush.text)
+        self.assertEqual(len(body.toilet.stock), 0)
+
+        world.registry.register(core.create_preset("鸡蛋", 1, world.settings)[0])
+        append = core.run_operation(world, body.id, "append_registry")
+        self.assertTrue(append.ok)
+        self.assertEqual(len(body.diningTable), 3)
+        unknown = core.run_operation(world, body.id, "preview_stool", {"preset": "不存在"})
+        self.assertFalse(unknown.ok)
+
+    def test_operation_dispatch_reports_failures_as_results(self) -> None:
+        world = new_world()
+        body = new_body(world)
+        missing = core.run_operation(world, "nope", "status")
+        self.assertFalse(missing.ok)
+        self.assertEqual(missing.text, "操作失败：身体不存在：nope")
+        unknown = core.run_operation(world, body.id, "nope")
+        self.assertFalse(unknown.ok)
+        self.assertIn("未知操作：nope", unknown.text)
+        self.assertIn("creative", unknown.text)
+        missing_name = core.run_operation(world, body.id, "eat")
+        self.assertFalse(missing_name.ok)
+        self.assertEqual(missing_name.text, "缺少预设名（preset）。")
+        bad_count = core.run_operation(world, body.id, "eat", {"preset": "白米饭", "count": 0})
+        self.assertFalse(bad_count.ok)
+        self.assertIn("操作失败", bad_count.text)
+        bad_preset = core.run_operation(world, body.id, "eat", {"preset": "不存在"})
+        self.assertFalse(bad_preset.ok)
+        self.assertIn("未知预设", bad_preset.text)
+
+    def test_epreset_list_and_preset_summaries_cover_all_presets(self) -> None:
+        world = new_world()
+        summaries = core.get_preset_summaries(world)
+        self.assertEqual(len(summaries), len(core.PRESET_FACTORIES))
+        self.assertEqual(len(summaries), 27)
+        names = [summary["name"] for summary in summaries]
+        self.assertEqual(names, core.preset_names())
+        self.assertIn("白米饭", names)
+        self.assertIn("开塞露", names)
+        text = core.run_operation(world, "default", "presets").text
+        self.assertIn("预设消耗物（27 种", text)
+        for name in names:
+            self.assertIn(name, text)
+
+
+class CompatAliasTest(unittest.TestCase):
+    def test_typescript_style_aliases_still_work(self) -> None:
+        world = core.World(seed=1)
+        body = world.ensureBody()
+        body.addConsumablesToDiningTable(core.createPreset("白米饭", 1, world.settings))
+        world.tick(20)
+        self.assertEqual(world.toJSON(), world.to_json())
+        self.assertEqual(body.toJSON(), body.to_json())
+        snapshot = copy.deepcopy(world.toJSON())
+        restored = core.World.fromJSON(snapshot)
+        self.assertEqual(restored.toJSON(), snapshot)
+        full = core.runOperation(world, body.id, "status")
+        self.assertTrue(full.ok)
+        summary = core.getBodySummary(world, body.id)
+        self.assertEqual(summary["name"], core.DEFAULT_NAME)
+        creative = core.applyCreative(world, body.id, {"type": "set", "values": {"saturation": 50}})
+        self.assertTrue(creative.ok)
+        self.assertEqual(body.saturation, 50)
+        self.assertIn("创造模式", core.ECreativeStatus(world, body.id))
+
+
+if __name__ == "__main__":
+    unittest.main()

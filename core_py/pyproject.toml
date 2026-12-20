@@ -1,0 +1,16 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "supermanure-core-py"
+version = "0.1.0"
+description = "Python port of @supermanure/core: framework-agnostic SuperManure simulation core"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = []
+
+[tool.setuptools]
+# This project root *is* the package directory (core_py/__init__.py, ...).
+packages = ["core_py"]
+package-dir = { core_py = "." }

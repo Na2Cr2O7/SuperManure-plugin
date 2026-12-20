@@ -1,6 +1,9 @@
+![alt text](Icon.png)
 # 超级肥料插件（SuperManure）
 
-把 Python 原型 `superManure` 实现为可跨 Agent 框架复用的 TypeScript 组件，并提供一个 DeepSeek Harness（DSH）插件。原原型位于 `D:\py\py2\Notebooks\superManure`，本仓库不修改它。
+
+一个以 tick 驱动的消化道/排泄模拟原型：食物进入餐桌 → 逐口进食 → 胃内 FIFO 消化 → 大肠内产气、失水、产粪臭素、整理与排出 → 厕所/失禁/冲水结算。所有状态都由数值驱动。
+具有跨 Agent 框架复用的组件(普惠众Agent?)，并提供 DeepSeek Harness（DSH）与 OpenCode 适配插件。原原型位于 `.\Origin\superManure`，本仓库不修改它。
 
 ## 仓库结构
 
@@ -8,15 +11,17 @@
 |---|---|
 | `packages/core` | 框架无关的纯 TypeScript 模拟核心：领域模型、tick 规则、操作、设置 schema、快照、叙事策略。无文件/网络/定时器依赖。 |
 | `core` | `packages/core` 的同步副本（构建时由 `scripts/sync-core.mjs` 更新），供其他 Agent 框架适配器直接复用。 |
+| `core_py` | `packages/core` 的 Python 移植（`core_py/` 即 Python 包，纯标准库、无第三方依赖）：相同的领域模型、tick 规则、快照格式、设置 schema、惰性叙事与文本输出，供 Python 端 Agent 框架适配器复用；与 JS 版通过 `core_py/tests/fixtures/reference.json` 跨语言比对。详见 [core_py/README.md](core_py/README.md)。 |
 | `packages/settings-server` | 独立设置服务与静态前端（Node HTTP、无浏览器框架依赖；使用 7.css 的 Windows 7 风格界面，含状态、设置、时间线和预设视图）。可被任意框架适配器复用。 |
 | `Deepseek Harness` | DSH 插件包：工具、斜杠命令、定时推进、状态持久化、DSH LLM 叙事、设置页面入口、客户端设置区链接和命令结果浮层。 |
-| `packages/core/test`、`packages/settings-server/test`、`Deepseek Harness/test` | 数值/行为/快照/设置 API/适配器测试。 |
+| `OpenCode` | OpenCode V2 适配插件包：`Plugin.define` 入口、`supermanure` 工具与斜杠命令、定时推进、状态持久化、OpenCode 无状态文本生成叙事、设置页面入口与叙事模型选择。 |
+| `packages/core/test`、`packages/settings-server/test`、`Deepseek Harness/test`、`OpenCode/test` | 数值/行为/快照/设置 API/适配器测试。 |
 
 修改 `packages/core` 的代码 Agent 请先读 [packages/core/AGENTS.md](packages/core/AGENTS.md)，其中详细说明了模块职责、tick 顺序、叙事流程、快照兼容约束和改动清单。
 
 ## 当前实现要点
 
-- **核心语言 TypeScript，Python 仅作原型参考与数值来源。**
+- **核心语言 TypeScript，Python 端提供功能等价的移植包 `core_py`（纯标准库）**，供 Python Agent 框架适配器直接复用；原原型 Python 代码仍作数值来源参考。
 - **一个 DSH profile 共享一个身体**，存于该 profile 目录的 `supermanure/world.json`（数据目录由 `ctx.profileContext.dir` 解析；也可用 `SUPERMANURE_DATA_DIR` 覆盖）。
 - **只在 DSH 运行时推进**，没有离线补算。插件卸载/重载会保存并恢复状态。
 - **斜杠命令**：在 DSH 中执行（如 `/supermanure-status`、`/supermanure-flush`、`/supermanure-eat 白米饭 2`）。DSH 在空白会话里不渲染命令卡片；本插件会通过右下角浮层显示命令结果，开始正常对话后也会保留命令卡片。
@@ -27,7 +32,8 @@
 - **WebUI 风格**：设置页使用 7.css v0.21.1 的 Windows 7 风格组件（本地副本 `packages/settings-server/ui/7.css`，MIT）；界面标记遵循 `7CSS/index.html` 的语义与可访问性要求（label、fieldset/legend、role=tab/tabpanel、role=progressbar 等）。详见 `packages/settings-server/README.md`。
 - **实时状态详情**：状态页的“餐桌与胃”区域列出餐桌队列（名称、已吃/剩余口数、当前进食、下一口倒计时）和胃内待消化队列（第几口、消化进度、剩余 tick）；对应数据由 `getBodySummary()` 的 `diningTable` / `stomach` 数组提供。厕所设置组新增 `toilet.locked`（手动锁定/解锁，拒绝冲水）。
 - **创造模式**：WebUI 新增“创造”标签页，可直接设置饱和度、膀胱容量（尿意阈值）、抗肠易激、肠防御、厕所健康，并添加/删除/清空餐桌、胃和大肠内容。餐桌/胃可从 27 种预设添加（餐桌按份、胃按口）；大肠可添加固体或气体 token（质量、布里斯托等级、含水率、粪臭素 / 体积）。删除时校验刚读取的内容 key，内容已变化会拒绝；修改绕过正常限制并立即保存。DSH `supermanure` 工具的 `creative` action 与 core 的 `applyCreative()` 提供同样能力。
-- **兼容层**：`@supermanure/core` 不依赖 DSH；适配器只负责绑定宿主、推进 tick、持久化、暴露工具/命令、实现 LLM 叙事和启动设置服务。未来 OpenCode 适配器可复用全部核心与设置服务，只写对应的宿主胶水。
+- **OpenCode 适配**：`OpenCode/` 是 OpenCode V2 插件（`Plugin.define({ id: 'supermanure', setup })`），复用全部 core 与设置服务。项目本地安装只需在项目根 `opencode.jsonc` 写入 `"plugins": ["./OpenCode"]`。它注册 `supermanure` 工具与同套 `/supermanure-*` 命令（完整命令结果以合成消息写入当前会话，不主动触发模型回合），默认数据目录为项目根下 `.opencode/supermanure/`（可用 `SUPERMANURE_DATA_DIR` 或 `options.dataDir` 覆盖）；叙事使用 `ctx.experimental.generate.text` 无状态生成并支持在设置页选择叙事模型/最低推理变体。详见 [OpenCode/README.md](OpenCode/README.md)。
+- **兼容层**：`@supermanure/core` 不依赖任何宿主；适配器只负责绑定宿主、推进 tick、持久化、暴露工具/命令、实现 LLM 叙事和启动设置服务。OpenCode 与 DSH 适配器都复用全部核心与设置服务，只写各自的宿主胶水。
 
 ## 开发
 
@@ -44,7 +50,7 @@ pnpm run build
 pnpm test
 ```
 
-构建会先编译 `packages/core`，再把它同步到根目录副本 `core/`（`scripts/sync-core.mjs`），然后编译设置服务和 `Deepseek Harness` 插件。
+构建会先编译 `packages/core`，再把它同步到根目录副本 `core/`（`scripts/sync-core.mjs`），然后编译设置服务、`Deepseek Harness` 插件和 `OpenCode` 插件。
 
 当前环境的 `npm` 命令行本身可能不可用（Node 安装路径问题），可直接执行：
 
@@ -53,12 +59,8 @@ node scripts/build.mjs
 node scripts/test.mjs
 ```
 
-## 在 DSH 中安装
+# 开源协议
 
-构建后，通过 DSH 的 **插件 → 添加插件** 选择本地目录 `D:\SuperManure\Deepseek Harness`（或使用 `plugin_manager` 的 `install_bundle`）。安装后：
+各个Agent框架的开源协议各不相同，core在 `MITNC` 协议下 开源。
 
-- 模型工具：`supermanure`
-- 常用命令：`/supermanure-status`、`/supermanure-timeline`、`/supermanure-eat <预设名> [数量]`、`/supermanure-flush`、`/supermanure-settings` 等
-- 设置入口：**设置 → 超级肥料插件**，或 `/supermanure-settings`
 
-更多 DSH 侧说明见 [Deepseek Harness/README.md](Deepseek%20Harness/README.md)；核心 API 的类型声明在 `packages/core/dist/src/index.d.ts`，根目录副本在 `core/`。

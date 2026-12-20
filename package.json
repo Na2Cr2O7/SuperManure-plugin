@@ -9,6 +9,8 @@
     "build:settings": "node node_modules/typescript/bin/tsc -p packages/settings-server/tsconfig.json",
     "typecheck:plugin": "node node_modules/typescript/bin/tsc -p \"Deepseek Harness/tsconfig.json\"",
     "build:plugin": "node \"Deepseek Harness/scripts/build.mjs\"",
+    "typecheck:opencode": "node node_modules/typescript/bin/tsc -p \"OpenCode/tsconfig.json\"",
+    "build:opencode": "node \"OpenCode/scripts/build.mjs\"",
     "build": "node scripts/build.mjs",
     "test:core": "node --test packages/core/dist/test",
     "test:settings": "node --test packages/settings-server/dist/test",

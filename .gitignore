@@ -1,7 +1,11 @@
 node_modules/
+.opencode/supermanure/
 dist/
 dist-types/
 *.tsbuildinfo
 .DS_Store
 Thumbs.db
 *.log
+ProjectPython/
+__pycache__/
+*.py[cod]

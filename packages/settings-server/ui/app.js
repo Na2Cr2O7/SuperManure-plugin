@@ -596,12 +596,11 @@
       isDining ? '份数' : '口数',
     );
     if (count === null) return;
-    const result = await doAction(
+    await doAction(
       'creative',
       { type: 'add', target, preset, count },
       `已向${isDining ? '餐桌' : '胃'}加入 ${count} ${isDining ? '份' : '口'}「${preset}」。`,
     );
-    if (result) syncCreativeInputsFromStatus(state.status);
   }
 
   async function addCreativeStoolToken() {
@@ -613,12 +612,11 @@
     if (fluidP === null) return;
     const skatole = readCreativeNumber('creative-stool-skatole', '粪臭素');
     if (skatole === null) return;
-    const result = await doAction(
+    await doAction(
       'creative',
       { type: 'addToken', kind: 'solid', mass, bristol, fluidP, skatole },
       '已向大肠添加固体 token。',
     );
-    if (result) syncCreativeInputsFromStatus(state.status);
   }
 
   async function addCreativeGasToken() {
@@ -626,29 +624,24 @@
     if (volume === null) return;
     const skatole = readCreativeNumber('creative-gas-skatole', '粪臭素');
     if (skatole === null) return;
-    const result = await doAction(
+    await doAction(
       'creative',
       { type: 'addToken', kind: 'gas', volume, skatole },
       '已向大肠添加气体 token。',
     );
-    if (result) syncCreativeInputsFromStatus(state.status);
   }
 
   function removeCreativeItem(target, index, key, label) {
-    doAction(
+    void doAction(
       'creative',
       { type: 'remove', target, index, expected: key },
       `已删除${label}。`,
-    ).then((result) => {
-      if (result) syncCreativeInputsFromStatus(state.status);
-    });
+    );
   }
 
   function clearCreativeTarget(target, label) {
     if (!window.confirm(`确定要清空${label}吗？`)) return;
-    doAction('creative', { type: 'clear', target }, `已清空${label}。`).then((result) => {
-      if (result) syncCreativeInputsFromStatus(state.status);
-    });
+    void doAction('creative', { type: 'clear', target }, `已清空${label}。`);
   }
 
   function renderCreativeTable(container, listName, headers, rows, emptyMessage) {

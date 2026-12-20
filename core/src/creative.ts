@@ -1,4 +1,5 @@
 import type { Body } from './body.js';
+import { DAY_TICKS } from './constants.js';
 import { createPreset } from './presets.js';
 import { StoolToken } from './stool.js';
 import {
@@ -159,7 +160,12 @@ export function applyCreative(world: World, bodyId: string, input: unknown): Cre
       if (next.saturation !== undefined) body.saturation = next.saturation;
       if (next.bladderCapacity !== undefined) body.UrinaryBladderReflact = next.bladderCapacity;
       if (next.antiBowelSyndrome !== undefined) body.antiBowelSyndrome = next.antiBowelSyndrome;
-      if (next.intestineDefense !== undefined) body.IntestineDefense = next.intestineDefense;
+      if (next.intestineDefense !== undefined) {
+        body.IntestineDefense = next.intestineDefense;
+        // Start natural recovery from this edit instead of charging it for
+        // all the time since the previous defense change.
+        body.lastDefenseChangeTick = body.day * DAY_TICKS + body.dayTick;
+      }
       if (next.toiletHealth !== undefined && body.toilet) body.toilet.health = next.toiletHealth;
       const parts = STAT_SPECS
         .filter((spec) => next[spec.key] !== undefined)

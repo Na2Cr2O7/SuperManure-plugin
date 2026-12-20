@@ -10,6 +10,7 @@ import {
   World,
   applySettingsPatch,
   createPreset,
+  getBodySummary,
   getSettingsValues,
   runOperation,
 } from '../src/index.js';
@@ -254,18 +255,21 @@ test('Settings schema reads and patches live values with validation', () => {
   assert.equal(values['world.tps'], 20);
   assert.equal(values['body.UrinaryBladderReflact'], 500);
   assert.equal(values['toilet.MaxStockStool'], 4000);
+  assert.equal(values['toilet.locked'], false);
 
   const ok = applySettingsPatch(world, body.id, {
     'world.tps': 30,
     'world.Duplication': 2.5,
     'body.DefecationReflact': 250,
     'toilet.CanFlush': false,
+    'toilet.locked': true,
   });
   assert.equal(ok.ok, true);
   assert.equal(world.settings.tps, 30);
   assert.equal(world.settings.Duplication, 2.5);
   assert.equal(body.DefecationReflact, 250);
   assert.equal(body.toilet!.CanFlush, false);
+  assert.equal(body.toilet!.locked, true);
 
   const bad = applySettingsPatch(world, body.id, {
     'world.tps': 0,
@@ -276,6 +280,37 @@ test('Settings schema reads and patches live values with validation', () => {
   assert.equal(bad.errors.length, 3);
   assert.equal(world.settings.tps, 30);
   assert.equal(body.name, 'N');
+
+  const unlock = applySettingsPatch(world, body.id, { 'toilet.locked': false });
+  assert.equal(unlock.ok, true);
+  assert.equal(body.toilet!.locked, false);
+});
+
+test('Body summary exposes dining table and stomach queue details', () => {
+  const world = newWorld();
+  world.settings.narrationMode = 'off';
+  const body = newBody(world);
+  body.addConsumablesToDiningTable(createPreset('白米饭', 1, world.settings));
+  body.addConsumablesToDiningTable(createPreset('鸡蛋', 1, world.settings));
+  world.tick(25);
+
+  const summary = getBodySummary(world, body.id);
+  assert.equal(summary.diningTable.length, 2);
+  assert.equal(summary.diningTable[0]!.displayName, '白米饭');
+  assert.equal(summary.diningTable[0]!.active, true);
+  assert.equal(summary.diningTable[0]!.defaultSlice, 20);
+  assert.ok(summary.diningTable[0]!.slice < summary.diningTable[0]!.defaultSlice);
+  assert.ok((summary.diningTable[0]!.nextBiteIn ?? -1) >= 0);
+  assert.equal(summary.diningTable[1]!.displayName, '鸡蛋');
+  assert.equal(summary.diningTable[1]!.active, false);
+  assert.equal(summary.diningTable[1]!.nextBiteIn, null);
+
+  assert.ok(summary.stomach.length >= 1);
+  assert.equal(summary.stomach[0]!.displayName, '白米饭');
+  assert.equal(summary.stomach[0]!.active, true);
+  assert.equal(summary.stomach[0]!.bite, 1);
+  assert.ok(summary.stomach[0]!.digestProgress > 0);
+  assert.ok((summary.stomach[0]!.digestRemainingTicks ?? -1) >= 0);
 });
 
 test('Operations eat, preview, append, flush, and registry are coordinated', () => {

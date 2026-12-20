@@ -5,10 +5,55 @@ import path from 'node:path';
 import { test } from 'node:test';
 import { apply } from '../dist/index.js';
 
+async function waitFor(check, timeoutMs = 5000) {
+  const start = Date.now();
+  while (Date.now() - start < timeoutMs) {
+    if (check()) return true;
+    await new Promise((resolve) => setTimeout(resolve, 25));
+  }
+  return check();
+}
+
 function createFakeContext() {
   const effects = [];
   const commands = new Map();
   const routes = [];
+  const llmCalls = [];
+  const reasoning = {
+    'fake-fast': {
+      efforts: [{ id: 'off', name: 'Off' }, { id: 'high', name: 'High' }],
+      defaultEffort: 'high',
+    },
+    'fake-reason': {
+      efforts: [{ id: 'low', name: 'Low' }, { id: 'high', name: 'High' }],
+      defaultEffort: 'high',
+    },
+  };
+  const modelCatalog = {
+    default: { provider: 'fake', model: 'fake-fast', reasoningEffort: 'high' },
+    routableProviders: ['fake'],
+    groups: [{
+      id: 'fake',
+      name: 'Fake Provider',
+      models: [
+        { id: 'fake-fast', name: 'Fake Fast', reasoning: reasoning['fake-fast'] },
+        { id: 'fake-reason', name: 'Fake Reason', reasoning: reasoning['fake-reason'] },
+      ],
+    }],
+    failures: [],
+  };
+  const llm = {
+    async resolveModelInfo(provider, model) {
+      return { provider, id: model, name: model, reasoning: reasoning[model] };
+    },
+    stream(options) {
+      llmCalls.push(options);
+      return (async function* () {
+        yield { type: 'text-delta', index: 0, text: '测试叙事。' };
+        yield { type: 'finish', reason: { kind: 'stop' } };
+      })();
+    },
+  };
   let tool;
   const ctx = {
     effect(callback) {
@@ -18,6 +63,15 @@ function createFakeContext() {
     },
     get(name) {
       if (name === 'profileContext') return { name: 'test-profile', dir: process.env.SUPERMANURE_DATA_DIR };
+      if (name === 'llm') return llm;
+      if (name === 'agentDefaultModel') {
+        return {
+          currentSelection: () => ({ provider: 'fake', model: 'fake-fast', reasoningEffort: 'high' }),
+        };
+      }
+      if (name === 'modelController') {
+        return { async catalog() { return modelCatalog; } };
+      }
       if (name === 'webServer') {
         return {
           register(route) {
@@ -45,6 +99,8 @@ function createFakeContext() {
     ctx,
     commands,
     routes,
+    llmCalls,
+    modelCatalog,
     get tool() { return tool; },
     dispose() {
       while (effects.length > 0) {
@@ -110,6 +166,94 @@ test('DSH adapter registers tools/commands, runs actions, and starts its setting
     assert.equal(page.status, 302);
     assert.ok(page.headers.get('set-cookie')?.startsWith('supermanure_settings_token='));
     assert.ok(fs.existsSync(path.join(dataDir, 'world.json')));
+
+    const cookie = (page.headers.get('set-cookie') || '').split(';')[0];
+    assert.ok(cookie.startsWith('supermanure_settings_token='));
+    assert.ok(link.searchParams.get('token'));
+    const apiUrl = (suffix) => new URL(suffix, link).href;
+    const getHeaders = { cookie };
+    const writeHeaders = {
+      cookie,
+      'Content-Type': 'application/json',
+      'X-Supermanure-Request': '1',
+    };
+    const fastValue = JSON.stringify(['fake', 'fake-fast']);
+    const reasonValue = JSON.stringify(['fake', 'fake-reason']);
+
+    let response = await fetch(apiUrl('/api/bootstrap'), { headers: getHeaders });
+    assert.equal(response.status, 200);
+    const boot = await response.json();
+    const modelGroup = (boot.adapterSchema || []).find((group) => group.id === 'dsh-narration-model');
+    assert.ok(modelGroup, 'DSH narration model group is present');
+    const modelField = modelGroup.fields.find((field) => field.id === 'dsh.narrationModel');
+    assert.ok(modelField, 'narration model field is present');
+    const optionValues = modelField.options.map((option) => option.value);
+    assert.equal(optionValues[0], '');
+    assert.ok(optionValues.includes(fastValue));
+    assert.ok(optionValues.includes(reasonValue));
+    assert.equal(boot.adapterValues['dsh.narrationModel'], '');
+
+    response = await fetch(apiUrl('/api/settings'), {
+      method: 'PATCH',
+      headers: writeHeaders,
+      body: JSON.stringify({ patch: { 'dsh.narrationModel': fastValue } }),
+    });
+    assert.equal(response.status, 200);
+    const selected = await response.json();
+    assert.equal(selected.ok, true);
+    assert.equal(selected.values['dsh.narrationModel'], fastValue);
+    assert.deepEqual(
+      JSON.parse(fs.readFileSync(path.join(dataDir, 'narration-model.json'), 'utf8')),
+      { provider: 'fake', model: 'fake-fast' },
+    );
+
+    response = await fetch(apiUrl('/api/settings'), {
+      method: 'PATCH',
+      headers: writeHeaders,
+      body: JSON.stringify({ patch: { 'dsh.narrationModel': JSON.stringify(['fake', 'missing']) } }),
+    });
+    assert.equal(response.status, 400);
+    const invalidModel = await response.json();
+    assert.equal(invalidModel.ok, false);
+    assert.ok(invalidModel.errors.some((item) => item.field === 'dsh.narrationModel'));
+
+    response = await fetch(apiUrl('/api/settings'), {
+      method: 'PATCH',
+      headers: writeHeaders,
+      body: JSON.stringify({ patch: { 'world.narrationMode': 'all', 'body.IncontinenceUrinary': 1 } }),
+    });
+    assert.equal(response.status, 200);
+    assert.ok(await waitFor(() => fake.llmCalls.length >= 1), 'narration is generated');
+    assert.equal(fake.llmCalls[0].provider, 'fake');
+    assert.equal(fake.llmCalls[0].model, 'fake-fast');
+    assert.equal(fake.llmCalls[0].reasoningEffort, 'off');
+    assert.equal(fake.llmCalls[0].maxTokens, 256);
+
+    response = await fetch(apiUrl('/api/action'), {
+      method: 'POST',
+      headers: writeHeaders,
+      body: JSON.stringify({ action: 'reset' }),
+    });
+    assert.equal(response.status, 200);
+    const beforeSecond = fake.llmCalls.length;
+
+    response = await fetch(apiUrl('/api/settings'), {
+      method: 'PATCH',
+      headers: writeHeaders,
+      body: JSON.stringify({ patch: { 'dsh.narrationModel': reasonValue } }),
+    });
+    assert.equal(response.status, 200);
+    response = await fetch(apiUrl('/api/settings'), {
+      method: 'PATCH',
+      headers: writeHeaders,
+      body: JSON.stringify({ patch: { 'world.narrationMode': 'all', 'body.IncontinenceUrinary': 1 } }),
+    });
+    assert.equal(response.status, 200);
+    assert.ok(await waitFor(() => fake.llmCalls.length > beforeSecond), 'narration uses the newly selected model');
+    const secondCall = fake.llmCalls[beforeSecond];
+    assert.equal(secondCall.model, 'fake-reason');
+    assert.equal(secondCall.reasoningEffort, 'low');
+    assert.equal(secondCall.maxTokens, 1024);
 
     const routeResponse = {
       status: 0,

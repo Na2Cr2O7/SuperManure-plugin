@@ -13,6 +13,10 @@ import {
 import {
   createSettingsServer,
   WorldSettingsBackend,
+  type AdapterSettingsApplyResult,
+  type AdapterSettingsBackend,
+  type AdapterSettingsContribution,
+  type AdapterSettingsGroupDef,
   type SettingsServerHandle,
 } from '@supermanure/settings-server';
 
@@ -23,6 +27,87 @@ export const inject = ['tools', 'commands'];
 const BODY_ID = 'default';
 const MAX_NARRATION_QUEUE = 64;
 const SAVE_INTERVAL_MS = 5000;
+const NARRATION_MODEL_FIELD = 'dsh.narrationModel';
+
+interface NarrationModelChoice {
+  provider: string;
+  model: string;
+}
+
+interface DshReasoningEffort {
+  id: string;
+  name?: string;
+  description?: string;
+}
+
+interface DshCatalogModel {
+  id: string;
+  name?: string;
+  description?: string;
+  reasoning?: {
+    efforts?: readonly DshReasoningEffort[];
+    defaultEffort?: string;
+  };
+}
+
+interface DshCatalogGroup {
+  id: string;
+  name?: string;
+  models?: readonly DshCatalogModel[];
+}
+
+interface DshCatalogFailure {
+  id?: string;
+  name?: string;
+  message?: string;
+}
+
+interface DshModelCatalog {
+  default?: {
+    provider?: string;
+    model?: string;
+    reasoningEffort?: string;
+  };
+  groups?: readonly DshCatalogGroup[];
+  failures?: readonly DshCatalogFailure[];
+}
+
+function narrationChoiceKey(choice: NarrationModelChoice | null): string {
+  return choice ? JSON.stringify([choice.provider, choice.model]) : '';
+}
+
+function parseNarrationChoiceKey(value: string): NarrationModelChoice | null {
+  if (value === '') return null;
+  const parsed = JSON.parse(value) as unknown;
+  if (
+    !Array.isArray(parsed)
+    || parsed.length !== 2
+    || typeof parsed[0] !== 'string'
+    || typeof parsed[1] !== 'string'
+    || parsed[0] === ''
+    || parsed[1] === ''
+  ) {
+    throw new Error('模型选择应为 [provider, model]');
+  }
+  return { provider: parsed[0], model: parsed[1] };
+}
+
+function loadNarrationChoice(file: string, logger: Console): NarrationModelChoice | null {
+  if (!fs.existsSync(file)) return null;
+  try {
+    const raw = JSON.parse(fs.readFileSync(file, 'utf8')) as {
+      provider?: unknown;
+      model?: unknown;
+    };
+    if (typeof raw?.provider === 'string' && typeof raw?.model === 'string'
+      && raw.provider !== '' && raw.model !== '') {
+      return { provider: raw.provider, model: raw.model };
+    }
+  } catch (error) {
+    logger.warn(`[supermanure] narration model file was unreadable: ${messageOf(error)}`);
+  }
+  return null;
+}
 
 type Disposer = () => void;
 
@@ -153,6 +238,178 @@ export function apply(ctx: any, config: any = {}): void {
   let serverError: unknown = null;
   let webServerRouteDisposer: Disposer | null = null;
 
+  const narrationChoiceFile = path.join(dataDir, 'narration-model.json');
+  let narrationChoice = loadNarrationChoice(narrationChoiceFile, logger);
+
+  function saveNarrationChoiceFile(choice: NarrationModelChoice | null): void {
+    const temporary = `${narrationChoiceFile}.tmp`;
+    const payload = choice
+      ? { provider: choice.provider, model: choice.model }
+      : { provider: null, model: null };
+    fs.writeFileSync(temporary, JSON.stringify(payload, null, 2), 'utf8');
+    fs.renameSync(temporary, narrationChoiceFile);
+  }
+
+  function getModelController(): any {
+    return typeof ctx.get === 'function' ? ctx.get('modelController') : undefined;
+  }
+
+  async function readModelCatalog(): Promise<DshModelCatalog> {
+    const controller = getModelController();
+    if (!controller || typeof controller.catalog !== 'function') {
+      throw new Error('DSH 模型目录服务不可用');
+    }
+    const catalog = await controller.catalog() as DshModelCatalog | undefined;
+    if (!catalog || typeof catalog !== 'object') throw new Error('DSH 模型目录为空');
+    return catalog;
+  }
+
+  function modelCatalogLabel(catalog: DshModelCatalog, provider: string, model: string): string {
+    for (const group of catalog.groups ?? []) {
+      if (group.id !== provider) continue;
+      for (const item of group.models ?? []) {
+        if (item.id === model) return `${group.name || group.id} / ${item.name || item.id}`;
+      }
+    }
+    return `${provider} / ${model}`;
+  }
+
+  function buildNarrationAdapterSettings(
+    catalog: DshModelCatalog | null,
+    catalogError?: string,
+  ): AdapterSettingsContribution {
+    const options: { value: string; label: string }[] = [];
+    const defaultChoice = catalog?.default;
+    options.push({
+      value: '',
+      label: catalog && defaultChoice?.provider && defaultChoice?.model
+        ? `跟随 DSH 默认模型（当前：${modelCatalogLabel(catalog, defaultChoice.provider, defaultChoice.model)}）`
+        : '跟随 DSH 默认模型',
+    });
+    const seen = new Set<string>();
+    for (const group of catalog?.groups ?? []) {
+      for (const item of group.models ?? []) {
+        const value = narrationChoiceKey({ provider: group.id, model: item.id });
+        if (seen.has(value)) continue;
+        seen.add(value);
+        options.push({ value, label: `${group.name || group.id} · ${item.name || item.id}` });
+      }
+    }
+    const currentKey = narrationChoiceKey(narrationChoice);
+    if (currentKey && !seen.has(currentKey) && narrationChoice) {
+      options.push({
+        value: currentKey,
+        label: `已保存但当前不可用：${narrationChoice.provider} / ${narrationChoice.model}`,
+      });
+    }
+    const notes = [
+      '仅用于叙事文本的后台生成请求，不影响主对话模型。默认跟随 DSH 默认模型。',
+      '优先关闭深度推理；若所选模型不支持关闭，将使用最低可用推理档位并提高输出上限。',
+      '修改会在后续叙事请求中生效。',
+    ];
+    if (catalogError) notes.push(`无法读取 DSH 模型列表：${catalogError}`);
+    if (catalog?.failures?.length) {
+      notes.push(`部分模型服务读取失败：${catalog.failures.map((failure) => failure.name || failure.id || '未知').join('、')}`);
+    }
+    const group: AdapterSettingsGroupDef = {
+      id: 'dsh-narration-model',
+      title: '叙事模型（DSH 适配器）',
+      description: '从 DSH 当前可路由的模型中选择一个，用于额外生成叙事文本。',
+      fields: [{
+        id: NARRATION_MODEL_FIELD,
+        label: '叙事文本模型',
+        type: 'enum',
+        options,
+        description: notes.join(' '),
+      }],
+    };
+    return { schema: [group], values: { [NARRATION_MODEL_FIELD]: currentKey } };
+  }
+
+  const narrationAdapterSettings: AdapterSettingsBackend = {
+    async read(): Promise<AdapterSettingsContribution> {
+      try {
+        return buildNarrationAdapterSettings(await readModelCatalog());
+      } catch (error) {
+        return buildNarrationAdapterSettings(null, messageOf(error));
+      }
+    },
+    async apply(patch: Record<string, unknown>): Promise<AdapterSettingsApplyResult> {
+      const errors: AdapterSettingsApplyResult['errors'] = [];
+      let nextChoice = narrationChoice;
+      let changed = false;
+      for (const [key, value] of Object.entries(patch)) {
+        if (key !== NARRATION_MODEL_FIELD) {
+          errors.push({ field: key, message: '未知设置项' });
+          continue;
+        }
+        if (typeof value !== 'string') {
+          errors.push({ field: key, message: '必须是字符串' });
+          continue;
+        }
+        if (value === narrationChoiceKey(narrationChoice)) continue;
+        if (value === '') {
+          nextChoice = null;
+          changed = true;
+          continue;
+        }
+        let parsed: NarrationModelChoice | null = null;
+        try {
+          parsed = parseNarrationChoiceKey(value);
+        } catch {
+          errors.push({ field: key, message: '模型选择格式无效' });
+          continue;
+        }
+        if (!parsed) {
+          errors.push({ field: key, message: '模型选择格式无效' });
+          continue;
+        }
+        let catalog: DshModelCatalog;
+        try {
+          catalog = await readModelCatalog();
+        } catch (error) {
+          errors.push({ field: key, message: `无法读取 DSH 模型列表：${messageOf(error)}` });
+          continue;
+        }
+        const available = (catalog.groups ?? []).some((group) => group.id === parsed!.provider
+          && (group.models ?? []).some((model) => model.id === parsed!.model));
+        if (!available) {
+          errors.push({ field: key, message: '所选模型当前不可用' });
+          continue;
+        }
+        nextChoice = parsed;
+        changed = true;
+      }
+      if (errors.length > 0) {
+        return {
+          ok: false,
+          applied: [],
+          errors,
+          values: { [NARRATION_MODEL_FIELD]: narrationChoiceKey(narrationChoice) },
+        };
+      }
+      if (changed) {
+        try {
+          saveNarrationChoiceFile(nextChoice);
+          narrationChoice = nextChoice;
+        } catch (error) {
+          return {
+            ok: false,
+            applied: [],
+            errors: [{ field: NARRATION_MODEL_FIELD, message: `保存叙事模型设置失败：${messageOf(error)}` }],
+            values: { [NARRATION_MODEL_FIELD]: narrationChoiceKey(narrationChoice) },
+          };
+        }
+      }
+      return {
+        ok: true,
+        applied: changed ? [NARRATION_MODEL_FIELD] : [],
+        errors: [],
+        values: { [NARRATION_MODEL_FIELD]: narrationChoiceKey(narrationChoice) },
+      };
+    },
+  };
+
   function saveNow(): void {
     try {
       const temporary = `${worldFile}.tmp`;
@@ -180,32 +437,74 @@ export function apply(ctx: any, config: any = {}): void {
     void pumpNarrations();
   }
 
+  interface NarrationRoute {
+    provider: string;
+    model: string;
+    reasoningEffort?: string;
+    maxTokens: number;
+  }
+
+  async function resolveNarrationRoute(llm: any, signal: AbortSignal): Promise<NarrationRoute> {
+    let provider: string;
+    let model: string;
+    if (narrationChoice) {
+      provider = narrationChoice.provider;
+      model = narrationChoice.model;
+    } else {
+      const defaultModel = typeof ctx.get === 'function' ? ctx.get('agentDefaultModel') : undefined;
+      if (!defaultModel || typeof defaultModel.currentSelection !== 'function') {
+        throw new Error('没有可用的 DSH 默认模型');
+      }
+      const selection = defaultModel.currentSelection();
+      if (!selection || !selection.provider || !selection.model) {
+        throw new Error('DSH 默认模型选择为空');
+      }
+      provider = selection.provider;
+      model = selection.model;
+    }
+
+    let reasoningEffort: string | undefined;
+    if (typeof llm.resolveModelInfo === 'function') {
+      const info = await llm.resolveModelInfo(provider, model, signal);
+      const efforts = Array.isArray(info?.reasoning?.efforts) ? info.reasoning.efforts : [];
+      const ids = efforts.map((effort: any) => String(effort.id));
+      if (ids.length > 0) {
+        const preference = ['off', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max'];
+        reasoningEffort = preference.find((candidate) => ids.includes(candidate))
+          ?? (typeof info?.reasoning?.defaultEffort === 'string'
+            ? info.reasoning.defaultEffort
+            : ids[0]);
+      }
+    } else {
+      // Older DSH versions did not expose capability lookup; preserve the
+      // previous narration behavior of turning reasoning off.
+      reasoningEffort = 'off';
+    }
+    const maxTokens = !reasoningEffort || reasoningEffort === 'off'
+      ? 256
+      : (reasoningEffort === 'minimal' || reasoningEffort === 'low' ? 1024 : 1536);
+    return { provider, model, reasoningEffort, maxTokens };
+  }
+
   async function processNarration(item: NarrationQueueItem): Promise<void> {
     const { request, generation } = item;
     const llm = typeof ctx.get === 'function' ? ctx.get('llm') : undefined;
-    const defaultModel = typeof ctx.get === 'function' ? ctx.get('agentDefaultModel') : undefined;
     if (!llm || typeof llm.stream !== 'function') {
       throw new Error('DSH LLM 服务不可用');
-    }
-    if (!defaultModel || typeof defaultModel.currentSelection !== 'function') {
-      throw new Error('没有可用的 DSH 默认模型');
-    }
-    const selection = defaultModel.currentSelection();
-    if (!selection || !selection.provider || !selection.model) {
-      throw new Error('DSH 默认模型选择为空');
     }
     const abort = new AbortController();
     currentAbort = abort;
     try {
+      const route = await resolveNarrationRoute(llm, abort.signal);
       const stream = llm.stream({
-        provider: selection.provider,
-        model: selection.model,
-        reasoningEffort: 'off',
+        provider: route.provider,
+        model: route.model,
+        ...(route.reasoningEffort ? { reasoningEffort: route.reasoningEffort } : {}),
         system: request.system,
         messages: [
           { role: 'user', content: [{ type: 'text', text: request.prompt }] },
         ],
-        maxTokens: 256,
+        maxTokens: route.maxTokens,
         temperature: 0.8,
         signal: abort.signal,
       });
@@ -345,6 +644,7 @@ export function apply(ctx: any, config: any = {}): void {
     hooks: {
       title: '超级肥料插件',
       description: 'SuperManure · 代号 雷霆 · 身体模拟设置',
+      adapterSettings: narrationAdapterSettings,
       isPaused: () => paused,
       pause: () => {
         paused = true;
@@ -369,6 +669,14 @@ export function apply(ctx: any, config: any = {}): void {
         dataDir,
         profile: typeof profileContext?.name === 'string' ? profileContext.name : null,
         narrationModel: (() => {
+          if (narrationChoice) {
+            return {
+              provider: narrationChoice.provider,
+              model: narrationChoice.model,
+              reasoningEffort: null,
+              source: 'configured',
+            };
+          }
           try {
             const model = typeof ctx.get === 'function' ? ctx.get('agentDefaultModel') : undefined;
             const selection = model?.currentSelection?.();
@@ -377,6 +685,7 @@ export function apply(ctx: any, config: any = {}): void {
                 provider: selection.provider ?? null,
                 model: selection.model ?? null,
                 reasoningEffort: selection.reasoningEffort ?? null,
+                source: 'default',
               }
               : null;
           } catch {

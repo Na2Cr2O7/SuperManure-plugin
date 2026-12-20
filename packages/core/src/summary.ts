@@ -37,6 +37,8 @@ export interface BodySummary {
   stomachCount: number;
   diningCount: number;
   currentEating: string | null;
+  diningTable: DiningTableSummaryItem[];
+  stomach: StomachSummaryItem[];
   antiBowelSyndrome: number;
   intestineDefense: number;
   defenseRecoverDays: number;
@@ -62,6 +64,35 @@ export interface BodySummary {
   } | null;
 }
 
+/** One full serving waiting on (or currently leaving) the dining table. */
+export interface DiningTableSummaryItem {
+  displayName: string;
+  kind: string;
+  /** Remaining bites in this serving. */
+  slice: number;
+  defaultSlice: number;
+  takeInterval: number;
+  digestElapse: number;
+  active: boolean;
+  /** Ticks until the active item's next bite; null for queued items. */
+  nextBiteIn: number | null;
+}
+
+/** One bite waiting in (or currently moving through) the stomach. */
+export interface StomachSummaryItem {
+  displayName: string;
+  kind: string;
+  /** 1-based bite number within its source serving. */
+  bite: number;
+  defaultSlice: number;
+  digestElapse: number;
+  digestSpent: number;
+  digestProgress: number;
+  /** Ticks left for the active bite; null while it is queued behind another. */
+  digestRemainingTicks: number | null;
+  active: boolean;
+}
+
 export function getBodySummary(world: World, bodyId = 'default'): BodySummary {
   const body = world.bodies.get(bodyId);
   if (!body) throw new Error(`身体不存在：${bodyId}`);
@@ -70,6 +101,35 @@ export function getBodySummary(world: World, bodyId = 'default'): BodySummary {
   let gasVolume = 0;
   for (const token of gasTokens) gasVolume += token.vol;
   const eating = body.diningTable.front();
+  const diningTable = body.diningTable.toArray().map((item, index): DiningTableSummaryItem => {
+    const active = index === 0;
+    return {
+      displayName: item.displayName,
+      kind: item.kind,
+      slice: item.slice,
+      defaultSlice: item.DefaultSlice,
+      takeInterval: item.TakeInterval,
+      digestElapse: item.DigestElapse,
+      active,
+      nextBiteIn: active ? Math.max(0, item.prevTick + item.TakeInterval - item.tick) : null,
+    };
+  });
+  const stomach = body.stomach.toArray().map((item, index): StomachSummaryItem => {
+    const active = index === 0;
+    const spent = Math.max(0, item.tick - item.prevTick);
+    const elapsed = Math.max(1, item.DigestElapse);
+    return {
+      displayName: item.displayName,
+      kind: item.kind,
+      bite: Math.max(1, item.DefaultSlice - item.slice),
+      defaultSlice: item.DefaultSlice,
+      digestElapse: item.DigestElapse,
+      digestSpent: spent,
+      digestProgress: Math.max(0, Math.min(100, (spent / elapsed) * 100)),
+      digestRemainingTicks: active ? Math.max(0, item.DigestElapse - spent) : null,
+      active,
+    };
+  });
   const toilet = body.toilet;
   let toiletSummary: BodySummary['toilet'] = null;
   if (toilet) {
@@ -125,6 +185,8 @@ export function getBodySummary(world: World, bodyId = 'default'): BodySummary {
     currentEating: eating
       ? `${eating.displayName}（剩余 ${eating.slice}/${eating.DefaultSlice} 口）`
       : null,
+    diningTable,
+    stomach,
     antiBowelSyndrome: body.antiBowelSyndrome,
     intestineDefense: body.IntestineDefense,
     defenseRecoverDays: body.DefenseRecoverDays,

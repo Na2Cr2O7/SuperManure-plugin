@@ -123,6 +123,9 @@ export const SETTINGS_GROUPS: readonly SettingsGroupDef[] = [
         min: 0, step: 100, unit: 'g / mL',
       }),
       bool('toilet', 'CanFlush', '水阀可用（允许冲水）'),
+      bool('toilet', 'locked', '锁定厕所（拒绝冲水）', {
+        description: '手动上锁或解锁。健康值归零时会自动上锁；解除锁定不会自动恢复健康值，堵塞后建议使用“疏通厕所”。',
+      }),
       number('toilet', 'DefaultCloggedFactor', '堵塞倍率', { min: 0, max: 1000, step: 0.1 }),
       number('toilet', 'StinkSkatoleCeiling', '马桶内粪臭素上限', { min: 0, step: 10, advanced: true }),
       number('toilet', 'StinkGrowthRate', '粪臭素增长速率', {
@@ -143,7 +146,7 @@ export const SETTINGS_GROUPS: readonly SettingsGroupDef[] = [
   {
     id: 'narration',
     title: '叙事文本',
-    description: '默认关闭。开启后会使用 DSH 当前默认模型额外发起后台文本生成请求（消耗模型额度）；重要事件指排便、排尿、失禁并按间隔限流；完全开启还会为排气等事件生成文本。当前提示词仍是原型占位文案，后续会调整。',
+    description: '默认关闭。开启后会由宿主适配器额外发起后台文本生成请求（消耗模型额度）；DSH 适配器可在下方“叙事模型”中选择模型，默认跟随 DSH 默认模型。重要事件指排便、排尿、失禁并按间隔限流；完全开启还会为排气等事件生成文本。当前提示词仍是原型占位文案，后续会调整。',
     fields: [
       field('world', 'narrationMode', '叙事文本模式', 'enum', {
         options: [

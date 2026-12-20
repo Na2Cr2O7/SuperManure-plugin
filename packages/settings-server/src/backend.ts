@@ -1,5 +1,6 @@
 import {
   applySettingsPatch,
+  allSettingsFields,
   getBodySummary,
   getPresetSummaries,
   getSettingsValues,
@@ -9,6 +10,8 @@ import {
   type World,
 } from '@supermanure/core';
 import type {
+  AdapterSettingsApplyResult,
+  AdapterSettingsBackend,
   SettingsActionResponse,
   SettingsBackend,
   SettingsBootstrap,
@@ -30,6 +33,8 @@ export interface WorldBackendHooks {
   save?: () => void | Promise<void>;
   adapterInfo?: () => Record<string, unknown>;
   extraStatus?: () => Record<string, unknown>;
+  /** Adapter-specific schema and persistence, merged after the core settings. */
+  adapterSettings?: AdapterSettingsBackend;
   title?: string;
   description?: string;
 }
@@ -73,8 +78,11 @@ export class WorldSettingsBackend implements SettingsBackend {
     };
   }
 
-  getBootstrap(): SettingsBootstrap {
+  async getBootstrap(): Promise<SettingsBootstrap> {
     const bodyId = this.bodyId();
+    const adapter = this.hooks.adapterSettings
+      ? await this.hooks.adapterSettings.read()
+      : undefined;
     return {
       schema: SETTINGS_GROUPS,
       values: getSettingsValues(this.world, bodyId),
@@ -86,6 +94,10 @@ export class WorldSettingsBackend implements SettingsBackend {
         adapter: this.hooks.adapterInfo?.(),
       },
       timelineKinds: Object.entries(TIMELINE_KIND_LABELS).map(([value, label]) => ({ value, label })),
+      ...(adapter ? {
+        adapterSchema: adapter.schema,
+        adapterValues: adapter.values,
+      } : {}),
     };
   }
 
@@ -131,15 +143,68 @@ export class WorldSettingsBackend implements SettingsBackend {
   async updateSettings(
     patch: Record<string, unknown>,
   ): Promise<SettingsUpdateResponse> {
-    const result = applySettingsPatch(this.world, this.bodyId(), patch);
-    if (result.ok) {
-      await this.hooks.onSettingsApplied?.(result.applied);
+    const adapterSettings = this.hooks.adapterSettings;
+    if (!adapterSettings) {
+      const result = applySettingsPatch(this.world, this.bodyId(), patch);
+      if (result.ok) {
+        await this.hooks.onSettingsApplied?.(result.applied);
+      }
+      return {
+        ok: result.ok,
+        applied: result.applied,
+        errors: result.errors,
+        values: result.values,
+      };
+    }
+
+    const coreIds = new Set(allSettingsFields().map((item) => item.id));
+    const corePatch: Record<string, unknown> = {};
+    const adapterPatch: Record<string, unknown> = {};
+    for (const [key, value] of Object.entries(patch)) {
+      if (coreIds.has(key)) corePatch[key] = value;
+      else adapterPatch[key] = value;
+    }
+
+    let coreResult: ReturnType<typeof applySettingsPatch> | null = null;
+    if (Object.keys(corePatch).length > 0) {
+      coreResult = applySettingsPatch(this.world, this.bodyId(), corePatch);
+    }
+    if (coreResult && !coreResult.ok) {
+      const adapter = await adapterSettings.read();
+      return {
+        ok: false,
+        applied: [],
+        errors: coreResult.errors,
+        values: { ...coreResult.values, ...adapter.values },
+      };
+    }
+
+    let adapterResult: AdapterSettingsApplyResult | null = null;
+    if (Object.keys(adapterPatch).length > 0) {
+      adapterResult = await adapterSettings.apply(adapterPatch);
+    }
+    const errors = [...(adapterResult?.errors ?? [])];
+    if (adapterResult && !adapterResult.ok && errors.length === 0) {
+      errors.push({ field: '*', message: '适配器设置保存失败' });
+    }
+    const applied = [
+      ...(coreResult?.applied ?? []),
+      ...(adapterResult?.applied ?? []),
+    ];
+    const adapterValues = adapterResult?.values ?? (await adapterSettings.read()).values;
+    const values = {
+      ...(coreResult?.values ?? getSettingsValues(this.world, this.bodyId())),
+      ...adapterValues,
+    };
+    const ok = !adapterResult || adapterResult.ok;
+    if (ok && applied.length > 0) {
+      await this.hooks.onSettingsApplied?.(applied);
     }
     return {
-      ok: result.ok,
-      applied: result.applied,
-      errors: result.errors,
-      values: result.values,
+      ok,
+      applied,
+      errors,
+      values,
     };
   }
 

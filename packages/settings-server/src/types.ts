@@ -1,6 +1,7 @@
 import type {
   BodySummary,
   PresetSummary,
+  SettingsFieldDef,
   SettingsGroupDef,
   SettingsValidationError,
   TimelineEventJSON,
@@ -55,6 +56,35 @@ export interface TimelineResponse {
   kindLabels: Record<string, string>;
 }
 
+export type AdapterSettingsFieldDef = Omit<SettingsFieldDef, 'target' | 'path'>;
+
+export interface AdapterSettingsGroupDef {
+  id: string;
+  title: string;
+  description?: string;
+  fields: readonly AdapterSettingsFieldDef[];
+}
+
+export interface AdapterSettingsContribution {
+  schema: readonly AdapterSettingsGroupDef[];
+  values: Record<string, unknown>;
+}
+
+export interface AdapterSettingsApplyResult {
+  ok: boolean;
+  applied: string[];
+  errors: SettingsValidationError[];
+  values: Record<string, unknown>;
+}
+
+/** Host-adapter-owned fields shown alongside the simulation schema. */
+export interface AdapterSettingsBackend {
+  read(): Promise<AdapterSettingsContribution> | AdapterSettingsContribution;
+  apply(
+    patch: Record<string, unknown>,
+  ): Promise<AdapterSettingsApplyResult> | AdapterSettingsApplyResult;
+}
+
 export interface SettingsBootstrap {
   schema: readonly SettingsGroupDef[];
   values: Record<string, unknown>;
@@ -62,6 +92,8 @@ export interface SettingsBootstrap {
   presets: PresetSummary[];
   info: SettingsInfo;
   timelineKinds: readonly TimelineKindOption[];
+  adapterSchema?: readonly AdapterSettingsGroupDef[];
+  adapterValues?: Record<string, unknown>;
 }
 
 export interface SettingsUpdateResponse {

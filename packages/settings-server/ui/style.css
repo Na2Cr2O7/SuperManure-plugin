@@ -169,6 +169,66 @@ body {
   word-break: break-word;
 }
 
+.digest-details {
+  margin-top: 14px;
+}
+
+.digest-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+  gap: 12px;
+  align-items: start;
+}
+
+.digest-box {
+  min-width: 0;
+  margin: 0;
+}
+
+.digest-box > legend {
+  padding: 0 4px;
+  font-size: 9.5pt;
+}
+
+.digest-box > .hint {
+  margin: 2px 0 0;
+}
+
+.digest-table-scroll {
+  max-height: 270px;
+  margin-top: 4px;
+  border: 1px solid #c7d8e7;
+}
+
+.digest-table-scroll table {
+  min-width: 440px;
+}
+
+.digest-progress {
+  min-width: 90px;
+  margin: 4px 0 0;
+}
+
+.digest-active-row {
+  background: #eef6fc;
+}
+
+.digest-table-scroll td .hint {
+  margin: 1px 0 0;
+}
+
+.digest-table-scroll th:nth-child(1) {
+  width: 1.6em;
+}
+
+.digest-table-scroll th:nth-child(2) {
+  width: 25%;
+}
+
+.digest-box .table-scroll {
+  max-height: 270px;
+}
+
 .settings-group {
   margin-bottom: 12px;
 }

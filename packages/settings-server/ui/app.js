@@ -183,6 +183,18 @@
     return String(fieldId).replace(/[^a-zA-Z0-9_-]/g, '-');
   }
 
+  function progressBarElement(baseClass, percent, extraClass, label) {
+    const clamped = Math.max(0, Math.min(100, Number(percent) || 0));
+    return el('div', {
+      role: 'progressbar',
+      className: `${baseClass}${extraClass ? ` ${extraClass}` : ''}`,
+      'aria-valuemin': '0',
+      'aria-valuemax': '100',
+      'aria-valuenow': String(Math.round(clamped)),
+      ...(label ? { 'aria-label': label } : {}),
+    }, el('div', { style: `width:${clamped.toFixed(1)}%` }));
+  }
+
   function statCard(label, value, detail, options) {
     const opts = options || {};
     const children = [
@@ -192,13 +204,7 @@
     if (detail) children.push(el('div', { className: 'stat-detail', text: detail }));
     if (typeof opts.progress === 'number') {
       const clamped = Math.max(0, Math.min(100, opts.progress));
-      children.push(el('div', {
-        role: 'progressbar',
-        className: `stat-progress${opts.warn ? ' error' : ''}`,
-        'aria-valuemin': '0',
-        'aria-valuemax': '100',
-        'aria-valuenow': String(Math.round(clamped)),
-      }, el('div', { style: `width:${clamped.toFixed(1)}%` })));
+      children.push(progressBarElement('stat-progress', clamped, opts.warn ? 'error' : ''));
     }
     return el('div', { className: `stat${opts.className ? ` ${opts.className}` : ''}` }, children);
   }
@@ -223,6 +229,7 @@
     clear(grid);
     if (!status || !status.body) {
       grid.append(el('div', { className: 'hint', text: state.loaded ? '暂无状态数据。' : '正在加载…' }));
+      renderDigestDetails(null);
       return;
     }
     const body = status.body;
@@ -261,7 +268,7 @@
         progress: toiletPercent,
         warn: toilet ? toilet.locked : false,
       }),
-      statCard('时间线', `${body.timelineCount} 条`, body.currentEating ? `正在吃：${body.currentEating}` : `餐桌 ${body.diningCount} 份 · 胃 ${body.stomachCount} 份`),
+      statCard('时间线', `${body.timelineCount} 条`, body.currentEating ? `正在吃：${body.currentEating}` : `餐桌 ${body.diningCount} 份 · 胃 ${body.stomachCount} 口`),
     ];
     if (status.paused) {
       cards.unshift(statCard('运行状态', '已暂停', '仅在本次运行有效；点击“继续”恢复推进', { className: 'stat-paused' }));
@@ -285,6 +292,153 @@
     if (state.loaded && state.lastUpdatedAt) {
       $('status-updated').textContent = `上次更新 ${state.lastUpdatedAt.toLocaleTimeString()}`;
     }
+    renderDigestDetails(status);
+    syncLiveStatusValues(status);
+  }
+
+  function syncLiveStatusValues(status) {
+    if (state.activeTab !== 'settings' || state.dirty || state.saving || state.actionBusy) return;
+    const liveLocked = status?.body?.toilet?.locked;
+    if (typeof liveLocked !== 'boolean') return;
+    const control = document.querySelector('#settings-form [data-field="toilet.locked"]');
+    if (control instanceof HTMLInputElement && control.type === 'checkbox' && control.checked !== liveLocked) {
+      control.checked = liveLocked;
+      state.values['toilet.locked'] = liveLocked;
+    }
+  }
+
+  function renderDigestDetails(status) {
+    const container = $('digest-details');
+    if (!container) return;
+    const previousScroll = {};
+    container.querySelectorAll('[data-digest-scroll]').forEach((node) => {
+      previousScroll[node.dataset.digestScroll] = {
+        top: node.scrollTop,
+        left: node.scrollLeft,
+      };
+    });
+    clear(container);
+    if (!status || !status.body) {
+      container.append(el('p', { className: 'hint', text: '暂无餐桌与胃的详细信息。' }));
+      return;
+    }
+    const body = status.body;
+    const tps = Number(status.world?.tps) > 0 ? Number(status.world.tps) : 20;
+    const dining = Array.isArray(body.diningTable) ? body.diningTable : [];
+    const stomach = Array.isArray(body.stomach) ? body.stomach : [];
+    const kindLabel = (kind) => (
+      kind === 'glycerin' || kind === 'lactulose' || kind === 'montmorillonite' ? '药品' : '食物'
+    );
+    const durationText = (ticks) => {
+      const count = Math.max(0, Number(ticks) || 0);
+      return `${formatNumber(count)} tick（约 ${formatNumber(count / tps, 1)} 秒）`;
+    };
+
+    const diningBox = el('fieldset', { className: 'digest-box' });
+    diningBox.append(el('legend', { text: `餐桌（${dining.length} 份）` }));
+    if (dining.length === 0) {
+      diningBox.append(el('p', { className: 'hint', text: '餐桌是空的。' }));
+    } else {
+      const table = el('table', { className: 'data-table' });
+      table.append(el('thead', null, el('tr', null,
+        el('th', { scope: 'col', text: '#' }),
+        el('th', { scope: 'col', text: '名称' }),
+        el('th', { scope: 'col', text: '用餐进度' }),
+        el('th', { scope: 'col', text: '状态' }),
+      )));
+      const tbody = el('tbody');
+      dining.forEach((item, index) => {
+        const total = Math.max(1, Number(item.defaultSlice) || 0);
+        const remaining = Math.max(0, Number(item.slice) || 0);
+        const eaten = Math.max(0, total - remaining);
+        const eatenPercent = (eaten / total) * 100;
+        const active = Boolean(item.active);
+        let stateText = '排队中';
+        if (active) {
+          const nextBite = Number(item.nextBiteIn) || 0;
+          stateText = nextBite <= 0 ? '正在吃 · 即将吃下一口' : `正在吃 · 下一口还需 ${durationText(nextBite)}`;
+        }
+        const stateLines = [el('div', { text: stateText })];
+        if (active) {
+          stateLines.push(el('div', {
+            className: 'hint',
+            text: `每口间隔 ${formatNumber(item.takeInterval)} tick · 每口消化 ${formatNumber(item.digestElapse)} tick`,
+          }));
+        }
+        tbody.append(el('tr', null,
+          el('td', { text: String(index + 1) }),
+          el('td', null,
+            el('div', { text: item.displayName || '—' }),
+            el('div', { className: 'hint', text: kindLabel(item.kind) }),
+          ),
+          el('td', null,
+            el('div', { text: `已吃 ${formatNumber(eaten)} / ${formatNumber(total)} 口 · 剩余 ${formatNumber(remaining)} 口` }),
+            progressBarElement('digest-progress', eatenPercent, '', '已吃进度'),
+          ),
+          el('td', null, stateLines),
+        ));
+      });
+      table.append(tbody);
+      diningBox.append(el('div', {
+        className: 'table-scroll has-scrollbar digest-table-scroll',
+        data: { digestScroll: 'dining' },
+      }, table));
+    }
+
+    const stomachBox = el('fieldset', { className: 'digest-box' });
+    stomachBox.append(el('legend', { text: `胃（${stomach.length} 口待消化）` }));
+    if (stomach.length === 0) {
+      stomachBox.append(el('p', { className: 'hint', text: '胃是空的。' }));
+    } else {
+      const table = el('table', { className: 'data-table' });
+      table.append(el('thead', null, el('tr', null,
+        el('th', { scope: 'col', text: '#' }),
+        el('th', { scope: 'col', text: '名称' }),
+        el('th', { scope: 'col', text: '口次' }),
+        el('th', { scope: 'col', text: '消化进度' }),
+        el('th', { scope: 'col', text: '状态' }),
+      )));
+      const tbody = el('tbody');
+      stomach.forEach((item, index) => {
+        const active = Boolean(item.active);
+        const progress = Math.max(0, Math.min(100, Number(item.digestProgress) || 0));
+        let stateText = '等待消化';
+        if (active) {
+          const remainingTicks = item.digestRemainingTicks;
+          stateText = remainingTicks === null || remainingTicks === undefined
+            ? '消化中'
+            : `消化中 · 还需 ${durationText(remainingTicks)}`;
+        } else {
+          stateText = `等待消化 · 约 ${durationText(item.digestElapse)}`;
+        }
+        tbody.append(el('tr', { className: active ? 'digest-active-row' : '' },
+          el('td', { text: String(index + 1) }),
+          el('td', null,
+            el('div', { text: item.displayName || '—' }),
+            el('div', { className: 'hint', text: kindLabel(item.kind) }),
+          ),
+          el('td', { text: `第 ${formatNumber(item.bite)} / ${formatNumber(item.defaultSlice)} 口` }),
+          el('td', null,
+            el('div', { text: `${formatNumber(progress, 1)}%` }),
+            progressBarElement('digest-progress', progress, active ? '' : 'paused', '消化进度'),
+          ),
+          el('td', { text: stateText }),
+        ));
+      });
+      table.append(tbody);
+      stomachBox.append(el('div', {
+        className: 'table-scroll has-scrollbar digest-table-scroll',
+        data: { digestScroll: 'stomach' },
+      }, table));
+    }
+
+    container.append(el('div', { className: 'digest-grid' }, diningBox, stomachBox));
+    container.querySelectorAll('[data-digest-scroll]').forEach((node) => {
+      const previous = previousScroll[node.dataset.digestScroll];
+      if (!previous) return;
+      node.scrollTop = previous.top;
+      node.scrollLeft = previous.left;
+    });
   }
 
   function fieldInput(field, value, controlId) {
@@ -718,8 +872,14 @@
 
   async function loadBootstrap() {
     const data = await api('/api/bootstrap');
-    state.schema = data.schema || [];
-    state.values = data.values || {};
+    state.schema = [
+      ...(data.schema || []),
+      ...(data.adapterSchema || []),
+    ];
+    state.values = {
+      ...(data.values || {}),
+      ...(data.adapterValues || {}),
+    };
     state.status = data.status || null;
     state.presets = data.presets || [];
     state.info = data.info || null;

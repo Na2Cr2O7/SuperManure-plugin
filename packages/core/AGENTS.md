@@ -196,7 +196,7 @@ core 不知道 DSH 的模型目录、设置服务端口或页面标签；适配�
 ### 创造模式
 
 - `applyCreative(world, bodyId, request)` 绕过正常饮食/反射限制，但仍有参数校验；`ECreativeStatus()` 是文本状态。request 支持 `set` 指标、`add` 餐桌/胃预设、`addToken` 大肠 token、`remove`、`clear`；具体字段看 `creative.ts` 和测试。
-- 可写指标映射：`saturation`、`bladderCapacity`（实际字段 `UrinaryBladderReflact`）、`antiBowelSyndrome`、`intestineDefense`（`IntestineDefense`）、`toiletHealth`（`toilet.health`）。
+- 可写指标映射：`saturation`、`bladderCapacity`（实际字段 `UrinaryBladderReflact`）、`antiBowelSyndrome`、`intestineDefense`（`IntestineDefense`）、`toiletHealth`（`toilet.health`），以及六项营养素 `carbohydrate`、`protein`、`fat`、`vitaminD`、`hydrogenoxide`、`fiber`（写入 `body.nutrition` 的同名字段，非负，上限 1e15）。WebUI 创造页、工具 schema 与 `ECreativeStatus()` 都要能读取/显示/修改这些值。
 - 删除/清空要带当前摘要里的 key 或校验预期内容；不要退化成仅按数组下标删除。
 
 ## 8. 默认人设、预设与新增数据

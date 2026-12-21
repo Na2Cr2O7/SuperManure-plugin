@@ -9,7 +9,16 @@
     { key: 'antiBowelSyndrome', label: '抗肠易激' },
     { key: 'intestineDefense', label: '肠防御' },
     { key: 'toiletHealth', label: '厕所健康' },
+    { key: 'carbohydrate', label: '碳水化合物' },
+    { key: 'protein', label: '蛋白质' },
+    { key: 'fat', label: '脂肪' },
+    { key: 'vitaminD', label: '维生素D' },
+    { key: 'hydrogenoxide', label: '水' },
+    { key: 'fiber', label: '膳食纤维' },
   ];
+  const CREATIVE_NUTRIENT_KEYS = new Set([
+    'carbohydrate', 'protein', 'fat', 'vitaminD', 'hydrogenoxide', 'fiber',
+  ]);
   const CUSTOM_FOOD_DEFAULTS = {
     carbohydrate: 20,
     protein: 5,
@@ -480,6 +489,10 @@
     }
     if (key === 'toiletHealth') {
       return body.toilet && typeof body.toilet.health === 'number' ? body.toilet.health : null;
+    }
+    if (CREATIVE_NUTRIENT_KEYS.has(key)) {
+      const value = body.nutrition?.[key];
+      return typeof value === 'number' ? value : null;
     }
     return null;
   }

@@ -23,9 +23,35 @@ const STAT_SPECS = [
   { key: 'antiBowelSyndrome', label: '抗肠易激', min: 0, max: 100, digits: 1 },
   { key: 'intestineDefense', label: '肠防御', min: 0, max: 1_000_000_000, digits: 2 },
   { key: 'toiletHealth', label: '厕所健康', min: 0, max: 100, digits: 1 },
+  { key: 'carbohydrate', label: '碳水化合物', min: 0, max: 1_000_000_000_000_000, digits: 1 },
+  { key: 'protein', label: '蛋白质', min: 0, max: 1_000_000_000_000_000, digits: 1 },
+  { key: 'fat', label: '脂肪', min: 0, max: 1_000_000_000_000_000, digits: 1 },
+  { key: 'vitaminD', label: '维生素D', min: 0, max: 1_000_000_000_000_000, digits: 1 },
+  { key: 'hydrogenoxide', label: '水', min: 0, max: 1_000_000_000_000_000, digits: 1 },
+  { key: 'fiber', label: '膳食纤维', min: 0, max: 1_000_000_000_000_000, digits: 1 },
 ] as const;
 
 export type CreativeStatKey = typeof STAT_SPECS[number]['key'];
+
+const NUTRIENT_KEYS = [
+  'carbohydrate',
+  'protein',
+  'fat',
+  'vitaminD',
+  'hydrogenoxide',
+  'fiber',
+] as const;
+
+const STAT_UNITS: Partial<Record<CreativeStatKey, string>> = {
+  bladderCapacity: ' mL',
+  toiletHealth: '/100',
+  carbohydrate: ' g',
+  protein: ' g',
+  fat: ' g',
+  vitaminD: ' μg',
+  hydrogenoxide: ' mL',
+  fiber: ' g',
+};
 
 export type CreativeTarget = 'diningTable' | 'stomach' | 'largeIntestine';
 
@@ -89,6 +115,12 @@ function creativeStatus(world: World, body: Body): string {
     `膀胱容量（尿意阈值）：${formatNumber(summary.urinaryBladderReflact)} mL`,
     `抗肠易激：${formatNumber(summary.antiBowelSyndrome)}/100`,
     `肠防御：${formatNumber(summary.intestineDefense, 2)}`,
+    `营养素：碳水化合物 ${formatNumber(summary.nutrition.carbohydrate)}g，`
+      + `蛋白质 ${formatNumber(summary.nutrition.protein)}g，`
+      + `脂肪 ${formatNumber(summary.nutrition.fat)}g，`
+      + `维生素D ${formatNumber(summary.nutrition.vitaminD)}μg，`
+      + `水 ${formatNumber(summary.nutrition.hydrogenoxide)}mL，`
+      + `膳食纤维 ${formatNumber(summary.nutrition.fiber)}g`,
     toilet
       ? `厕所健康：${formatNumber(toilet.health)}/100，${toilet.locked ? '已锁定' : '未锁定'}`
       : '厕所健康：无厕所',
@@ -167,10 +199,14 @@ export function applyCreative(world: World, bodyId: string, input: unknown): Cre
         body.lastDefenseChangeTick = body.day * DAY_TICKS + body.dayTick;
       }
       if (next.toiletHealth !== undefined && body.toilet) body.toilet.health = next.toiletHealth;
+      for (const key of NUTRIENT_KEYS) {
+        const value = next[key];
+        if (value !== undefined) body.nutrition[key] = value;
+      }
       const parts = STAT_SPECS
         .filter((spec) => next[spec.key] !== undefined)
         .map((spec) => `${spec.label}=${formatNumber(next[spec.key]!, spec.digits)}`
-          + (spec.key === 'bladderCapacity' ? ' mL' : (spec.key === 'toiletHealth' ? '/100' : '')));
+          + (STAT_UNITS[spec.key] ?? ''));
       return {
         ok: true,
         text: `已修改身体数值：${parts.join('，')}。`,

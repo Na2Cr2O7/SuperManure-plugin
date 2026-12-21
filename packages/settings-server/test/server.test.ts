@@ -167,7 +167,7 @@ test('settings server bootstraps, authenticates, mutates, and closes', async () 
       body: JSON.stringify({
         action: 'creative',
         type: 'set',
-        values: { saturation: 42, bladderCapacity: 700 },
+        values: { saturation: 42, bladderCapacity: 700, protein: 77.5, fiber: 18 },
       }),
     });
     assert.equal(response.status, 200);
@@ -175,7 +175,10 @@ test('settings server bootstraps, authenticates, mutates, and closes', async () 
     assert.equal(creative.ok, true);
     assert.equal(world.getBody('default').saturation, 42);
     assert.equal(world.getBody('default').UrinaryBladderReflact, 700);
+    assert.equal(world.getBody('default').nutrition.protein, 77.5);
+    assert.equal(world.getBody('default').nutrition.fiber, 18);
     assert.equal(creative.status.body.saturation, 42);
+    assert.equal(creative.status.body.nutrition.protein, 77.5);
     assert.ok(Array.isArray(creative.status.body.diningTable));
     assert.ok(Array.isArray(creative.status.body.largeIntestine));
 

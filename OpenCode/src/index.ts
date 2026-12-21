@@ -773,7 +773,7 @@ export async function apply(
               type: 'object',
               description:
                 'Creative-mode request used when action="creative"; omit it to read the current editable state and list indices. '
-                + 'Requests: {"type":"set","values":{"saturation"?:number,"bladderCapacity"?:number,"antiBowelSyndrome"?:number,"intestineDefense"?:number,"toiletHealth"?:number}}; '
+                + 'Requests: {"type":"set","values":{"saturation"?:number,"bladderCapacity"?:number,"antiBowelSyndrome"?:number,"intestineDefense"?:number,"toiletHealth"?:number,"carbohydrate"?:number,"protein"?:number,"fat"?:number,"vitaminD"?:number,"hydrogenoxide"?:number,"fiber"?:number}}; '
                 + '{"type":"add","target":"diningTable"|"stomach","preset":string,"count"?:integer}; '
                 + '{"type":"addToken","kind":"solid"|"gas","mass"?:number,"volume"?:number,"bristol"?:number,"fluidP"?:number,"skatole"?:number}; '
                 + '{"type":"remove","target":"diningTable"|"stomach"|"largeIntestine","index":integer,"expected"?:string}; '

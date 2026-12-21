@@ -744,22 +744,37 @@ test('Creative mode edits body values and queue contents with stale-key protecti
       antiBowelSyndrome: 42,
       intestineDefense: 12.5,
       toiletHealth: 88,
+      carbohydrate: 123.5,
+      protein: 45.6,
+      fat: 12.3,
+      vitaminD: 7.8,
+      hydrogenoxide: 900,
+      fiber: 21.2,
     },
   });
   assert.equal(set.ok, true);
+  assert.ok(set.text.includes('碳水化合物=123.5 g'));
+  assert.ok(set.text.includes('水=900.0 mL'));
   assert.equal(body.saturation, 33);
   assert.equal(body.UrinaryBladderReflact, 750);
   assert.equal(body.antiBowelSyndrome, 42);
   assert.equal(body.IntestineDefense, 12.5);
   assert.equal(body.toilet!.health, 88);
+  assert.equal(body.nutrition.carbohydrate, 123.5);
+  assert.equal(body.nutrition.protein, 45.6);
+  assert.equal(body.nutrition.fat, 12.3);
+  assert.equal(body.nutrition.vitaminD, 7.8);
+  assert.equal(body.nutrition.hydrogenoxide, 900);
+  assert.equal(body.nutrition.fiber, 21.2);
 
   const invalid = applyCreative(world, body.id, {
     type: 'set',
-    values: { saturation: -1, antiBowelSyndrome: 200 },
+    values: { saturation: -1, antiBowelSyndrome: 200, protein: 99 },
   });
   assert.equal(invalid.ok, false);
   assert.equal(body.saturation, 33);
   assert.equal(body.antiBowelSyndrome, 42);
+  assert.equal(body.nutrition.protein, 45.6);
 
   assert.equal(applyCreative(world, body.id, {
     type: 'add', target: 'diningTable', preset: '白米饭', count: 2,
@@ -820,6 +835,7 @@ test('Creative mode edits body values and queue contents with stale-key protecti
   const state = runOperation(world, body.id, 'creative');
   assert.equal(state.ok, true);
   assert.ok(state.text.includes('创造模式'));
+  assert.ok(state.text.includes('营养素：碳水化合物 123.5g'));
 });
 
 test('Operations eat, preview, append, flush, and registry are coordinated', () => {

@@ -43,6 +43,25 @@ export function formatStoolEmission(
   return summary;
 }
 
+/**
+ * Estimated solid defecation time in ticks. `x` is stool mass in grams and
+ * `y` is the internal Bristol scale (100–700), matching the supplied model:
+ * f(450, 100) = 7200, f(500, 700) = 250.
+ */
+export function estimateDefecationTicks(
+  x: number,
+  y: number,
+  a = 0.5,
+  k = 0.2,
+  lam = 50,
+): number {
+  const u = Math.max(0, Math.min(1, (x - 450) / 50));
+  const v = Math.max(0, Math.min(1, (y - 100) / 600));
+  return 250
+    + 6950 * (1 - Math.pow(v, a)) * Math.exp(-k * u)
+    + lam * v * (u - 1);
+}
+
 export interface StoolTokenData {
   fluidP: number;
   mess: number;
@@ -167,11 +186,7 @@ export class StoolToken {
 
   defecateTicks(): number {
     if (this.isGas) return Math.ceil(this.vol / 200);
-    // Type 7 (700) is the fastest: 1 tick per gram. Other grades keep the
-    // original relative scale via the 0.2 exponent.
-    const bristol = this.bristolStoolScale > 0 ? this.bristolStoolScale : 420;
-    const perGram = Math.pow(700 / bristol, 0.2);
-    return Math.ceil(this.mess * perGram);
+    return Math.ceil(estimateDefecationTicks(this.mess, this.bristolStoolScale));
   }
 }
 

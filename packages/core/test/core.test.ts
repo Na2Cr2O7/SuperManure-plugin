@@ -19,6 +19,7 @@ import {
   buildRoleStateReport,
   createPreset,
   describeBristolStoolScale,
+  estimateDefecationTicks,
   formatDuration,
   getBodySummary,
   getPresetSummaries,
@@ -289,8 +290,15 @@ test('Bristol grades have readable explanations and duration formatting', () => 
   assert.equal(bristolStoolGrade(570), 6);
   assert.equal(describeBristolStoolScale(700), '7 型：水样，完全液体，不含固态物');
   assert.equal(describeBristolStoolScale(570), '接近 6 型：蓬松的糊状，边缘不规则，无固定外形');
-  assert.equal(new StoolToken({ mess: 100, bristolStoolScale: 700 }).defecateTicks(), 100);
-  assert.equal(new StoolToken({ mess: 100, bristolStoolScale: 570 }).defecateTicks(), 105);
+  assert.equal(estimateDefecationTicks(450, 100), 7200);
+  assert.equal(estimateDefecationTicks(500, 700), 250);
+  assert.equal(
+    estimateDefecationTicks(450, 400),
+    250 + 6950 * (1 - Math.sqrt(0.5)) - 25,
+  );
+  assert.equal(new StoolToken({ mess: 450, bristolStoolScale: 100 }).defecateTicks(), 7200);
+  assert.equal(new StoolToken({ mess: 500, bristolStoolScale: 700 }).defecateTicks(), 250);
+  assert.equal(new StoolToken({ mess: 100, bristolStoolScale: 700 }).defecateTicks(), 200);
 });
 
 test('Toilet health, clogging, urine overflow, and unblock', () => {

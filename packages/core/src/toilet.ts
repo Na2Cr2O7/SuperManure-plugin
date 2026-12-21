@@ -184,7 +184,7 @@ export class Toilet {
     return count;
   }
 
-  flush(): FlushResult | null {
+  flush(auto = false): FlushResult | null {
     if (this.locked || !this.CanFlush) return null;
 
     let urine = 0;
@@ -257,9 +257,10 @@ export class Toilet {
       : '（未消耗）';
     this.reportEvent(
       'flush',
-      `冲水：冲走${parts.join('、')}；健康值 ${fixed(result.healthBefore, 1)} → `
+      `${auto ? '自动冲水' : '冲水'}：冲走${parts.join('、')}；健康值 ${fixed(result.healthBefore, 1)} → `
         + `${fixed(result.healthAfter, 1)}${lossText}`,
       {
+        auto,
         urine: result.urine,
         gasVolume: result.gasVolume,
         gasCount: result.gasCount,
@@ -280,6 +281,7 @@ export class Toilet {
         'clog',
         `厕所堵塞：健康值归零，已上锁，需 unBlock() 疏通${overflowText}`,
         {
+          auto,
           health: result.healthAfter,
           overflowMass: result.overflow ? result.overflow.mess : 0,
         },

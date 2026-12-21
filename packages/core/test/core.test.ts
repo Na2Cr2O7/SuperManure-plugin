@@ -394,6 +394,7 @@ test('Eating a full preset accrues its nutrition and clears the stomach', () => 
 test('Defecation reflex enters the toilet and emits per-token events', () => {
   const world = newWorld();
   const body = newBody(world);
+  body.autoFlushToilet = false;
   body.urination = 0;
   body.largeIntestine.push(new StoolToken({
     mess: 350, vol: 0, fluidP: 70, bristolStoolScale: 570,
@@ -406,6 +407,47 @@ test('Defecation reflex enters the toilet and emits per-token events', () => {
   assert.equal(body.toilet!.stock.length, 1);
   assert.ok(body.timeline.events.some((event) => event.kind === 'defecate'));
   assert.ok(body.timeline.events.some((event) => event.text.includes('排出大便')));
+});
+
+test('Auto-flush clears the toilet after leaving and reports blocked attempts', () => {
+  const world = newWorld();
+  const body = newBody(world);
+  assert.equal(body.autoFlushToilet, true);
+  body.urination = 150;
+  body.UrinaryBladderReflact = 100;
+  world.tick(1);
+  assert.equal(body.inToilet, true);
+  world.tick(1);
+  assert.equal(body.inToilet, false);
+  assert.equal(body.toilet!.stock.length, 0);
+  const firstAutoFlush = body.timeline.events.find((event) => (
+    event.kind === 'flush' && event.data.auto === true && event.data.failed !== true
+  ));
+  assert.ok(firstAutoFlush?.text.startsWith('自动冲水：'));
+
+  const beforeDisabled = body.timeline.events.filter((event) => event.kind === 'flush').length;
+  body.autoFlushToilet = false;
+  body.urination = 150;
+  world.tick(2);
+  assert.equal(body.inToilet, false);
+  assert.equal(body.toilet!.stock.length, 1);
+  assert.equal(
+    body.timeline.events.filter((event) => event.kind === 'flush').length,
+    beforeDisabled,
+  );
+
+  body.autoFlushToilet = true;
+  body.toilet!.CanFlush = false;
+  body.urination = 150;
+  world.tick(2);
+  assert.equal(body.inToilet, false);
+  assert.equal(body.toilet!.stock.length, 2);
+  const failed = body.timeline.events.filter((event) => (
+    event.kind === 'flush' && event.data.auto === true && event.data.failed === true
+  ));
+  assert.equal(failed.length, 1);
+  assert.equal(failed[0]!.data.reason, 'noWater');
+  assert.ok(failed[0]!.text.startsWith('自动冲水失败：'));
 });
 
 test('Large-intestine trimming preserves mass', () => {

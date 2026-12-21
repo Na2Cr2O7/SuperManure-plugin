@@ -34,6 +34,7 @@
 - **WebUI 时间线**：设置页面提供与 `/supermanure-timeline` 对应的“时间线”标签页，可按类型筛选、调整最近条数、显示/隐藏 LLM 文本、自动刷新；数据来自同一份插件状态，只读展示。
 - **WebUI 风格**：设置页使用 7.css v0.21.1 的 Windows 7 风格组件（本地副本 `packages/settings-server/ui/7.css`，MIT）；界面标记遵循 `7CSS/index.html` 的语义与可访问性要求（label、fieldset/legend、role=tab/tabpanel、role=progressbar 等）。详见 `packages/settings-server/README.md`。
 - **实时状态详情**：状态页的“餐桌与胃”区域列出餐桌队列（名称、已吃/剩余口数、当前进食、下一口倒计时）和胃内待消化队列（第几口、消化进度、剩余 tick）；对应数据由 `getBodySummary()` 的 `diningTable` / `stomach` 数组提供。厕所设置组新增 `toilet.locked`（手动锁定/解锁，拒绝冲水）。
+- **自动冲水**：身体设置新增 `body.autoFlushToilet`（离开厕所后自动冲水，默认开启）。每次结束如厕、离开前会自动冲一次水；停水、堵塞/锁定会记录自动冲水失败并保留桶内内容，之后可手动处理。可在“设置 → 身体与反射阈值”关闭，或将 `autoGotoToilet` 与它分别控制。
 - **创造模式**：WebUI 新增“创造”标签页，可直接设置饱和度、膀胱容量（尿意阈值）、抗肠易激、肠防御、厕所健康，并添加/删除/清空餐桌、胃和大肠内容。餐桌/胃可从 27 种内置预设及自定义食物添加（餐桌按份、胃按口）；大肠可添加固体或气体 token（质量、布里斯托等级、含水率、粪臭素 / 体积）。删除时校验刚读取的内容 key，内容已变化会拒绝；修改绕过正常限制并立即保存。DSH `supermanure` 工具的 `creative` action 与 core 的 `applyCreative()` 提供同样能力。
 - **OpenCode 适配**：`OpenCode/` 是 OpenCode V2 插件（`Plugin.define({ id: 'supermanure', setup })`），复用全部 core 与设置服务。项目本地安装只需在项目根 `opencode.jsonc` 写入 `"plugins": ["./OpenCode"]`。它注册 `supermanure` 工具与同套 `/supermanure-*` 命令（完整命令结果以合成消息写入当前会话，不主动触发模型回合），默认数据目录为项目根下 `.opencode/supermanure/`（可用 `SUPERMANURE_DATA_DIR` 或 `options.dataDir` 覆盖）；叙事使用 `ctx.experimental.generate.text` 无状态生成并支持在设置页选择叙事模型/最低推理变体。详见 [OpenCode/README.md](OpenCode/README.md)。
 - **兼容层**：`@supermanure/core` 不依赖任何宿主；适配器只负责绑定宿主、推进 tick、持久化、暴露工具/命令、实现 LLM 叙事和启动设置服务。OpenCode、DSH 与 AstrBot 适配器都复用全部核心与设置服务，只写各自的宿主胶水。

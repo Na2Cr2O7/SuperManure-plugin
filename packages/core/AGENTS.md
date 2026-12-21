@@ -76,7 +76,7 @@ core 不知道 DSH 的模型目录、设置服务端口或页面标签；适配�
 
 ### Body
 
-`Body` 保存一个模拟人的全部可变状态：`name`/`description`、`nutrition`、`toilet`（可为 `null`，表示没有厕所）、`inToilet`、`stomach`、`largeIntestine`、`diningTable`、`saturation`、自动进餐目标 `autoEatTarget`、尿意 `urination`、抗肠易激 `antiBowelSyndrome`、`IntestineDefense`，以及各反射/失禁阈值和 `timeline`。
+`Body` 保存一个模拟人的全部可变状态：`name`/`description`、`nutrition`、`toilet`（可为 `null`，表示没有厕所）、`inToilet`、`autoGotoToilet`、`autoFlushToilet`、`stomach`、`largeIntestine`、`diningTable`、`saturation`、自动进餐目标 `autoEatTarget`、尿意 `urination`、抗肠易激 `antiBowelSyndrome`、`IntestineDefense`，以及各反射/失禁阈值和 `timeline`。`autoFlushToilet` 默认 `true`。
 
 几个容易混淆的点：
 
@@ -128,6 +128,7 @@ core 不知道 DSH 的模型目录、设置服务端口或页面标签；适配�
 相关事实：
 
 - 自动入厕要求触发相应反射、`autoGotoToilet` 为真且厕所可用（存在且未锁定）。进入/离开厕所都记录 `kind: 'toilet'` 的事件；入厕事件 `data.phase = 'enter'`，离厕事件 `data.phase = 'leave'`。
+- `autoFlushToilet`（设置 `body.autoFlushToilet`，默认 `true`）开启时，`_checkManure()` 在角色决定离开厕所、记录 `leave` 之前调用 `_autoFlushToilet()`：有内容就 `toilet.flush(true)`，成功事件带 `data.auto = true`；停水或被锁定则记录 `kind: 'flush'` 的失败事件（`data.failed = true`、`data.reason`、`data.auto = true`）并保留内容，然后照常离开。马桶为空时不产生空冲水。该字段需出现在 `BodyData`、`toJSON()`、`fromJSON()` 与设置 schema 中；旧快照缺失时按 `true` 处理。
 - 在厕所内达到反射阈值会排便/排尿，直到两者都不再需要才离开；在厕所外先检查失禁阈值，再检查自动如厕反射。
 - `Duplication` 在多个环节（消化产 stool、产气、尿量等）生效；不要只在一处应用。`vitaminD` 过量会改变便量/含水率/布里斯托等级；看 `Consumable.digest()` 和 `Body.getVitaminDExcessRatio()`。
 - 部分副作用（产气、排便、失禁）会写时间线并改变马桶；这些是模拟的一部分，不只是展示。

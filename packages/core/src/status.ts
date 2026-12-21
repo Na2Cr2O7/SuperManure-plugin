@@ -256,6 +256,7 @@ export function EAgentstatus(world: World, body: Body): string {
       + `（每 ${body.DefenseRecoverDays} 天恢复 1），`
       + `失水阻力：${fixed(body.getStoolDehydrationResistance(), 1)}`,
     `位置：${body.inToilet ? '在厕所' : '不在厕所'}`,
+    `自动冲水：${body.autoFlushToilet ? '离开厕所后开启' : '关闭（仅手动）'}`,
     `饱腹：${saturationText}`,
     vitaminDLine,
     `菜单：${body.Menu.length > 0 ? body.Menu.map((item) => item.displayName).join('、') : '空'}`,

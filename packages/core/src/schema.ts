@@ -99,6 +99,9 @@ export const SETTINGS_GROUPS: readonly SettingsGroupDef[] = [
       number('body', 'DefecationReflact', '便意阈值', { min: 1, step: 10, unit: 'g' }),
       number('body', 'IncontinenceDefecation', '大便失禁阈值', { min: 1, step: 10, unit: 'g' }),
       bool('body', 'autoGotoToilet', '自动前往厕所'),
+      bool('body', 'autoFlushToilet', '离开厕所后自动冲水', {
+        description: '开启后，角色每次结束如厕（离开厕所）会自动冲水一次；停水、堵塞或锁定时会失败并记录原因。关闭后只能手动冲水。',
+      }),
       number('body', 'MinGasRelief', '自动排气阈值', { min: 0, step: 10, unit: 'mL' }),
       number('body', 'DefualtTrimTime', '大肠整理间隔', { min: 1, step: 100, unit: 'tick' }),
       number('body', 'DefaultManureFactor', '个体化排便系数', { min: 0, max: 1000, step: 0.05 }),

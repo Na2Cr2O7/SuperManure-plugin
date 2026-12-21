@@ -36,6 +36,8 @@ export interface BodyData {
   urination: number;
   lastTrimmed: number;
   trimTick: number;
+  /** Flush once when this character finishes a toilet visit. */
+  autoFlushToilet: boolean;
   autoGotoToilet: boolean;
   /** Persistent target of the current auto-selection episode: 30 for hunger, 90 for a meal, or null. */
   autoEatTarget: number | null;
@@ -86,6 +88,7 @@ export class Body {
   urination = 50.0;
   lastTrimmed = 0;
   trimTick = 0;
+  autoFlushToilet = true;
   autoGotoToilet = true;
   autoEatTarget: number | null = null;
   MinGasRelief = 80.0;
@@ -542,6 +545,7 @@ export class Body {
       const stillNeedDefecate = this.solidMass() >= this.DefecationReflact;
       const stillNeedUrinate = this.urination >= this.UrinaryBladderReflact;
       if (!stillNeedDefecate && !stillNeedUrinate) {
+        this._autoFlushToilet();
         this.inToilet = false;
         this.recordEvent('toilet', '离开厕所', { phase: 'leave' });
       }
@@ -566,6 +570,47 @@ export class Body {
       if (needDefecate) reasons.push('排便反射');
       if (needUrinate) reasons.push('排尿反射');
       this.recordEvent('toilet', `前往厕所（${reasons.join('/')}）`, { reasons, phase: 'enter' });
+    }
+  }
+
+  /**
+   * Flush after a visit when the body option is enabled. If water is off or
+   * the toilet is locked, record a failed automatic-flush event and keep the
+   * contents for a later manual/automatic attempt.
+   */
+  private _autoFlushToilet(): void {
+    if (!this.autoFlushToilet) return;
+    const toilet = this.toilet;
+    if (toilet === null || toilet.stock.length === 0) return;
+    if (toilet.locked) {
+      toilet.reportEvent(
+        'flush',
+        `自动冲水失败：厕所已堵塞（健康值 ${fixed(toilet.health, 1)}/100），需先 unBlock() 疏通`,
+        { failed: true, reason: 'locked', health: toilet.health, auto: true },
+      );
+      return;
+    }
+    if (!toilet.CanFlush) {
+      toilet.reportEvent(
+        'flush',
+        `自动冲水失败：厕所停水中（CanFlush=False），桶内 ${toilet.storedItemCount()} 件内容物滞留，`
+          + `臭味 ${fixed(toilet.stink, 1)}/100`,
+        {
+          failed: true,
+          reason: 'noWater',
+          stockCount: toilet.storedItemCount(),
+          stink: toilet.stink,
+          auto: true,
+        },
+      );
+      return;
+    }
+    if (toilet.flush(true) === null) {
+      toilet.reportEvent(
+        'flush',
+        '自动冲水失败：厕所状态异常',
+        { failed: true, reason: 'unknown', auto: true },
+      );
     }
   }
 
@@ -665,6 +710,7 @@ export class Body {
       urination: this.urination,
       lastTrimmed: this.lastTrimmed,
       trimTick: this.trimTick,
+      autoFlushToilet: this.autoFlushToilet,
       autoGotoToilet: this.autoGotoToilet,
       autoEatTarget: this.autoEatTarget,
       MinGasRelief: this.MinGasRelief,
@@ -717,6 +763,7 @@ export class Body {
     body.urination = raw.urination ?? body.urination;
     body.lastTrimmed = raw.lastTrimmed ?? body.lastTrimmed;
     body.trimTick = raw.trimTick ?? body.trimTick;
+    body.autoFlushToilet = raw.autoFlushToilet ?? body.autoFlushToilet;
     body.autoGotoToilet = raw.autoGotoToilet ?? body.autoGotoToilet;
     body.autoEatTarget = typeof raw.autoEatTarget === 'number' && Number.isFinite(raw.autoEatTarget)
       ? raw.autoEatTarget

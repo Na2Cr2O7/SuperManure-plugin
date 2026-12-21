@@ -1,6 +1,7 @@
 packages:
   - packages/*
   - OpenCode
+  - LiveMCP
 allowBuilds:
   esbuild: true
 minimumReleaseAgeExclude:

@@ -1,0 +1,6 @@
+{
+  "apiKey": "your-api-key-here",
+  "model": "glm-4-flash-250414",
+  "endpoint": "https://open.bigmodel.cn/api/paas/v4/chat/completions",
+  "maxTokens": 1024
+}

@@ -62,7 +62,7 @@ export const SETTINGS_GROUPS: readonly SettingsGroupDef[] = [
     title: '世界与时间',
     description: '全局运行参数。修改 TPS 会立即调整推进频率。',
     fields: [
-      number('world', 'tps', '每秒 tick 数（TPS）', { min: 1, max: 120, step: 1, unit: 'tick/s' }),
+      number('world', 'tps', '每秒 tick 数（TPS）', { min: 1, max: 3000, step: 1, unit: 'tick/s' }),
       bool('world', 'autoEatEnabled', '自动选择食物（总开关）', {
         description: '关闭后不会因饥饿或三餐自动选择食物；每个消耗物自己的“允许自动选择”开关仍保留。',
       }),

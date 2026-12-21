@@ -24,6 +24,8 @@ export function buildSteps() {
   runStep('dsh-plugin bundle', ['Deepseek Harness/scripts/build.mjs']);
   runStep('opencode-plugin typecheck', [tsc, '-p', 'OpenCode/tsconfig.json']);
   runStep('opencode-plugin bundle', ['OpenCode/scripts/build.mjs']);
+  runStep('live-mcp typecheck', [tsc, '-p', 'LiveMCP/tsconfig.json', '--noEmit']);
+  runStep('live-mcp bundle', ['LiveMCP/scripts/build.mjs']);
 }
 
 export function testSteps() {
@@ -34,6 +36,7 @@ export function testSteps() {
     'packages/settings-server/dist/test/*.test.js',
     'Deepseek Harness/test/*.test.mjs',
     'OpenCode/test/*.test.mjs',
+    'LiveMCP/test/*.test.mjs',
   ]);
 }
 

@@ -10,8 +10,10 @@ ProjectPython/
 __pycache__/
 *.py[cod]
 apiKey.txt
+LiveMCP/config.json
 build/
 *.egg-info/
 TestMaiBot/
 .workbuddy/*
 Origin/superManure
+dsh-session-session-7ffa8f99-6b26-44c8-ae88-4b438d719f6d.zip

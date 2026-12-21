@@ -221,9 +221,10 @@ export async function createCopilotServer(
   }
 
   const server = http.createServer(async (req, res) => {
+    let pathname = '';
     try {
       const url = new URL(req.url ?? '/', `http://${req.headers.host ?? options.host}`);
-      const pathname = url.pathname;
+      pathname = url.pathname;
       if (pathname === '/copilot/bootstrap') {
         if (req.method !== 'GET') {
           sendJson(res, 405, { ok: false, error: 'Method not allowed' });
@@ -449,8 +450,17 @@ export async function createCopilotServer(
       sendText(res, 404, 'Not found', 'text/plain; charset=utf-8');
     } catch (error) {
       const status = error instanceof HttpError ? error.status : 500;
-      if (status === 500) logger.warn(`[copilot] request failed: ${messageOf(error)}`);
-      sendJson(res, status, { ok: false, error: messageOf(error) });
+      const message = messageOf(error);
+      if (status === 500) logger.warn(`[copilot] request failed: ${message}`);
+      if (pathname.startsWith('/v1/')) {
+        const type = status === 401 ? 'authentication_error'
+          : status === 403 ? 'permission_error'
+            : status === 400 ? 'invalid_request_error'
+              : status === 503 ? 'service_unavailable' : 'server_error';
+        sendJson(res, status, { error: { message, type } });
+        return;
+      }
+      sendJson(res, status, { ok: false, error: message });
     }
   });
 

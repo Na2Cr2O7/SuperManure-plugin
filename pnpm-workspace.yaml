@@ -2,6 +2,7 @@ packages:
   - packages/*
   - OpenCode
   - LiveMCP
+  - ManureCopilot
 allowBuilds:
   esbuild: true
 minimumReleaseAgeExclude:

@@ -1,0 +1,13 @@
+{
+  "endpoint": "https://api.example.com/v1/chat/completions",
+  "apiKey": "",
+  "model": "",
+  "maxTokens": 1024,
+  "modelsEndpoint": "",
+  "host": "127.0.0.1",
+  "port": 38500,
+  "settingsPort": 38471,
+  "serverToken": "",
+  "externalMode": "agent",
+  "maxBodyBytes": 20971520
+}

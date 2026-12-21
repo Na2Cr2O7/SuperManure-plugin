@@ -1,0 +1,7 @@
+config.json
+config.json.tmp
+dist/
+node_modules/
+data/
+test/.tmp/
+*.corrupt-*

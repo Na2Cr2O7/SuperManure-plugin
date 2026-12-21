@@ -26,6 +26,8 @@ export function buildSteps() {
   runStep('opencode-plugin bundle', ['OpenCode/scripts/build.mjs']);
   runStep('live-mcp typecheck', [tsc, '-p', 'LiveMCP/tsconfig.json', '--noEmit']);
   runStep('live-mcp bundle', ['LiveMCP/scripts/build.mjs']);
+  runStep('copilot typecheck', [tsc, '-p', 'ManureCopilot/tsconfig.json', '--noEmit']);
+  runStep('copilot bundle + ui', ['ManureCopilot/scripts/build.mjs']);
 }
 
 export function testSteps() {
@@ -37,6 +39,7 @@ export function testSteps() {
     'Deepseek Harness/test/*.test.mjs',
     'OpenCode/test/*.test.mjs',
     'LiveMCP/test/*.test.mjs',
+    'ManureCopilot/test/*.test.mjs',
   ]);
 }
 

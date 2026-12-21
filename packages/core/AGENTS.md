@@ -95,6 +95,7 @@ core 不知道 DSH 的模型目录、设置服务端口或页面标签；适配�
 - `GlycerinSuppository`、`Lactulose`、`Montmorillonite` 是 `Consumable` 的子类，覆盖 `digest()` 并通过 `kind` 区分；新增子类时必须同时更新 `consumableFromJSON()`、`ConsumableJSON` 和测试。
 - `StoolToken` 的核心字段：`mess`（固体 g）、`vol`（气体 mL）、`isGas`、`fluidP`、`bristolStoolScale`（内部放大 100 倍，例如 570 表示 5.70）、`skatole`、`elapsed`、`dehydrationResistance`。肠内每 tick 脱水/增长粪臭素；气体和固体不能直接 `merge()`。
 - 布里斯托等级用 `describeBristolStoolScale(scale)` / `bristolStoolGrade(scale)` 转成 1–7 类型和简短质地说明（非整百值如 570 显示“接近 6 型”）；`formatDuration(seconds)` 把 tick 数格式化为“1小时50秒”这类自然中文时长。`Body.emit` 的事件文本、`stoolNarrationPrompt()` 和离开厕所汇总都要带上这些可读信息，不要只给等级数字或 `N tick`。
+- 大肠整理的目标质量由布里斯托决定：`Body.getStoolTokenSplitMess(bristol)` 返回 `1000 * 10^(-0.5 * (bristol/100 - 1))`（按 1–7 级几何递减：`100→1000g`、`200→316.2g`、`300→100g`、`400→31.6g`、`500→10g`、`600→3.16g`、`700→1g`）。`_largeIntestineTrim()` 不是只拆分：先按 `bristolStoolGrade` 把同级的固体 token 聚合，再将合并后的总量按目标质量重新切块（余量保留为最后一块，受 `MaxStoolTokensPerSplit` 限制，总质量不变）；气体仍移到末尾并合并。
 - `StoolToken.defecateTicks()`：气体为 `ceil(vol / 200)`；固体为 `Math.ceil(estimateDefecationTicks(mess, bristolStoolScale))`。`estimateDefecationTicks(x, y, a=0.5, k=0.2, lam=50)` 是给定的预计用时模型：`u=clamp((x-450)/50,0,1)`、`v=clamp((y-100)/600,0,1)`、`z=250+6950*(1-v^a)*exp(-k*u)+lam*v*(u-1)`；`x` 是质量（g），`y` 是内部 ×100 的布里斯托标度（100–700，例如 `f(450,100)=7200`、`f(500,700)=250`），不是 1–7 级。不要再使用旧的每克倍率公式。
 
 ### Toilet
@@ -123,7 +124,7 @@ core 不知道 DSH 的模型目录、设置服务端口或页面标签；适配�
 5. `_tickConsume()`：只处理 `diningTable` 队首；按 `TakeInterval` 吃一口，把克隆推入 `stomach`，吃完则出队并记录 `eat` 事件。
 6. `_tickDigest()`：只处理 `stomach` 队首；`digest()` 完成时出队并把 token 放入大肠（通常使用 `unshift`）。
 7. `_enterocinesia()`：大肠内每个 StoolToken 各 `tick()` 一次。
-8. `_largeIntestineTrim()`：按布里斯托等级拆分固体、把气体移到后面并合并，达到 `MinGasRelief` 可能自动排气。
+8. `_largeIntestineTrim()`：按布里斯托等级**整合**固体（同级合并后按目标质量切块，既合并小碎片也拆分大块）、把气体移到后面并合并，达到 `MinGasRelief` 可能自动排气。
 9. `_checkManure()`：处理"在厕所内排便/排尿/离开"或"肠外失禁/如厕反射"。
 10. 若 `toilet !== null`，最后 `toilet.tick()` 更新马桶臭味等。
 

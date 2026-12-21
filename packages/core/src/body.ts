@@ -13,7 +13,9 @@ import {
 } from './consumables.js';
 import { Nutrition, type NutritionData } from './nutrition.js';
 import {
+  bristolStoolGrade,
   formatStoolEmission,
+  mergeStoolTokens,
   StoolToken,
   type StoolTokenData,
 } from './stool.js';
@@ -404,16 +406,10 @@ export class Body {
   }
 
   static getStoolTokenSplitMess(bristolStoolScale: number): number {
-    if (bristolStoolScale <= 300) return Number.POSITIVE_INFINITY;
-    if (bristolStoolScale <= 600) {
-      const value = Math.abs(20 - bristolStoolScale / 60 - (bristolStoolScale ** 2) / 18000);
-      return Math.max(1.0, value);
-    }
-    if (bristolStoolScale <= 700) {
-      const value = Math.abs(10 - 0.02 * bristolStoolScale - 0.0007 * bristolStoolScale);
-      return Math.max(1.0, value);
-    }
-    return 1.0;
+    // Target chunk mass decreases geometrically with Bristol grade:
+    // grade 1 (100) -> 1000g, grade 7 (700) -> 1g.
+    const grade = Math.max(1, Math.min(7, bristolStoolScale / 100));
+    return 1000 * Math.pow(10, -0.5 * (grade - 1));
   }
 
   private _largeIntestineTrim(): void {
@@ -436,27 +432,39 @@ export class Body {
       if (!swapped) break;
     }
 
-    const next: StoolToken[] = [];
+    // Consolidate solid tokens of each nearest Bristol grade into chunks of
+    // the grade-dependent target mass. This both merges small pieces and
+    // splits large ones, instead of only splitting.
+    const solidsByGrade = new Map<number, StoolToken[]>();
     for (const token of tokens) {
-      if (token.isGas) {
-        next.push(token);
-        continue;
-      }
-      const splitMess = Body.getStoolTokenSplitMess(token.bristolStoolScale);
-      let totalMess = token.mess;
+      if (token.isGas) continue;
+      const grade = bristolStoolGrade(token.bristolStoolScale);
+      const bucket = solidsByGrade.get(grade);
+      if (bucket) bucket.push(token);
+      else solidsByGrade.set(grade, [token]);
+    }
+
+    const next: StoolToken[] = [];
+    for (const bucket of solidsByGrade.values()) {
+      const merged = mergeStoolTokens(bucket)!;
+      const targetMess = Body.getStoolTokenSplitMess(merged.bristolStoolScale);
+      let totalMess = merged.mess;
       let count = 0;
       while (
-        totalMess - splitMess > 0
+        totalMess - targetMess > 1e-9
         && count < this.world.settings.MaxStoolTokensPerSplit
       ) {
-        const piece = token.clone();
-        piece.mess = splitMess;
+        const piece = merged.clone();
+        piece.mess = targetMess;
         next.push(piece);
-        totalMess -= splitMess;
+        totalMess -= targetMess;
         count += 1;
       }
-      token.mess = totalMess;
-      next.push(token);
+      merged.mess = totalMess;
+      next.push(merged);
+    }
+    for (const token of tokens) {
+      if (token.isGas) next.push(token);
     }
     this.largeIntestine.replaceAll(next);
 

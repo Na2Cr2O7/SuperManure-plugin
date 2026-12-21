@@ -532,6 +532,42 @@ test('Large-intestine trimming preserves mass', () => {
   assert.ok(tokens.length >= 3);
 });
 
+test('Large-intestine trim merges and splits solids to Bristol-dependent chunk masses', () => {
+  assert.equal(Body.getStoolTokenSplitMess(100), 1000);
+  assert.equal(Body.getStoolTokenSplitMess(700), 1);
+
+  const firmWorld = newWorld();
+  const firmBody = newBody(firmWorld);
+  firmBody.DefualtTrimTime = 1;
+  firmBody.urination = 0;
+  for (let index = 0; index < 4; index += 1) {
+    firmBody.largeIntestine.push(new StoolToken({
+      mess: 200, vol: 0, bristolStoolScale: 100,
+    }));
+  }
+  firmWorld.tick(1);
+  const firmTokens = firmBody.largeIntestine.toArray();
+  assert.equal(firmTokens.length, 1);
+  assert.equal(firmTokens[0]!.mess, 800);
+  assert.equal(firmTokens[0]!.bristolStoolScale, 100);
+
+  const looseWorld = newWorld();
+  const looseBody = newBody(looseWorld);
+  looseBody.DefualtTrimTime = 1;
+  looseBody.urination = 0;
+  for (let index = 0; index < 2; index += 1) {
+    looseBody.largeIntestine.push(new StoolToken({
+      mess: 2.5, vol: 0, bristolStoolScale: 700,
+    }));
+  }
+  looseWorld.tick(1);
+  const looseTokens = looseBody.largeIntestine.toArray();
+  assert.equal(looseTokens.length, 5);
+  assert.ok(looseTokens.every((token) => Math.abs(token.mess - 1) < 1e-9));
+  assert.ok(looseTokens.every((token) => token.bristolStoolScale === 700));
+  assert.ok(Math.abs(looseTokens.reduce((sum, token) => sum + token.mess, 0) - 5) < 1e-9);
+});
+
 test('Saturation decay and intestine-defense recovery match the calibrations', () => {
   const world = newWorld();
   const body = newBody(world);

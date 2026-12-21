@@ -7,6 +7,7 @@ import {
   DEFAULT_NAME,
   DEFAULT_NARRATION_SYSTEM_PROMPT,
   LEGACY_NARRATION_SYSTEM_PROMPT,
+  MEAL_TICKS,
   Nutrition,
   StoolToken,
   Timeline,
@@ -14,8 +15,10 @@ import {
   World,
   applyCreative,
   applySettingsPatch,
+  buildRoleStateReport,
   createPreset,
   getBodySummary,
+  getPresetSummaries,
   getSettingsValues,
   runOperation,
   upgradeLegacyDefaults,
@@ -59,6 +62,167 @@ test('New worlds start with the bundled persona and untouched legacy defaults up
   assert.equal(kept.getBody('default').name, 'N');
   assert.equal(kept.getBody('default').description, '保留我的人设');
   assert.equal(kept.settings.narrationSystemPrompt, '我的叙事提示词');
+});
+
+test('Custom consumables support CRUD, eating, switches, and snapshots', () => {
+  const world = newWorld();
+  const body = newBody(world);
+  const initial = getPresetSummaries(world);
+  assert.equal(initial.length, 27);
+  assert.equal(initial.find((preset) => preset.name === '白米饭')?.autoSelect, true);
+  assert.equal(initial.find((preset) => preset.name === '开塞露')?.autoSelect, false);
+  assert.equal(initial.find((preset) => preset.name === '轰炸大炸鸡')?.autoSelect, false);
+
+  const custom = {
+    displayName: '测试饭团',
+    nutrition: {
+      carbohydrate: 20, protein: 5, fat: 3, vitaminD: 0, hydrogenoxide: 80, fiber: 2,
+    },
+    defaultSlice: 4,
+    takeInterval: 5,
+    digestElapse: 7,
+    bristol: 4.5,
+    gasPoss: 12,
+    gasVol: 130,
+    urineRatio: 0.3,
+    autoSelect: true,
+  };
+  let result = runOperation(world, body.id, 'save_custom_consumable', { custom });
+  assert.equal(result.ok, true);
+  let summaries = getPresetSummaries(world);
+  let added = summaries.find((preset) => preset.name === '测试饭团');
+  assert.equal(added?.source, 'custom');
+  assert.equal(added?.autoSelect, true);
+  assert.equal(added?.bristolStoolScale, 450);
+  assert.equal(added?.slice, 4);
+  assert.equal(added?.takeInterval, 5);
+  assert.equal(added?.digestElapse, 7);
+  assert.ok(added?.nutritionText.includes('糖类:20g'));
+  assert.equal(added?.solidMass, 9.89);
+
+  result = runOperation(world, body.id, 'eat', { preset: '测试饭团', count: 1 });
+  assert.equal(result.ok, true);
+  assert.equal(body.diningTable.back()?.displayName, '测试饭团');
+  result = runOperation(world, body.id, 'preview_stool', { preset: '测试饭团' });
+  assert.equal(result.ok, true);
+  result = runOperation(world, body.id, 'creative', {
+    creative: { type: 'add', target: 'stomach', preset: '测试饭团', count: 1 },
+  });
+  assert.equal(result.ok, true);
+  assert.equal(body.stomach.back()?.displayName, '测试饭团');
+
+  assert.equal(runOperation(world, body.id, 'set_auto_select', {
+    name: '测试饭团', enabled: false,
+  }).ok, true);
+  assert.equal(runOperation(world, body.id, 'set_auto_select', {
+    name: '白米饭', enabled: false,
+  }).ok, true);
+  assert.equal(runOperation(world, body.id, 'set_auto_select', {
+    name: '不存在', enabled: true,
+  }).ok, false);
+  summaries = getPresetSummaries(world);
+  assert.equal(summaries.find((preset) => preset.name === '测试饭团')?.autoSelect, false);
+  assert.equal(summaries.find((preset) => preset.name === '白米饭')?.autoSelect, false);
+
+  const snapshot = JSON.parse(JSON.stringify(world.toJSON()));
+  const restored = World.fromJSON(snapshot);
+  assert.deepEqual(restored.toJSON(), world.toJSON());
+  assert.equal(
+    getPresetSummaries(restored).find((preset) => preset.name === '测试饭团')?.autoSelect,
+    false,
+  );
+  assert.equal(
+    getPresetSummaries(restored).find((preset) => preset.name === '白米饭')?.autoSelect,
+    false,
+  );
+
+  assert.equal(runOperation(world, body.id, 'save_custom_consumable', {
+    custom: { ...custom, displayName: '白米饭' },
+  }).ok, false);
+  assert.equal(runOperation(world, body.id, 'save_custom_consumable', {
+    custom: { ...custom, displayName: '测试饭团' },
+  }).ok, false);
+  result = runOperation(world, body.id, 'save_custom_consumable', {
+    custom: { ...custom, displayName: '升级饭团', originalName: '测试饭团', autoSelect: true },
+  });
+  assert.equal(result.ok, true);
+  summaries = getPresetSummaries(world);
+  assert.equal(summaries.some((preset) => preset.name === '测试饭团'), false);
+  assert.equal(summaries.find((preset) => preset.name === '升级饭团')?.autoSelect, true);
+
+  result = runOperation(world, body.id, 'delete_custom_consumable', { name: '升级饭团' });
+  assert.equal(result.ok, true);
+  assert.equal(getPresetSummaries(world).some((preset) => preset.name === '升级饭团'), false);
+  assert.equal(runOperation(world, body.id, 'delete_custom_consumable', { name: '升级饭团' }).ok, false);
+});
+
+test('Auto-select follows hunger and meal targets and only uses enabled foods', () => {
+  const world = newWorld(7);
+  const body = newBody(world);
+  world.autoSelectPresets.clear();
+  const add = runOperation(world, body.id, 'save_custom_consumable', {
+    custom: {
+      displayName: '小饼干',
+      nutrition: {
+        carbohydrate: 10, protein: 0, fat: 0, vitaminD: 0, hydrogenoxide: 0, fiber: 0,
+      },
+      defaultSlice: 1,
+      takeInterval: 1,
+      digestElapse: 100,
+      bristol: 4,
+      gasPoss: 0,
+      gasVol: 0,
+      urineRatio: 0,
+      autoSelect: true,
+    },
+  });
+  assert.equal(add.ok, true);
+
+  body.saturation = 19;
+  world.tick(1);
+  assert.equal(body.autoEatTarget, 30);
+  assert.equal(
+    World.fromJSON(JSON.parse(JSON.stringify(world.toJSON()))).getBody('default').autoEatTarget,
+    30,
+  );
+  assert.ok(body.saturation >= 30);
+  assert.ok(body.timeline.events.some((event) => (
+    event.kind === 'autoEat' && event.data.reason === 'hunger' && event.data.target === 30
+  )));
+  world.tick(1);
+  assert.equal(body.autoEatTarget, null);
+
+  body.saturation = 29;
+  body.diningTable.clear();
+  world.tick(1);
+  assert.equal(body.autoEatTarget, null);
+  assert.equal(body.diningTable.length, 0);
+
+  body.saturation = 25;
+  body.day = 0;
+  body.dayTick = MEAL_TICKS[1] - 1;
+  body.diningTable.clear();
+  world.tick(1);
+  assert.equal(body.autoEatTarget, 90);
+  assert.ok(body.timeline.events.some((event) => (
+    event.kind === 'autoEat' && event.data.reason === 'meal' && event.data.target === 90
+  )));
+  for (let attempts = 0; attempts < 12 && body.autoEatTarget !== null; attempts += 1) world.tick(1);
+  assert.equal(body.autoEatTarget, null);
+  assert.ok(body.saturation >= 90);
+
+  body.saturation = 10;
+  world.autoSelectPresets.clear();
+  world.customConsumables[0]!.autoSelect = false;
+  body.diningTable.clear();
+  world.tick(1);
+  assert.equal(body.autoEatTarget, 30);
+  assert.equal(body.diningTable.length, 0);
+  world.customConsumables[0]!.autoSelect = true;
+  world.tick(1);
+  assert.ok(body.timeline.events.some((event) => event.kind === 'autoEat' && event.data.name === '小饼干'));
+  assert.ok(buildRoleStateReport(world, body.id).includes('角色：N'));
+  assert.ok(buildRoleStateReport(world, body.id).includes('自动进餐'));
 });
 
 test('Nutrition factors keep the calibrated prototype values', () => {

@@ -1,6 +1,6 @@
 import type { Body } from './body.js';
 import { DAY_TICKS } from './constants.js';
-import { createPreset } from './presets.js';
+import { createConsumablesForWorld } from './catalog.js';
 import { StoolToken } from './stool.js';
 import {
   diningTableItemKey,
@@ -187,7 +187,7 @@ export function applyCreative(world: World, bodyId: string, input: unknown): Cre
         ? 1
         : asInteger(request.count, 'count', 1, 1000);
       const preset = request.preset.trim();
-      const items = createPreset(preset, count, world.settings);
+      const items = createConsumablesForWorld(world, preset, count);
       if (target === 'diningTable') {
         body.addConsumablesToDiningTable(items);
         return {

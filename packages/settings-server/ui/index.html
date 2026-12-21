@@ -134,13 +134,86 @@
         <article role="tabpanel" id="tab-presets" aria-labelledby="tab-btn-presets" hidden>
           <div class="panel-head">
             <div>
-              <h2>预设食物与药品</h2>
-              <p class="hint">选择一份，把它加入餐桌。</p>
+              <h2>预设与自定义消耗物</h2>
+              <p class="hint">“允许自动选择”开启后，角色会在饥饿（饱和 &lt;20，补到 ≥30）或每日 07:30 / 12:30 / 18:30 正餐（补到 ≥90）时，随机选择已开启的消耗物并加入餐桌。</p>
             </div>
             <div class="actions">
               <button id="action-append-registry" class="js-action" type="button" disabled>注册表全部加入餐桌</button>
             </div>
           </div>
+          <details id="custom-food-details" class="custom-food-details">
+            <summary>添加自定义食物</summary>
+            <p class="hint">自定义项只添加普通食物，不包含药品效果。每份的饱腹度和固体便量由营养六项自动折算；关闭“允许自动选择”后仍可手动加入餐桌。</p>
+            <div class="field-grid creative-stat-grid">
+              <div class="form-field">
+                <label class="field-label" for="custom-food-name">名称（唯一，不能与内置预设同名）</label>
+                <input type="text" id="custom-food-name" maxlength="80" autocomplete="off" placeholder="例如：蜂蜜吐司">
+              </div>
+              <div class="form-field">
+                <label class="field-label" for="custom-food-carbohydrate">碳水化合物（g/份）</label>
+                <input type="number" id="custom-food-carbohydrate" min="0" step="0.1" value="20">
+              </div>
+              <div class="form-field">
+                <label class="field-label" for="custom-food-protein">蛋白质（g/份）</label>
+                <input type="number" id="custom-food-protein" min="0" step="0.1" value="5">
+              </div>
+              <div class="form-field">
+                <label class="field-label" for="custom-food-fat">脂肪（g/份）</label>
+                <input type="number" id="custom-food-fat" min="0" step="0.1" value="3">
+              </div>
+              <div class="form-field">
+                <label class="field-label" for="custom-food-vitaminD">维生素D（μg/份）</label>
+                <input type="number" id="custom-food-vitaminD" min="0" step="0.1" value="0">
+              </div>
+              <div class="form-field">
+                <label class="field-label" for="custom-food-water">水（mL/份）</label>
+                <input type="number" id="custom-food-water" min="0" step="1" value="100">
+              </div>
+              <div class="form-field">
+                <label class="field-label" for="custom-food-fiber">膳食纤维（g/份）</label>
+                <input type="number" id="custom-food-fiber" min="0" step="0.1" value="1">
+              </div>
+            </div>
+            <h3>进食与消化参数</h3>
+            <div class="field-grid creative-token-grid">
+              <div class="form-field">
+                <label class="field-label" for="custom-food-default-slice">每份口数</label>
+                <input type="number" id="custom-food-default-slice" min="1" max="10000" step="1" value="20">
+              </div>
+              <div class="form-field">
+                <label class="field-label" for="custom-food-take-interval">每口间隔（tick）</label>
+                <input type="number" id="custom-food-take-interval" min="1" step="1" value="12">
+              </div>
+              <div class="form-field">
+                <label class="field-label" for="custom-food-digest-elapse">每口消化耗时（tick）</label>
+                <input type="number" id="custom-food-digest-elapse" min="1" step="1" value="30">
+              </div>
+              <div class="form-field">
+                <label class="field-label" for="custom-food-bristol">布里斯托等级（1–7）</label>
+                <input type="number" id="custom-food-bristol" min="1" max="7" step="0.01" value="5.7">
+              </div>
+              <div class="form-field">
+                <label class="field-label" for="custom-food-gas-poss">产气概率（%/份）</label>
+                <input type="number" id="custom-food-gas-poss" min="0" max="100" step="0.1" value="25">
+              </div>
+              <div class="form-field">
+                <label class="field-label" for="custom-food-gas-vol">满产气量（mL/份）</label>
+                <input type="number" id="custom-food-gas-vol" min="0" step="1" value="200">
+              </div>
+              <div class="form-field">
+                <label class="field-label" for="custom-food-urine-ratio">尿液比例（每 mL 水产生的尿液）</label>
+                <input type="number" id="custom-food-urine-ratio" min="0" step="0.01" value="0.25">
+              </div>
+            </div>
+            <div class="actions creative-actions">
+              <span class="check-control">
+                <input type="checkbox" id="custom-food-auto-select" checked>
+                <label for="custom-food-auto-select">允许自动选择</label>
+              </span>
+              <button id="custom-food-save" class="default js-action" type="button" disabled>添加自定义食物</button>
+              <button id="custom-food-cancel" type="button">清空表单</button>
+            </div>
+          </details>
           <div id="presets"></div>
         </article>
 

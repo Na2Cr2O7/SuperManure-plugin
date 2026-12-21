@@ -24,6 +24,7 @@ interface MakeOptions {
   bristolStoolScale?: number;
   UrineRatio?: number;
   urination?: number | null;
+  autoSelect?: boolean;
 }
 
 function make(
@@ -40,6 +41,7 @@ function make(
   c.GasVol = options.GasVol ?? 200.0;
   c.bristolStoolScale = options.bristolStoolScale ?? 570;
   c.UrineRatio = options.UrineRatio ?? 0.25;
+  c.autoSelect = options.autoSelect ?? true;
   if (options.urination === undefined || options.urination === null) {
     c.urination = nutrition.hydrogenoxide * c.UrineRatio;
   }
@@ -265,6 +267,7 @@ export function recommendedDaily(settings: WorldSettings = DEFAULT_SETTINGS): Co
       hydrogenoxide: need.hydrogenoxide,
       fiber: need.fiber,
     }),
+    { autoSelect: false },
   );
 }
 
@@ -274,7 +277,7 @@ export function maximumCarbohydrate(): Consumable {
     new Nutrition({
       carbohydrate: 542, protein: 0, fat: 0, vitaminD: 0, hydrogenoxide: 0, fiber: 0,
     }),
-    { GasPoss: 10, GasVol: 120 },
+    { GasPoss: 10, GasVol: 120, autoSelect: false },
   );
 }
 
@@ -291,6 +294,7 @@ export function nuclearCodLiverOil(): Consumable {
       GasPoss: 0,
       GasVol: 0,
       bristolStoolScale: BRISTOL_TOKEN_DEFAULT,
+      autoSelect: false,
     },
   );
 }
@@ -301,7 +305,7 @@ export function bombFiredChicken(): Consumable {
     new Nutrition({
       carbohydrate: 0, protein: 0, fat: 350, vitaminD: 0, hydrogenoxide: 0, fiber: 0,
     }),
-    { GasPoss: 8, GasVol: 100, bristolStoolScale: 400 },
+    { GasPoss: 8, GasVol: 100, bristolStoolScale: 400, autoSelect: false },
   );
 }
 
@@ -311,7 +315,7 @@ export function energeticProtein(): Consumable {
     new Nutrition({
       carbohydrate: 0, protein: 400, fat: 0, vitaminD: 0, hydrogenoxide: 0, fiber: 0,
     }),
-    { GasPoss: 8, GasVol: 100, bristolStoolScale: 400 },
+    { GasPoss: 8, GasVol: 100, bristolStoolScale: 400, autoSelect: false },
   );
 }
 
@@ -321,7 +325,7 @@ export function bigWater(): Consumable {
     new Nutrition({
       carbohydrate: 0, protein: 0, fat: 0, vitaminD: 0, hydrogenoxide: 4000, fiber: 0,
     }),
-    { DefaultSlice: 20, TakeInterval: 1, DigestElapse: 10, GasPoss: 0, GasVol: 0 },
+    { DefaultSlice: 20, TakeInterval: 1, DigestElapse: 10, GasPoss: 0, GasVol: 0, autoSelect: false },
   );
 }
 
@@ -331,6 +335,7 @@ export function superFiberSupplement(): Consumable {
     new Nutrition({
       carbohydrate: 0, protein: 0, fat: 0, vitaminD: 0, hydrogenoxide: 0, fiber: 700,
     }),
+    { autoSelect: false },
   );
 }
 

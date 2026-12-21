@@ -20,6 +20,8 @@ function createFakeContext() {
   const commands = new Map();
   const routes = [];
   const llmCalls = [];
+  const promptSections = [];
+  const preStepListeners = [];
   const reasoning = {
     'fake-fast': {
       efforts: [{ id: 'off', name: 'Off' }, { id: 'high', name: 'High' }],
@@ -73,6 +75,17 @@ function createFakeContext() {
       if (name === 'modelController') {
         return { async catalog() { return modelCatalog; } };
       }
+      if (name === 'systemPrompt') {
+        return {
+          section(definition) {
+            promptSections.push(definition);
+            return () => {
+              const index = promptSections.indexOf(definition);
+              if (index >= 0) promptSections.splice(index, 1);
+            };
+          },
+        };
+      }
       if (name === 'webServer') {
         return {
           register(route) {
@@ -82,6 +95,16 @@ function createFakeContext() {
         };
       }
       return undefined;
+    },
+    on(event, listener) {
+      if (event === 'agent/pre-step') {
+        preStepListeners.push(listener);
+        return () => {
+          const index = preStepListeners.indexOf(listener);
+          if (index >= 0) preStepListeners.splice(index, 1);
+        };
+      }
+      return () => {};
     },
     tools: {
       register(definition) {
@@ -102,6 +125,8 @@ function createFakeContext() {
     routes,
     llmCalls,
     modelCatalog,
+    promptSections,
+    preStepListeners,
     get tool() { return tool; },
     dispose() {
       while (effects.length > 0) {
@@ -193,6 +218,47 @@ test('DSH adapter registers tools/commands, runs actions, and starts its setting
     assert.ok(optionValues.includes(fastValue));
     assert.ok(optionValues.includes(reasonValue));
     assert.equal(boot.adapterValues['dsh.narrationModel'], '');
+    const roleGuidance = fake.promptSections.find((section) => section.name === 'supermanure:role-guidance');
+    assert.ok(roleGuidance, 'role guidance is contributed to the system prompt');
+    assert.ok(roleGuidance.text.includes('开始处理用户请求前'));
+    assert.ok(roleGuidance.text.includes('结束本次回复前'));
+
+    const preStep = fake.preStepListeners.find((listener) => typeof listener === 'function');
+    assert.ok(preStep, 'pre-step listener is registered');
+    const userMessage = {
+      id: 'test-user-message',
+      role: 'user',
+      content: [{ type: 'text', text: '帮我看一下现在的状态。' }],
+      source: { kind: 'user' },
+    };
+    const next = async () => ({ kind: 'enter', messages: [userMessage] });
+    const injected = await preStep({
+      agent: { session: { header: {} } },
+      messages: [userMessage],
+      turn: 1,
+      step: 1,
+    }, next);
+    assert.equal(injected.kind, 'enter');
+    assert.equal(injected.messages.length, 2);
+    assert.equal(injected.messages[0].source.kind, 'supermanure');
+    assert.ok(injected.messages[0].content[0].text.includes('【超级肥料插件 · 自动注入的角色状态】'));
+    assert.ok(injected.messages[0].content[0].text.includes('角色：'));
+    assert.ok(injected.messages[0].content[0].text.includes('饱腹度'));
+    assert.equal(injected.messages[1], userMessage);
+    const laterStep = await preStep({
+      agent: { session: { header: {} } },
+      messages: [userMessage],
+      turn: 1,
+      step: 2,
+    }, next);
+    assert.equal(laterStep.messages.length, 1);
+    const subagentStep = await preStep({
+      agent: { session: { header: { origin: 'subagent' } } },
+      messages: [userMessage],
+      turn: 1,
+      step: 1,
+    }, next);
+    assert.equal(subagentStep.messages.length, 1);
 
     response = await fetch(apiUrl('/api/settings'), {
       method: 'PATCH',
@@ -337,6 +403,32 @@ test('DSH adapter registers tools/commands, runs actions, and starts its setting
     assert.ok(creativeSet.includes('饱和度=35.0'));
     const creativeAfter = await fake.tool.execute({ action: 'creative' });
     assert.ok(creativeAfter.includes('饱和度：35.0'));
+
+    const savedCustom = await fake.tool.execute({
+      action: 'save_custom_consumable',
+      custom: {
+        displayName: '自动化测试餐',
+        nutrition: {
+          carbohydrate: 20, protein: 5, fat: 3, vitaminD: 0, hydrogenoxide: 80, fiber: 2,
+        },
+        defaultSlice: 4,
+        autoSelect: true,
+      },
+    });
+    assert.ok(savedCustom.includes('已添加自定义消耗物「自动化测试餐」'));
+    const presetList = await fake.tool.execute({ action: 'presets' });
+    assert.ok(presetList.includes('[自定义] 自动化测试餐'));
+    const disabledCustom = await fake.tool.execute({
+      action: 'set_auto_select',
+      name: '自动化测试餐',
+      enabled: false,
+    });
+    assert.ok(disabledCustom.includes('已禁止自动选择「自动化测试餐」'));
+    const deletedCustom = await fake.tool.execute({
+      action: 'delete_custom_consumable',
+      name: '自动化测试餐',
+    });
+    assert.ok(deletedCustom.includes('已删除自定义消耗物「自动化测试餐」'));
   } finally {
     fake.dispose();
     await new Promise((resolve) => setTimeout(resolve, 100));

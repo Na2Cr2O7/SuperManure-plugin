@@ -1,6 +1,11 @@
 import { SNAPSHOT_VERSION } from './constants.js';
 import { Body, type BodyData } from './body.js';
 import {
+  defaultAutoSelectPresetNames,
+  isBuiltinPresetName,
+} from './catalog.js';
+import {
+  type Consumable,
   ConsumableRegistry,
   consumableFromJSON,
   type ConsumableJSON,
@@ -48,6 +53,10 @@ export interface WorldData {
   rngState: number;
   elapsed: number;
   nextEventId: number;
+  /** Names of built-in presets currently allowed to be auto-selected. */
+  autoSelectPresets?: string[];
+  /** User-created food templates; cleared only by editing the catalog, not by reset(). */
+  customConsumables?: ConsumableJSON[];
 }
 
 export interface WorldOptions {
@@ -68,6 +77,8 @@ export class World {
   registry = new ConsumableRegistry();
   elapsed = 0;
   nextEventId = 1;
+  autoSelectPresets = new Set<string>(defaultAutoSelectPresetNames());
+  customConsumables: Consumable[] = [];
   private pendingNarrations: NarrationRequest[] = [];
 
   constructor(options: WorldOptions = {}) {
@@ -241,6 +252,8 @@ export class World {
         : Math.floor(Math.random() * 0xffffffff),
       elapsed: this.elapsed,
       nextEventId: this.nextEventId,
+      autoSelectPresets: Array.from(this.autoSelectPresets),
+      customConsumables: this.customConsumables.map((item) => item.toJSON()),
     };
   }
 
@@ -268,6 +281,21 @@ export class World {
     world.rng = SeededRng.fromState(data.rngState ?? 1);
     world.elapsed = data.elapsed ?? 0;
     world.nextEventId = data.nextEventId ?? 1;
+    world.autoSelectPresets = new Set(
+      Array.isArray(data.autoSelectPresets)
+        ? data.autoSelectPresets.filter((name): name is string => (
+          typeof name === 'string' && isBuiltinPresetName(name)
+        ))
+        : defaultAutoSelectPresetNames(),
+    );
+    for (const rawItem of data.customConsumables ?? []) {
+      if (rawItem === null || typeof rawItem !== 'object') continue;
+      const item = consumableFromJSON(rawItem);
+      if (item.kind !== 'consumable' || item.displayName.trim() === '') continue;
+      if (isBuiltinPresetName(item.displayName)) continue;
+      if (world.customConsumables.some((existing) => existing.displayName === item.displayName)) continue;
+      world.customConsumables.push(item);
+    }
     for (const rawBody of data.bodies ?? []) {
       const body = Body.fromJSON(world, rawBody);
       world.bodies.set(body.id, body);

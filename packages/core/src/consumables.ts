@@ -22,6 +22,8 @@ export interface ConsumableJSON {
   urination: number;
   lastBiteTaken: boolean;
   saturation: number;
+  /** Whether automatic hunger/meal selection may choose this consumable. */
+  autoSelect: boolean;
   DamageValue?: number;
   HealValue?: number;
 }
@@ -44,6 +46,7 @@ export class Consumable {
   urination: number;
   lastBiteTaken = false;
   saturation: number;
+  autoSelect = true;
 
   constructor(
     displayName = '',
@@ -143,6 +146,7 @@ export class Consumable {
       urination: this.urination,
       lastBiteTaken: this.lastBiteTaken,
       saturation: this.saturation,
+      autoSelect: this.autoSelect,
     };
     const extra = this as unknown as { DamageValue?: number; HealValue?: number };
     if (extra.DamageValue !== undefined) out.DamageValue = extra.DamageValue;
@@ -175,6 +179,7 @@ export function consumableFromJSON(raw: Partial<ConsumableJSON>): Consumable {
   item.urination = raw.urination ?? item.urination;
   item.lastBiteTaken = raw.lastBiteTaken ?? item.lastBiteTaken;
   item.saturation = raw.saturation ?? item.saturation;
+  item.autoSelect = raw.autoSelect ?? item.autoSelect;
   if (raw.DamageValue !== undefined) {
     (item as unknown as { DamageValue: number }).DamageValue = raw.DamageValue;
   }
@@ -193,6 +198,7 @@ export class GlycerinSuppository extends Consumable {
       carbohydrate: 0, protein: 0, fat: 0, vitaminD: 0, hydrogenoxide: 0, fiber: 0,
     });
     super('开塞露', nutrition);
+    this.autoSelect = false;
     this.slice = 1;
     this.DefaultSlice = 1;
     this.DigestElapse = 600;
@@ -215,6 +221,7 @@ export class Lactulose extends Consumable {
       carbohydrate: 2, protein: 0, fat: 0, vitaminD: 0, hydrogenoxide: 0, fiber: 0,
     });
     super('乳果糖', nutrition);
+    this.autoSelect = false;
     this.slice = 30;
     this.DefaultSlice = 30;
     this.DigestElapse = 1200;
@@ -237,6 +244,7 @@ export class Montmorillonite extends Consumable {
       carbohydrate: 0, protein: 0, fat: 0, vitaminD: 0, hydrogenoxide: 0, fiber: 0,
     });
     super('蒙脱石散', nutrition);
+    this.autoSelect = false;
     this.slice = 1;
     this.DefaultSlice = 1;
     this.DigestElapse = 600;

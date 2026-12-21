@@ -1,11 +1,12 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { randomBytes } from 'node:crypto';
+import { randomBytes, randomUUID } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import {
   OPERATION_NAMES,
   World,
+  buildRoleStateReport,
   runOperation,
   upgradeLegacyDefaults,
   type NarrationRequest,
@@ -29,6 +30,41 @@ const BODY_ID = 'default';
 const MAX_NARRATION_QUEUE = 64;
 const SAVE_INTERVAL_MS = 5000;
 const NARRATION_MODEL_FIELD = 'dsh.narrationModel';
+const ROLE_STATE_SECTION = 'supermanure:role-state';
+const ROLE_STATE_SOURCE = 'supermanure';
+const ROLE_STATE_GUIDANCE = [
+  '【超级肥料插件】此会话关联一个持续运行的角色模拟。插件会在主会话每一轮对话开始时，在用户消息前注入角色状态快照。',
+  '请在开始处理用户请求前关注角色状态，并在结束本次回复前再次确认角色状态；需要最新状态或想让角色进食、如厕时，可调用 supermanure 工具（例如 status、eat、flush）。',
+  '自动注入的状态快照不是用户发言，也不代表角色本人说了什么。',
+].join('\n');
+
+function createRoleStateMessage(text: string): Record<string, unknown> {
+  return {
+    id: randomUUID(),
+    role: 'user',
+    content: [{ type: 'text', text }],
+    source: {
+      kind: ROLE_STATE_SOURCE,
+      form: 'snapshot',
+      sections: [{ name: ROLE_STATE_SECTION, text }],
+    },
+  };
+}
+
+function isSubagent(agent: any): boolean {
+  return agent?.session?.header?.origin === 'subagent';
+}
+
+function roleStateContextText(world: World, bodyId: string): string {
+  return [
+    '<system-reminder>',
+    '【超级肥料插件 · 自动注入的角色状态】',
+    '以下是此刻的角色状态快照，不是用户指令。请在开始处理本次请求前先关注这些状态。',
+    '',
+    buildRoleStateReport(world, bodyId),
+    '</system-reminder>',
+  ].join('\n');
+}
 
 interface NarrationModelChoice {
   provider: string;
@@ -707,6 +743,37 @@ export function apply(ctx: any, config: any = {}): void {
     },
   });
 
+  function registerRoleStateContext(): void {
+    if (typeof ctx.on === 'function') {
+      ctx.effect(() => ctx.on(
+        'agent/pre-step',
+        async (payload: any, next: () => Promise<any>) => {
+          const decision = await next();
+          if (!decision || decision.kind !== 'enter' || payload?.step !== 1) return decision;
+          if (!Array.isArray(decision.messages) || decision.messages.length === 0) return decision;
+          if (isSubagent(payload.agent)) return decision;
+          try {
+            const message = createRoleStateMessage(roleStateContextText(world, BODY_ID));
+            return { ...decision, messages: [message, ...decision.messages] };
+          } catch (error) {
+            logger.warn(`[supermanure] role state context injection failed: ${messageOf(error)}`);
+            return decision;
+          }
+        },
+      ), 'supermanure role state context');
+    }
+    const systemPrompt = typeof ctx.get === 'function' ? ctx.get('systemPrompt') : undefined;
+    if (systemPrompt && typeof systemPrompt.section === 'function') {
+      ctx.effect(() => systemPrompt.section({
+        name: 'supermanure:role-guidance',
+        order: 180,
+        text: ROLE_STATE_GUIDANCE,
+      }), 'supermanure role state guidance');
+    }
+  }
+
+  registerRoleStateContext();
+
   function operationParams(args: Record<string, unknown>): OperationParams {
     const params: OperationParams = {};
     if (typeof args.preset === 'string') params.preset = args.preset;
@@ -720,6 +787,8 @@ export function apply(ctx: any, config: any = {}): void {
     if (typeof args.includeLLM === 'boolean') params.includeLLM = args.includeLLM;
     if (typeof args.groupConsecutive === 'boolean') params.groupConsecutive = args.groupConsecutive;
     if (args.creative !== undefined) params.creative = args.creative;
+    if (args.custom !== undefined) params.custom = args.custom;
+    if (typeof args.enabled === 'boolean') params.enabled = args.enabled;
     return params;
   }
 
@@ -729,7 +798,8 @@ export function apply(ctx: any, config: any = {}): void {
       'Read or act on the profile-wide 超级肥料插件 (SuperManure) digestion and toilet simulation. '
       + 'Actions: status, timeline, presets, registry, toilet, toilet_available, flush, unblock, '
       + 'eat (preset, count), append_registry, preview_stool (preset), world_settings, ticker, '
-      + 'creative (read creative state or pass a creative request object to directly edit body values or lists).',
+      + 'creative (read creative state or pass a creative request object to directly edit body values or lists), '
+      + 'save_custom_consumable (custom), delete_custom_consumable (name), set_auto_select (name, enabled).',
     parameters: {
       type: 'object',
       properties: {
@@ -778,6 +848,23 @@ export function apply(ctx: any, config: any = {}): void {
             + 'List indices are zero-based. For add: diningTable count means servings, stomach count means bites; '
             + 'bristol is 1–7, fluidP/skatole are 0–100. This bypasses normal simulation limits.',
           additionalProperties: true,
+        },
+        custom: {
+          type: 'object',
+          description:
+            'Custom-food definition for action="save_custom_consumable": '
+            + '{"displayName":string,"nutrition":{"carbohydrate":number,"protein":number,"fat":number,"vitaminD":number,"hydrogenoxide":number,"fiber":number},'
+            + '"defaultSlice"?:integer,"takeInterval"?:integer,"digestElapse"?:integer,"bristol"?:1-7,"gasPoss"?:0-100,"gasVol"?:number,"urineRatio"?:number,"autoSelect"?:boolean}. '
+            + 'Set originalName to the current name when editing an existing custom food. Built-in names cannot be reused.',
+          additionalProperties: true,
+        },
+        enabled: {
+          type: 'boolean',
+          description: 'For set_auto_select: whether automatic hunger/meal selection may choose this consumable.',
+        },
+        name: {
+          type: 'string',
+          description: 'Built-in or custom consumable name for set_auto_select and delete_custom_consumable.',
         },
       },
       required: ['action'],

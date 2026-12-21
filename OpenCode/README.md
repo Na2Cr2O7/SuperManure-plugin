@@ -25,10 +25,10 @@ node scripts/test.mjs
 
 ## 使用方式
 
-- **模型工具**：注册一个 `supermanure` 工具，支持 `status`、`timeline`、`presets`、`registry`、`toilet`、`toilet_available`、`flush`、`unblock`、`eat`、`append_registry`、`preview_stool`、`world_settings`、`ticker`、`creative`。`creative` 不传 `creative` 参数时返回当前创造模式状态；传入 `creative: { type: "set" | "add" | "addToken" | "remove" | "clear", ... }` 请求可改写身体数值或餐桌/胃/大肠内容。
+- **模型工具**：注册一个 `supermanure` 工具，支持 `status`、`timeline`、`presets`、`registry`、`toilet`、`toilet_available`、`flush`、`unblock`、`eat`、`append_registry`、`preview_stool`、`world_settings`、`ticker`、`creative`、`save_custom_consumable`、`delete_custom_consumable`、`set_auto_select`。`creative` 不传 `creative` 参数时返回当前创造模式状态；传入 `creative: { type: "set" | "add" | "addToken" | "remove" | "clear", ... }` 请求可改写身体数值或餐桌/胃/大肠内容。
 - **斜杠命令**：`/supermanure`（状态）、`/supermanure-status`、`/supermanure-timeline [limit] [--kind <kind>] [--offset N] [--no-llm] [--flat]`、`/supermanure-presets`、`/supermanure-registry`、`/supermanure-toilet`、`/supermanure-toilet-available`、`/supermanure-flush`、`/supermanure-unblock`、`/supermanure-append`、`/supermanure-eat <预设名> [数量]`、`/supermanure-preview <预设名>`、`/supermanure-world`、`/supermanure-ticker`、`/supermanure-settings`。
 - **命令结果**：OpenCode V2 的命令执行器没有直接的返回值卡片，插件会把完整结果文本以合成消息写入当前会话（`resume: false`，不会主动触发模型回合）；不设置 `description`，因为 OpenCode 会用该标签代替正文显示，导致看不到命令输出。错误结果会在正文前加上失败命令名。
-- **设置页面**：独立的本地 Web 页面（7.css Windows 7 风格，提供状态、设置、时间线、预设和创造模式标签页）。运行 `/supermanure-settings` 获取带令牌的直接链接；也可在设置服务启动后打开日志输出的地址。页面包含完整 core 设置、时间线按需生成叙事、叙事 system 提示词编辑、27 种预设和创造模式；OpenCode 适配器额外提供“叙事模型（OpenCode 适配器）”选择。
+- **设置页面**：独立的本地 Web 页面（7.css Windows 7 风格，提供状态、设置、时间线、预设和创造模式标签页）。运行 `/supermanure-settings` 获取带令牌的直接链接；也可在设置服务启动后打开日志输出的地址。页面包含完整 core 设置、时间线按需生成叙事、叙事 system 提示词编辑、27 种内置预设、自定义食物与逐项自动选择开关、创造模式；OpenCode 适配器额外提供“叙事模型（OpenCode 适配器）”选择。自动选食规则（饥饿 `<20 → ≥30`，游戏内三餐 `07:30 / 12:30 / 18:30 → ≥90`）由共享 core 执行。
 
 ## OpenCode 侧行为
 

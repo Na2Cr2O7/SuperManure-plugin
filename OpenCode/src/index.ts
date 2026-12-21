@@ -718,6 +718,8 @@ export async function apply(
     if (typeof args.includeLLM === 'boolean') params.includeLLM = args.includeLLM;
     if (typeof args.groupConsecutive === 'boolean') params.groupConsecutive = args.groupConsecutive;
     if (args.creative !== undefined) params.creative = args.creative;
+    if (args.custom !== undefined) params.custom = args.custom;
+    if (typeof args.enabled === 'boolean') params.enabled = args.enabled;
     return params;
   }
 
@@ -729,7 +731,8 @@ export async function apply(
           'Read or act on the location-wide 超级肥料插件 (SuperManure) digestion and toilet simulation. '
           + 'Actions: status, timeline, presets, registry, toilet, toilet_available, flush, unblock, '
           + 'eat (preset, count), append_registry, preview_stool (preset), world_settings, ticker, '
-          + 'creative (read creative state or pass a creative request object to directly edit body values or lists).',
+          + 'creative (read creative state or pass a creative request object to directly edit body values or lists), '
+          + 'save_custom_consumable (custom), delete_custom_consumable (name), set_auto_select (name, enabled).',
         input: {
           type: 'object',
           properties: {
@@ -778,6 +781,23 @@ export async function apply(
                 + 'List indices are zero-based. For add: diningTable count means servings, stomach count means bites; '
                 + 'bristol is 1–7, fluidP/skatole are 0–100. This bypasses normal simulation limits.',
               additionalProperties: true,
+            },
+            custom: {
+              type: 'object',
+              description:
+                'Custom-food definition for action="save_custom_consumable": '
+                + '{"displayName":string,"nutrition":{"carbohydrate":number,"protein":number,"fat":number,"vitaminD":number,"hydrogenoxide":number,"fiber":number},'
+                + '"defaultSlice"?:integer,"takeInterval"?:integer,"digestElapse"?:integer,"bristol"?:1-7,"gasPoss"?:0-100,"gasVol"?:number,"urineRatio"?:number,"autoSelect"?:boolean}. '
+                + 'Set originalName to the current name when editing an existing custom food. Built-in names cannot be reused.',
+              additionalProperties: true,
+            },
+            enabled: {
+              type: 'boolean',
+              description: 'For set_auto_select: whether automatic hunger/meal selection may choose this consumable.',
+            },
+            name: {
+              type: 'string',
+              description: 'Built-in or custom consumable name for set_auto_select and delete_custom_consumable.',
             },
           },
           required: ['action'],

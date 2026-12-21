@@ -1,5 +1,5 @@
 import type { Body } from './body.js';
-import { createPreset } from './presets.js';
+import { createConsumablesForWorld } from './catalog.js';
 import type { World } from './world.js';
 import { EToiletstatus } from './status.js';
 import { fixed } from './util.js';
@@ -136,7 +136,7 @@ export function EatPreset(
   }
   const actual = Math.max(1, Math.trunc(count));
   if (actual > 10000) throw new Error('单次加入的数量不能超过 10000');
-  const items = createPreset(name, actual, world.settings);
+  const items = createConsumablesForWorld(world, name, actual);
   body.addConsumablesToDiningTable(items);
   body.recordEvent('command', `指令：向餐桌加入 ${actual} 份 ${name}`, {
     displayName: name,

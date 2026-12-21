@@ -1,4 +1,8 @@
-import { DAY_TICKS } from './constants.js';
+import {
+  AUTO_EAT_HUNGER_THRESHOLD,
+  AUTO_EAT_MEAL_TARGET,
+  DAY_TICKS,
+} from './constants.js';
 import type { Body } from './body.js';
 import {
   Consumable,
@@ -11,6 +15,7 @@ import {
   previewStool,
 } from './presets.js';
 import { StoolToken } from './stool.js';
+import { fixed, formatHMS } from './util.js';
 import type { World } from './world.js';
 
 export interface BodySummary {
@@ -24,6 +29,7 @@ export interface BodySummary {
   nutrition: Record<string, number>;
   oneDayNutrition: Record<string, number>;
   saturation: number;
+  autoEatTarget: number | null;
   inToilet: boolean;
   urination: number;
   urinaryBladderReflact: number;
@@ -237,6 +243,7 @@ export function getBodySummary(world: World, bodyId = 'default'): BodySummary {
     nutrition: { ...body.nutrition.toJSON() },
     oneDayNutrition: { ...world.settings.oneDayNutrition.toJSON() },
     saturation: body.saturation,
+    autoEatTarget: body.autoEatTarget,
     inToilet: body.inToilet,
     urination: body.urination,
     urinaryBladderReflact: body.UrinaryBladderReflact,
@@ -270,6 +277,8 @@ export function getBodySummary(world: World, bodyId = 'default'): BodySummary {
 export interface PresetSummary {
   name: string;
   displayName: string;
+  source: 'builtin' | 'custom';
+  autoSelect: boolean;
   kind: 'consumable' | 'glycerin' | 'lactulose' | 'montmorillonite';
   nutrition: Record<string, number>;
   nutritionText: string;
@@ -298,6 +307,8 @@ export function getPresetSummaries(world: World): PresetSummary[] {
     out.push({
       name,
       displayName: item.displayName,
+      source: 'builtin',
+      autoSelect: world.autoSelectPresets.has(name),
       kind: item.kind,
       nutrition: { ...item.nutrition.toJSON() },
       nutritionText: item.nutrition.toString(),
@@ -313,5 +324,55 @@ export function getPresetSummaries(world: World): PresetSummary[] {
       effect,
     });
   }
+  for (const custom of world.customConsumables) {
+    const item = custom.clone();
+    const token = previewStool(item, world.settings);
+    out.push({
+      name: item.displayName,
+      displayName: item.displayName,
+      source: 'custom',
+      autoSelect: item.autoSelect,
+      kind: item.kind,
+      nutrition: { ...item.nutrition.toJSON() },
+      nutritionText: item.nutrition.toString(),
+      saturation: item.saturation,
+      solidMass: token.mess,
+      bristolStoolScale: item.bristolStoolScale,
+      gasPoss: item.GasPoss,
+      gasVolume: item.GasVol * dup,
+      urine: item.urination * dup,
+      slice: item.DefaultSlice,
+      takeInterval: item.TakeInterval,
+      digestElapse: item.DigestElapse,
+      effect: null,
+    });
+  }
   return out;
+}
+
+/**
+ * Compact, self-contained role state intended for host context injection at
+ * the start of a conversation turn. It is not a narration prompt and does not
+ * mutate the world.
+ */
+export function buildRoleStateReport(world: World, bodyId = 'default'): string {
+  const summary = getBodySummary(world, bodyId);
+  const hunger = summary.saturation < AUTO_EAT_HUNGER_THRESHOLD ? '（饥饿）' : '';
+  const autoEat = summary.autoEatTarget === null
+    ? '未触发'
+    : `目标 ≥${summary.autoEatTarget}（${summary.autoEatTarget >= AUTO_EAT_MEAL_TARGET ? '正餐' : '饥饿'}）`;
+  const toilet = summary.toilet
+    ? `厕所健康 ${fixed(summary.toilet.health, 1)}/100，臭味 ${fixed(summary.toilet.stink, 1)}/100`
+      + `${summary.toilet.locked ? '，已锁定' : ''}${summary.toilet.canFlush ? '' : '，停水'}`
+    : '无厕所';
+  const eating = summary.currentEating
+    ? `，正在吃 ${summary.currentEating}`
+    : '';
+  return [
+    `角色：${summary.name}`,
+    `时间：第 ${summary.day + 1} 天 ${formatHMS(summary.dayTick)}｜饱腹度 ${fixed(summary.saturation, 1)}/100${hunger}｜自动进餐：${autoEat}`,
+    `消化：餐桌待食 ${summary.diningCount} 份${eating}；胃内 ${summary.stomachCount} 口｜${summary.inToilet ? '在厕所' : '不在厕所'}`,
+    `排泄：膀胱 ${fixed(summary.urination, 1)}/${fixed(summary.urinaryBladderReflact, 1)} mL；大肠固体 ${fixed(summary.solidMass, 1)}/${fixed(summary.defecationReflact, 1)} g；${toilet}`,
+    `身体：抗肠易激 ${fixed(summary.antiBowelSyndrome, 1)}/100，肠防御 ${fixed(summary.intestineDefense, 2)}`,
+  ].join('\n');
 }

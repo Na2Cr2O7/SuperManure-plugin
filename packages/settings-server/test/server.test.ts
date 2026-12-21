@@ -64,6 +64,7 @@ test('settings server bootstraps, authenticates, mutates, and closes', async () 
     const page = await response.text();
     assert.ok(page.includes('超级肥料插件'));
     assert.ok(page.includes('时间线'));
+    assert.ok(page.includes('custom-food-save'));
     assert.ok(page.includes('/7.css'));
 
     response = await fetch(`${server.url}7.css`, { headers: { cookie } });
@@ -175,6 +176,60 @@ test('settings server bootstraps, authenticates, mutates, and closes', async () 
     assert.equal(creative.status.body.saturation, 42);
     assert.ok(Array.isArray(creative.status.body.diningTable));
     assert.ok(Array.isArray(creative.status.body.largeIntestine));
+
+    response = await fetch(`${server.url}api/action`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Supermanure-Request': '1',
+        cookie,
+      },
+      body: JSON.stringify({
+        action: 'save_custom_consumable',
+        custom: {
+          displayName: '网页测试食物',
+          nutrition: {
+            carbohydrate: 20, protein: 5, fat: 3, vitaminD: 0, hydrogenoxide: 80, fiber: 2,
+          },
+          defaultSlice: 4,
+          autoSelect: true,
+        },
+      }),
+    });
+    assert.equal(response.status, 200);
+    const savedCustom = await response.json() as any;
+    assert.equal(savedCustom.ok, true);
+    assert.equal(savedCustom.data.presets.length, 28);
+    assert.equal(savedCustom.data.presets.find((item: any) => item.name === '网页测试食物')?.source, 'custom');
+    assert.equal(savedCustom.data.presets.find((item: any) => item.name === '网页测试食物')?.autoSelect, true);
+
+    response = await fetch(`${server.url}api/action`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Supermanure-Request': '1',
+        cookie,
+      },
+      body: JSON.stringify({ action: 'set_auto_select', name: '网页测试食物', enabled: false }),
+    });
+    assert.equal(response.status, 200);
+    const switched = await response.json() as any;
+    assert.equal(switched.ok, true);
+    assert.equal(switched.data.presets.find((item: any) => item.name === '网页测试食物')?.autoSelect, false);
+
+    response = await fetch(`${server.url}api/action`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Supermanure-Request': '1',
+        cookie,
+      },
+      body: JSON.stringify({ action: 'delete_custom_consumable', name: '网页测试食物' }),
+    });
+    assert.equal(response.status, 200);
+    const deletedCustom = await response.json() as any;
+    assert.equal(deletedCustom.ok, true);
+    assert.equal(deletedCustom.data.presets.length, 27);
 
     response = await fetch(`${server.url}api/action`, {
       method: 'POST',

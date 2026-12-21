@@ -4,6 +4,7 @@ export * from './rng.js';
 export * from './nutrition.js';
 export * from './settings.js';
 export * from './defaults.js';
+export * from './catalog.js';
 export * from './stool.js';
 export * from './timeline.js';
 export * from './toilet.js';

@@ -5,7 +5,6 @@
   "packageManager": "pnpm@11.28.5",
   "scripts": {
     "build:core": "node node_modules/typescript/bin/tsc -p packages/core/tsconfig.json",
-    "sync:core": "node scripts/sync-core.mjs",
     "build:settings": "node node_modules/typescript/bin/tsc -p packages/settings-server/tsconfig.json",
     "typecheck:plugin": "node node_modules/typescript/bin/tsc -p \"Deepseek Harness/tsconfig.json\"",
     "build:plugin": "node \"Deepseek Harness/scripts/build.mjs\"",

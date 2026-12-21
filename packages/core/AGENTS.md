@@ -4,28 +4,26 @@
 
 ## 1. 先记住的约束
 
-1. **唯一可编辑的源在 `packages/core/`。** 仓库根目录的 `core/` 是 `scripts/sync-core.mjs` 生成的同步副本，不要手改；改完后运行构建或同步脚本。
+1. **唯一可编辑的源在 `packages/core/`。** 仓库不再保留根目录 `core/` 源码副本；改完直接构建本包，各宿主适配器通过工作区依赖 `@supermanure/core` 复用。
 2. **core 是纯 TypeScript 模拟核心。** 不依赖文件、网络、定时器、DSH、WebUI、设置服务，也不调用 LLM。宿主负责推进 tick、持久化、注入 RNG、调用模型和显示界面。不要在这里 `import 'node:fs'` 或发送网络请求。
 3. **`World.tick()` 一次 = 一个游戏秒。** 宿主按 `world.settings.tps` 决定现实时间里的推进频率。不要把这个换算写进 core。
 4. **`Body.tick()` 的调用顺序会影响数值结果。** 见第 5 节；没有充分理由不要调整顺序。
 5. **存档字段名和数值公式属于兼容性契约。** 许多看起来拼错的字段名（例如 `UrinaryBladderReflact`、`DefualtTrimTime`、`DefecationReflact`、`antiBowelSyndrome`）被 JSON 快照、设置项和测试引用，不能"顺手修正"。数值公式是原型标定结果，不要为了通过测试反向改公式。
 6. **`World.fromJSON()` 必须是无损、确定的往返。** 归档迁移不要偷偷塞进 `fromJSON()`；目前旧默认数据升级由显式函数 `upgradeLegacyDefaults()` 完成，DSH 适配器在加载后调用。
-7. **`World.reset()` 不重置设置、不重置 `nextEventId`。** 它清空身体、注册表、RNG、elapsed 与待生成叙事；事件 ID 仍单调递增。重置后的身体由宿主 `ensureBody()` 重建。
+7. **`World.reset()` 不重置设置、自定义消耗物、自动选择开关，也不重置 `nextEventId`。** 它清空身体、注册表、RNG、elapsed 与待生成叙事；事件 ID 仍单调递增。重置后的身体由宿主 `ensureBody()` 重建。
 8. **叙事只在显式请求后发生。** core 只构造提示词和管理待处理队列，不自动调用模型，也没有 `off/important/all` 叙事模式。
 9. **设置补丁要么全部成功，要么全部不应用。** 不要在校验失败前偷偷写入部分字段。
-10. **改完要构建、同步并测试。** 命令见第 11 节；不要提交仅存在于 `dist/`、`core/` 或本地的临时产物。
+10. **改完要构建并测试。** 命令见第 11 节；不要提交仅存在于 `dist/` 或本地的临时产物。
 
 ## 2. 仓库位置与外围边界
 
 | 路径 | 作用 |
 |---|---|
 | `packages/core` | 本指南所在包；模拟核心的规范源 |
-| `core` | 构建时从 `packages/core` 同步出来的副本，供直接复用；不要手改 |
 | `packages/settings-server` | WebUI 与 HTTP API；只调用 core 的公开接口 |
 | `Deepseek Harness` | DSH 适配器：工具、命令、定时 tick、world.json 持久化、LLM 队列、设置页入口 |
 | `packages/core/test/core.test.ts` | 核心行为与回归测试 |
 | `scripts/test.mjs` | 完整构建 + 测试入口 |
-| `scripts/sync-core.mjs` | 把 `packages/core` 同步到根 `core/` |
 
 core 不知道 DSH 的模型目录、设置服务端口或页面标签；适配器也不知道 core 的具体规则。新增业务规则时先判断它应属于哪一层：食物、消化道、厕所、时间线、设置校验和叙事素材构造属于 core；定时器、保存文件、模型调用和 UI 交互属于宿主。
 
@@ -37,6 +35,7 @@ core 不知道 DSH 的模型目录、设置服务端口或页面标签；适配�
 | `src/constants.ts` | `DAY_TICKS = 86400`、`SNAPSHOT_VERSION` | 改快照结构时先看版本策略 |
 | `src/settings.ts` | `WorldSettings` 与默认值 | 新增世界级设置及其默认值 |
 | `src/defaults.ts` | 默认人设 `DEFAULT_NAME` / `DEFAULT_DESCRIPTION`、旧默认标记 | 不要在其他地方复制一份人设常量 |
+| `src/catalog.ts` | 内置/自定义消耗物解析、自动选择候选、自定义食物增删改与 `autoSelect` 开关 | 名称校验、营养/口感参数校验、候选与开关规则 |
 | `src/prompts.ts` | 默认/旧版 system 提示词、占位符渲染、专用 user 提示词模板 | 修改叙事口吻、单位/数值约束、模板占位符 |
 | `src/narration.ts` | 按事件构造 user 提示词、收集一次如厕的完整事件 | 新增事件专用叙事、改进"离开厕所"汇总 |
 | `src/util.ts` | `Deque`、取整、`fixed`、`pct`、路径读写、时间格式化 | 不要在此加入 I/O |
@@ -68,6 +67,8 @@ core 不知道 DSH 的模型目录、设置服务端口或页面标签；适配�
 - `bodies: Map<string, Body>`；当前 DSH 世界只有一个 `default` 身体，但 core 支持多个。
 - `settings`：`tps`、`Duplication`、`oneDayNutrition`、`MaxStoolTokensPerSplit`、`TimelineMaxEvents`、`narrationSystemPrompt`。
 - `elapsed`：已推进的 tick 数；`nextEventId`：全局单调事件 ID；`rng`：种子随机数。
+- `autoSelectPresets: Set<string>`：当前允许自动选择的内置预设名称；默认来自各预设的 `Consumable.autoSelect`（普通日常食物开启，创造模式极端预设和药品关闭）。
+- `customConsumables: Consumable[]`：用户创建的食物模板（仅普通 `Consumable`），名称唯一且不能与内置预设同名。它们不是 `world.registry`，重置世界时保留。
 - `pendingNarrations` 是私有队列；只能通过 `requestNarrationForEvent`、`takeNarrationRequests` 等公开方法操作。
 - `createBody(id, name?, description?)` / `ensureBody(...)`：省略名字和描述时使用 `DEFAULT_NAME` / `DEFAULT_DESCRIPTION`；显式传入则尊重调用者。默认 id 是 `default`。
 - `tick(n)`：循环 `elapsed += 1`，再对每个身体调用 `body.tick()`。
@@ -75,7 +76,7 @@ core 不知道 DSH 的模型目录、设置服务端口或页面标签；适配�
 
 ### Body
 
-`Body` 保存一个模拟人的全部可变状态：`name`/`description`、`nutrition`、`toilet`（可为 `null`，表示没有厕所）、`inToilet`、`stomach`、`largeIntestine`、`diningTable`、`saturation`、尿意 `urination`、抗肠易激 `antiBowelSyndrome`、`IntestineDefense`，以及各反射/失禁阈值和 `timeline`。
+`Body` 保存一个模拟人的全部可变状态：`name`/`description`、`nutrition`、`toilet`（可为 `null`，表示没有厕所）、`inToilet`、`stomach`、`largeIntestine`、`diningTable`、`saturation`、自动进餐目标 `autoEatTarget`、尿意 `urination`、抗肠易激 `antiBowelSyndrome`、`IntestineDefense`，以及各反射/失禁阈值和 `timeline`。
 
 几个容易混淆的点：
 
@@ -88,7 +89,8 @@ core 不知道 DSH 的模型目录、设置服务端口或页面标签；适配�
 
 ### Consumable 与 StoolToken
 
-- `Consumable` 既承载营养，也承载口感/消化参数：`DefaultSlice`、`slice`、`TakeInterval`、`DigestElapse`、`DefectateMess`、`GasPoss`、`GasVol`、`bristolStoolScale`、`Urination` 相关字段等。
+- `Consumable` 既承载营养，也承载口感/消化参数：`DefaultSlice`、`slice`、`TakeInterval`、`DigestElapse`、`DefectateMess`、`GasPoss`、`GasVol`、`bristolStoolScale`、`Urination` 相关字段和 `autoSelect` 开关等。普通日常食物与自定义食物默认允许自动选择；创造模式预设与药品构造时 `autoSelect = false`。
+- `catalog.ts` 的 `createConsumablesForWorld(world, name, count)` 统一解析内置/自定义名称并返回新实例；`eat`、创造模式的添加、`preview_stool` 都走这里。不要再在调用方只调用 `createPreset()`，否则自定义食物不可用。
 - `take()` 处理一口的进度、营养与饱腹度；`digest()` 在一口消化完时产生固体 token（可能产生气体 token）并增加尿量。两者共用 `tick`/`prevTick`，不要随意拆分。
 - `GlycerinSuppository`、`Lactulose`、`Montmorillonite` 是 `Consumable` 的子类，覆盖 `digest()` 并通过 `kind` 区分；新增子类时必须同时更新 `consumableFromJSON()`、`ConsumableJSON` 和测试。
 - `StoolToken` 的核心字段：`mess`（固体 g）、`vol`（气体 mL）、`isGas`、`fluidP`、`bristolStoolScale`（内部放大 100 倍，例如 570 表示 5.70）、`skatole`、`elapsed`、`dehydrationResistance`。肠内每 tick 脱水/增长粪臭素；气体和固体不能直接 `merge()`。
@@ -114,12 +116,13 @@ core 不知道 DSH 的模型目录、设置服务端口或页面标签；适配�
 1. `dayTick += 1`；到 `DAY_TICKS` 调用 `DayReset()`：扣减 `oneDayNutrition`（不低于 0）、`day += 1`、`dayTick = 0`，并记录 `day` 事件。
 2. `_recoverIntestineDefense()`：按 `DefenseRecoverDays` 恢复肠防御。
 3. `_decaySaturation()`：按 `HungerFactor` 与衰减标定参数降低饱和度。
-4. `_tickConsume()`：只处理 `diningTable` 队首；按 `TakeInterval` 吃一口，把克隆推入 `stomach`，吃完则出队并记录 `eat` 事件。
-5. `_tickDigest()`：只处理 `stomach` 队首；`digest()` 完成时出队并把 token 放入大肠（通常使用 `unshift`）。
-6. `_enterocinesia()`：大肠内每个 StoolToken 各 `tick()` 一次。
-7. `_largeIntestineTrim()`：按布里斯托等级拆分固体、把气体移到后面并合并，达到 `MinGasRelief` 可能自动排气。
-8. `_checkManure()`：处理"在厕所内排便/排尿/离开"或"肠外失禁/如厕反射"。
-9. 若 `toilet !== null`，最后 `toilet.tick()` 更新马桶臭味等。
+4. `_autoSelectFood()`：按饥饿/正餐阈值设置或完成 `autoEatTarget`，从已开启自动选择的消耗物中随机补足到目标饱腹度。详见第 5.1 节。
+5. `_tickConsume()`：只处理 `diningTable` 队首；按 `TakeInterval` 吃一口，把克隆推入 `stomach`，吃完则出队并记录 `eat` 事件。
+6. `_tickDigest()`：只处理 `stomach` 队首；`digest()` 完成时出队并把 token 放入大肠（通常使用 `unshift`）。
+7. `_enterocinesia()`：大肠内每个 StoolToken 各 `tick()` 一次。
+8. `_largeIntestineTrim()`：按布里斯托等级拆分固体、把气体移到后面并合并，达到 `MinGasRelief` 可能自动排气。
+9. `_checkManure()`：处理"在厕所内排便/排尿/离开"或"肠外失禁/如厕反射"。
+10. 若 `toilet !== null`，最后 `toilet.tick()` 更新马桶臭味等。
 
 相关事实：
 
@@ -127,6 +130,16 @@ core 不知道 DSH 的模型目录、设置服务端口或页面标签；适配�
 - 在厕所内达到反射阈值会排便/排尿，直到两者都不再需要才离开；在厕所外先检查失禁阈值，再检查自动如厕反射。
 - `Duplication` 在多个环节（消化产 stool、产气、尿量等）生效；不要只在一处应用。`vitaminD` 过量会改变便量/含水率/布里斯托等级；看 `Consumable.digest()` 和 `Body.getVitaminDExcessRatio()`。
 - 部分副作用（产气、排便、失禁）会写时间线并改变马桶；这些是模拟的一部分，不只是展示。
+
+## 5.1 自动选食与自定义消耗物
+
+- 饥饿规则：`body.saturation < 20` 时开始一次自动进餐，保存 `autoEatTarget = 30`；之后每个 tick 检查，直到实际饱腹度 `>= 30` 才清空目标（不能在 20–29 之间因衰减反复触发）。
+- 正餐规则：在游戏内 `dayTick` 恰为 `MEAL_TICKS`（07:30 / 12:30 / 18:30，即 27000 / 45000 / 66600）且当前 `saturation < 90` 时，将目标设为 90（即使不饿）。使用 `body.dayTick`，不是宿主现实时间。
+- 触发后按剩余餐桌食物的预计饱腹增量（`_projectedSaturation()`）补货：预计值仍低于目标就随机选一个已开启自动选择的候选，克隆一份加入餐桌，并记录 `autoEat` 事件；一旦预计足够就等待正常 `_tickConsume` 完成，实际达到目标后清除 `autoEatTarget`。若没有候选或全部候选都没有饱腹增量，不补货，目标保持到下次有可用候选。
+- 默认开启的是普通日常内置食物（17 种）；创造模式的极端预设（推荐一日膳食、超级碳水大炸弹、核能鱼肝油、轰炸大炸鸡、聚能大蛋白糕、白开水(大容量)、超级膳食纤维补剂）与开塞露、乳果糖、蒙脱石散默认关闭。开关可逐个切换（含自定义食物），通过 `setConsumableAutoSelect()` / `set_auto_select` 操作完成。
+- 自定义消耗物由 `saveCustomConsumable()` / `deleteCustomConsumable()`（操作 `save_custom_consumable` / `delete_custom_consumable`）管理。输入含 `displayName`、`nutrition`（6 项）、可选 `defaultSlice`/`takeInterval`/`digestElapse`/`bristol`（1–7）/`gasPoss`/`gasVol`/`urineRatio`/`autoSelect`，编辑时用 `originalName`。名称与内置预设同用唯一命名空间，修改不会影响已经进入餐桌或消化道的克隆。
+- `getPresetSummaries(world)` 已合并内置与自定义条目，并带 `source: 'builtin' | 'custom'` 与有效的 `autoSelect`，供 UI 展示。`EPresetList(world)` 同样包含自定义条目。
+- 新事件 kind `autoEat` 已在 `TIMELINE_KIND_LABELS` 中注册。不要因自动选食改变 `autoSelect` 以外的原有消化/进食规则或 `Body.tick()` 的既有顺序。
 
 ## 6. 时间线与惰性叙事
 
@@ -189,7 +202,7 @@ core 不知道 DSH 的模型目录、设置服务端口或页面标签；适配�
 
 ## 9. 快照与兼容性
 
-- `World.toJSON()` 生成 `WorldData`：`version`、`settings`、`bodies`、`registry`、`rngState`、`elapsed`、`nextEventId`。`World.fromJSON()` 重建同样的世界与 RNG 状态，应能继续产生相同轨迹。
+- `World.toJSON()` 生成 `WorldData`：`version`、`settings`、`bodies`、`registry`、`rngState`、`elapsed`、`nextEventId`、`autoSelectPresets`、`customConsumables`。`World.fromJSON()` 重建同样的世界与 RNG 状态，应能继续产生相同轨迹；缺少新字段的旧快照会得到默认自动选择集合与空自定义目录。
 - 当前 `SNAPSHOT_VERSION = 1`。修改持久字段时按顺序处理：类型/默认值 → `toJSON` → `fromJSON` → 构造/克隆/辅助函数 → 测试（包含旧快照缺失字段）。若做不兼容变更，需同时设计版本升级并更新版本检查；不要在 `fromJSON` 里悄悄改变普通往返数据。
 - `Body.fromJSON()` 会恢复队列、厕所 `eventSink`、时间线、设置数值；`Toilet.fromJSON()` 恢复 stock/overflow 及可空数组；`Timeline.fromJSON()` 恢复 dropped 与 maxEvents。新增字段如果漏了任一处，快照测试或长期运行会出问题。
 - `Rng` 只需提供 `random()`；测试可注入固定 RNG。`SeededRng` 的状态参与快照，新增随机消耗点会改变回放，需有意识地更新测试预期。
@@ -199,19 +212,19 @@ core 不知道 DSH 的模型目录、设置服务端口或页面标签；适配�
 
 `runOperation(world, bodyId, operation, params)` 是给适配器的统一入口，操作名以 `OPERATION_NAMES` 为准：
 
-`status`、`timeline`、`presets`、`registry`、`toilet`、`toilet_available`、`flush`、`unblock`、`eat`、`append_registry`、`preview_stool`、`world_settings`、`ticker`、`creative`。
+`status`、`timeline`、`presets`、`registry`、`toilet`、`toilet_available`、`flush`、`unblock`、`eat`、`append_registry`、`preview_stool`、`world_settings`、`ticker`、`creative`、`save_custom_consumable`、`delete_custom_consumable`、`set_auto_select`。
 
 - `runOperation` 会把业务异常转换成 `{ ok: false, text }`，调用方不需要靠 try/catch 判断常见失败；成功返回 `{ ok: true, text, data? }`。
 - `commands.ts` 里的 `E...`/`EatPreset` 是具体操作文本；`operations.ts` 是这些操作的分派和参数归一化。新增操作时同步更新 `OPERATION_NAMES`、`runOperation` 的 switch、必要的命令文本和适配器工具枚举/文档；否则 DSH 工具不会暴露它。
 - `World.requestNarrationForEvent` 目前是核心 API，不是 `OPERATION_NAMES` 里的操作；DSH 设置服务用单独的 `narrate` action 调用它。不要误以为已有工具枚举包含它。
 - `runOperation` 和 `applyCreative` 不负责调用 `world.tick()`，也不负责保存；这些由宿主编排。
 
-## 11. 构建、同步与测试
+## 11. 构建与测试
 
 以下命令都从仓库根目录执行（`D:\SuperManure`）：
 
 ```bash
-# 完整构建：core -> 同步到根 core/ -> settings-server -> DSH 插件
+# 完整构建：core -> settings-server -> DSH 插件 -> OpenCode 插件
 node scripts/build.mjs
 
 # 完整构建并跑全部测试
@@ -222,13 +235,12 @@ node scripts/test.mjs
 
 ```bash
 node node_modules/typescript/bin/tsc -p packages/core/tsconfig.json
-node scripts/sync-core.mjs
 node --test packages/core/dist/test/*.test.js
 ```
 
-如果使用 pnpm，`pnpm run build:core`、`pnpm run sync:core`、`pnpm test` 等价于对应的根脚本。当前仓库在 Windows 上验证；`scripts/sync-core.mjs` 在同步时只清空 `core/` 的内容，不删除目录本身（目录可能正被其他进程当作工作目录占用）。不要为了绕过 EPERM 直接手改 `core/`。
+如果使用 pnpm，`pnpm run build:core`、`pnpm test` 等价于对应的根脚本。当前仓库在 Windows 上验证。
 
-测试在编译后的 `packages/core/dist/test/*.test.js` 中运行；当前 `core.test.ts` 覆盖营养素/消化标定、StoolToken 合并、厕所堵塞与溢出、每日结算、反射与失禁、时间线裁剪、惰性叙事、快照确定性、设置校验、摘要、创造模式和操作入口。改动涉及数值或序列化时，至少跑完整个 `node scripts/test.mjs`，不要只看自己新增的单个断言。
+测试在编译后的 `packages/core/dist/test/*.test.js` 中运行；当前 `core.test.ts` 覆盖营养素/消化标定、StoolToken 合并、厕所堵塞与溢出、每日结算、反射与失禁、时间线裁剪、惰性叙事、快照确定性、设置校验、摘要、创造模式、自定义消耗物、自动选食规则和操作入口。改动涉及数值或序列化时，至少跑完整个 `node scripts/test.mjs`，不要只看自己新增的单个断言。
 
 ## 12. 常见改动清单
 
@@ -252,10 +264,16 @@ node --test packages/core/dist/test/*.test.js
 - 人设改 `defaults.ts`；旧默认兼容检查也在这里，别破坏 `upgradeLegacyDefaults()` 的"只升级未改动旧默认"语义。
 - 默认 system 改 `prompts.ts` 的 `DEFAULT_NARRATION_SYSTEM_PROMPT`；如果要让旧版默认自动升级，需要保留旧常量并在升级函数里比较。user 提示词模板改 `narration.ts`/`prompts.ts` 的构造器。
 
+### 修改自定义消耗物或自动选食
+
+1. 字段校验与模板构造在 `catalog.ts`；改输入字段时同步 WebUI 表单、DSH/OpenCode 工具 schema 和 README。
+2. 阈值/餐次常量在 `constants.ts`；改它们会改变模拟行为，更新 `core.test.ts` 中的饥饿/正餐测试。
+3. 自动选择发生在新事件 `autoEat`；维护好 `Body._autoSelectFood()`、`autoEatTarget` 的持久化和 `buildRoleStateReport()` 的展示。
+4. `getPresetSummaries()` 的 `source`/`autoSelect` 字段被 WebUI 使用，不要只改内置或自定义其中一边。
+
 ### 改动前最后检查
 
 - 是否把宿主逻辑误放进了 core？
 - 是否改了 `Body.tick()` 的顺序、RNG 消耗或数值公式从而影响标定？
 - 新字段是否在 `toJSON()`、`fromJSON()`、clone 和测试里出现？
-- 是否修改了 `packages/core` 而没跑同步脚本，导致根 `core/` 过期？
-- `node scripts/test.mjs` 是否完整通过？根 `core/` 是否只包含同步产物、工作区是否有意外改动？
+- `node scripts/test.mjs` 是否完整通过？工作区是否有意外改动？

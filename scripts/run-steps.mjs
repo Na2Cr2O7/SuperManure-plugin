@@ -19,7 +19,6 @@ export function runStep(label, args) {
 
 export function buildSteps() {
   runStep('core typecheck + build', [tsc, '-p', 'packages/core/tsconfig.json']);
-  runStep('sync core copy to workspace root', ['scripts/sync-core.mjs']);
   runStep('settings-server typecheck + build', [tsc, '-p', 'packages/settings-server/tsconfig.json']);
   runStep('dsh-plugin typecheck', [tsc, '-p', 'Deepseek Harness/tsconfig.json']);
   runStep('dsh-plugin bundle', ['Deepseek Harness/scripts/build.mjs']);

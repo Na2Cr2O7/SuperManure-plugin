@@ -274,6 +274,7 @@ export const TIMELINE_KIND_LABELS: Record<string, string> = {
   clog: '堵塞',
   overflow: '溢出',
   unblock: '疏通',
+  autoEat: '自动选食',
 };
 
 function timelineLLMLines(event: TimelineEvent, indent: string): string[] {
@@ -355,8 +356,12 @@ export function ETimeline(body: Body, options: TimelineDisplayOptions = {}): str
   return lines.join('\n');
 }
 
-export function EPresetList(settings: WorldSettings): string {
-  const lines = [`预设消耗物（${Object.keys(PRESET_FACTORIES).length} 种，Duplication=${settings.Duplication}）：`];
+export function EPresetList(world: World): string {
+  const settings = world.settings;
+  const customCount = world.customConsumables.length;
+  const lines = [
+    `预设消耗物（${Object.keys(PRESET_FACTORIES).length} 种内置 + ${customCount} 种自定义，Duplication=${settings.Duplication}）：`,
+  ];
   for (const [name, factory] of Object.entries(PRESET_FACTORIES)) {
     const c = factory(settings);
     let detail: string;
@@ -373,7 +378,15 @@ export function EPresetList(settings: WorldSettings): string {
         + `满产气体 ${(c.GasVol * settings.Duplication).toFixed(0)}mL（${c.GasPoss.toFixed(0)}%/份）；`
         + `尿 ${(c.urination * settings.Duplication).toFixed(0)}mL`;
     }
-    lines.push(`- ${name}：${detail}`);
+    lines.push(`- ${name}${world.autoSelectPresets.has(name) ? '（自动选择）' : ''}：${detail}`);
+  }
+  for (const c of world.customConsumables) {
+    const stool = previewStool(c, settings);
+    lines.push(
+      `- [自定义] ${c.displayName}${c.autoSelect ? '（自动选择）' : ''}：${c.nutrition}；`
+      + `饱和度 ${fixed(c.saturation, 1)}；固体 ${fixed(stool.mess, 1)}g；`
+      + `${c.DefaultSlice} 口/份，每口 ${c.TakeInterval} tick，消化 ${c.DigestElapse} tick`,
+    );
   }
   return lines.join('\n');
 }

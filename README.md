@@ -3,20 +3,20 @@
 
 
 一个以 tick 驱动的消化道/排泄模拟原型：食物进入餐桌 → 逐口进食 → 胃内 FIFO 消化 → 大肠内产气、失水、产粪臭素、整理与排出 → 厕所/失禁/冲水结算。所有状态都由数值驱动。
-具有跨 Agent 框架复用的组件(普惠众Agent?)，并提供 DeepSeek Harness（DSH）与 OpenCode 适配插件。原原型位于 `.\Origin\superManure`，本仓库不修改它。
+具有跨 Agent 框架复用的组件(普惠众Agent?)，并提供 DeepSeek Harness（DSH）、OpenCode 与 AstrBot 适配插件。原原型位于 `.\Origin\superManure`，本仓库不修改它。
 
 ## 仓库结构
 
 | 路径 | 作用 |
 |---|---|
 | `packages/core` | 框架无关的纯 TypeScript 模拟核心：领域模型、tick 规则、操作、设置 schema、快照、叙事策略。无文件/网络/定时器依赖。 |
-| `core` | `packages/core` 的同步副本（构建时由 `scripts/sync-core.mjs` 更新），供其他 Agent 框架适配器直接复用。 |
-| `core_py` | `packages/core` 的 Python 移植（`core_py/` 即 Python 包，纯标准库、无第三方依赖）：相同的领域模型、tick 规则、快照格式、设置 schema、惰性叙事与文本输出，供 Python 端 Agent 框架适配器复用；与 JS 版通过 `core_py/tests/fixtures/reference.json` 跨语言比对。详见 [core_py/README.md](core_py/README.md)。 |
+| `packages_py/core_py` | `packages/core` 的 Python 移植（`core_py/` 即 Python 包，纯标准库、无第三方依赖）：相同的领域模型、tick 规则、快照格式、设置 schema、惰性叙事与文本输出，供 Python 端 Agent 框架适配器复用；与 JS 版通过 `core_py/tests/fixtures/reference.json` 跨语言比对。详见 [core_py/README.md](packages_py/core_py/README.md)。 |
 | `packages/settings-server` | 独立设置服务与静态前端（Node HTTP、无浏览器框架依赖；使用 7.css 的 Windows 7 风格界面，含状态、设置、时间线和预设视图）。可被任意框架适配器复用。 |
-| `settings_server_py` | `packages/settings-server` 的 Python 移植（`settings_server_py/` 即 Python 包，当前用标准库实现、自带 `ui/` 静态资源副本）：同一套 HTTP API、认证/同源校验、端口顺延、状态码与 JSON 响应，提供 `WorldSettingsBackend`、`WorldBackendHooks`、`create_settings_server` 与 7.css WebUI，可配合 `core_py` 供 Python 端 Agent 框架适配器复用；与 JS 版通过 `settings_server_py/tests/fixtures/backend_reference.json` 跨语言比对。详见 [settings_server_py/README.md](settings_server_py/README.md)。 |
+| `packages_py/settings_server_py` | `packages/settings-server` 的 Python 移植（`settings_server_py/` 即 Python 包，当前用标准库实现、自带 `ui/` 静态资源副本）：同一套 HTTP API、认证/同源校验、端口顺延、状态码与 JSON 响应，提供 `WorldSettingsBackend`、`WorldBackendHooks`、`create_settings_server` 与 7.css WebUI，可配合 `core_py` 供 Python 端 Agent 框架适配器复用；与 JS 版通过 `settings_server_py/tests/fixtures/backend_reference.json` 跨语言比对。详见 [settings_server_py/README.md](packages_py/settings_server_py/README.md)。 |
 | `Deepseek Harness` | DSH 插件包：工具、斜杠命令、定时推进、状态持久化、DSH LLM 叙事、设置页面入口、客户端设置区链接和命令结果浮层。 |
 | `OpenCode` | OpenCode V2 适配插件包：`Plugin.define` 入口、`supermanure` 工具与斜杠命令、定时推进、状态持久化、OpenCode 无状态文本生成叙事、设置页面入口与叙事模型选择。 |
-| `packages/core/test`、`packages/settings-server/test`、`Deepseek Harness/test`、`OpenCode/test`、`core_py/tests`、`settings_server_py/tests` | 数值/行为/快照/设置 API/适配器测试，以及 Python 移植包的单元、HTTP 与跨语言 parity 测试。 |
+| `AstrBot` | AstrBot 适配插件（Python）：`Star` 插件入口、`/supermanure*` 命令、`supermanure` FunctionTool、tick/保存/惰性叙事运行时、插件专属配置（`config.schema.json`）、WebUI 控制台页面（`views/panel`）与独立设置页适配设置（叙事模型/人格复用）。目录内同时包含 AstrBot 源码；详见 [AstrBot/README.md](AstrBot/README.md)。 |
+| `packages/core/test`、`packages/settings-server/test`、`Deepseek Harness/test`、`OpenCode/test`、`AstrBot/tests`、`packages_py/core_py/tests`、`packages_py/settings_server_py/tests` | 数值/行为/快照/设置 API/适配器测试，以及 Python 移植包的单元、HTTP 与跨语言 parity 测试。 |
 
 修改 `packages/core` 的代码 Agent 请先读 [packages/core/AGENTS.md](packages/core/AGENTS.md)，其中详细说明了模块职责、tick 顺序、叙事流程、快照兼容约束和改动清单。
 
@@ -28,13 +28,16 @@
 - **斜杠命令**：在 DSH 中执行（如 `/supermanure-status`、`/supermanure-flush`、`/supermanure-eat 白米饭 2`）。DSH 在空白会话里不渲染命令卡片；本插件会通过右下角浮层显示命令结果，开始正常对话后也会保留命令卡片。
 - **惰性叙事**：事件发生时不会自动调用模型。在 WebUI 的“时间线”标签页点击某条事件的“生成叙事/重新生成”按钮，才会为该事件请求一次模型生成并保存结果；点击“离开厕所”时，用户提示词会汇总本次如厕期间（从“前往厕所”到“离开厕所”）的全部事件。叙事 system 提示词可在设置页“叙事文本”中编辑（支持 `{{name}}`、`{{description}}` 占位符），user 提示词由 core 根据事件数据自动构造；默认 system 提示词要求用自然语言描述程度，避免把体积、浓度、百分比等模拟内部数值写成数据报告。DSH 适配器可在“叙事模型”中选择模型，默认跟随 DSH 默认模型；优先关闭深度推理（`reasoningEffort: 'off'`），不支持时使用最低档并提高 maxTokens。队列上限 64。user 提示词模板与默认 system 提示词集中在 `packages/core/src/prompts.ts` 和 `narration.ts`。
 - **默认人设**：新世界及重置后的默认身体为“缄钥铃”，人设描述内置在 `packages/core/src/defaults.ts`。加载旧快照时，仅当名字和描述仍是未改动的旧默认（`N` / 空字符串）才套用新人设，自定义人设会保留；叙事提示词若仍是未改动的旧版默认，也会升级为新的反数值堆砌版本。
+- **自定义食物与自动选食**：WebUI 的“预设”标签可添加/删除自定义食物，并可为每个内置或自定义消耗物切换“允许自动选择”。游戏内饱腹度 `<20` 时启动自动进餐并补到 `≥30`；游戏内每天 `07:30 / 12:30 / 18:30` 启动正餐并补到 `≥90`（即使当时不饿）。普通日常内置食物与自定义食物默认允许自动选择，创造模式极端预设和药品默认关闭；每次自动选食写入 `autoEat` 事件。当前该功能落在 TypeScript core（DSH 与 OpenCode 共享）；`core_py` / AstrBot 本轮未同步。
+- **DSH 角色状态注入**：DSH 适配器在每次会话新回合（`agent/pre-step` 的 step 1）自动把 `buildRoleStateReport()` 生成的角色状态快照放在用户消息前注入，并通过 system prompt section 常驻“开始处理请求前与结束回复前关注角色状态”的提醒。core 只提供状态文本和模拟规则，不依赖会话；其他适配器没有这一 DSH 专属注入。
 - **设置界面是独立 WebUI**（默认 `127.0.0.1:38471`，端口被占用时自动顺延），由插件启动并与当前运行时共享同一个 World。页面本身不做 iframe 嵌入，而是由 DSH 设置里的链接跳转（`/plugins/supermanure/settings` 重定向到带令牌的地址；也可用 `/supermanure-settings` 命令获取直接链接）。
 - **WebUI 时间线**：设置页面提供与 `/supermanure-timeline` 对应的“时间线”标签页，可按类型筛选、调整最近条数、显示/隐藏 LLM 文本、自动刷新；数据来自同一份插件状态，只读展示。
 - **WebUI 风格**：设置页使用 7.css v0.21.1 的 Windows 7 风格组件（本地副本 `packages/settings-server/ui/7.css`，MIT）；界面标记遵循 `7CSS/index.html` 的语义与可访问性要求（label、fieldset/legend、role=tab/tabpanel、role=progressbar 等）。详见 `packages/settings-server/README.md`。
 - **实时状态详情**：状态页的“餐桌与胃”区域列出餐桌队列（名称、已吃/剩余口数、当前进食、下一口倒计时）和胃内待消化队列（第几口、消化进度、剩余 tick）；对应数据由 `getBodySummary()` 的 `diningTable` / `stomach` 数组提供。厕所设置组新增 `toilet.locked`（手动锁定/解锁，拒绝冲水）。
-- **创造模式**：WebUI 新增“创造”标签页，可直接设置饱和度、膀胱容量（尿意阈值）、抗肠易激、肠防御、厕所健康，并添加/删除/清空餐桌、胃和大肠内容。餐桌/胃可从 27 种预设添加（餐桌按份、胃按口）；大肠可添加固体或气体 token（质量、布里斯托等级、含水率、粪臭素 / 体积）。删除时校验刚读取的内容 key，内容已变化会拒绝；修改绕过正常限制并立即保存。DSH `supermanure` 工具的 `creative` action 与 core 的 `applyCreative()` 提供同样能力。
+- **创造模式**：WebUI 新增“创造”标签页，可直接设置饱和度、膀胱容量（尿意阈值）、抗肠易激、肠防御、厕所健康，并添加/删除/清空餐桌、胃和大肠内容。餐桌/胃可从 27 种内置预设及自定义食物添加（餐桌按份、胃按口）；大肠可添加固体或气体 token（质量、布里斯托等级、含水率、粪臭素 / 体积）。删除时校验刚读取的内容 key，内容已变化会拒绝；修改绕过正常限制并立即保存。DSH `supermanure` 工具的 `creative` action 与 core 的 `applyCreative()` 提供同样能力。
 - **OpenCode 适配**：`OpenCode/` 是 OpenCode V2 插件（`Plugin.define({ id: 'supermanure', setup })`），复用全部 core 与设置服务。项目本地安装只需在项目根 `opencode.jsonc` 写入 `"plugins": ["./OpenCode"]`。它注册 `supermanure` 工具与同套 `/supermanure-*` 命令（完整命令结果以合成消息写入当前会话，不主动触发模型回合），默认数据目录为项目根下 `.opencode/supermanure/`（可用 `SUPERMANURE_DATA_DIR` 或 `options.dataDir` 覆盖）；叙事使用 `ctx.experimental.generate.text` 无状态生成并支持在设置页选择叙事模型/最低推理变体。详见 [OpenCode/README.md](OpenCode/README.md)。
-- **兼容层**：`@supermanure/core` 不依赖任何宿主；适配器只负责绑定宿主、推进 tick、持久化、暴露工具/命令、实现 LLM 叙事和启动设置服务。OpenCode 与 DSH 适配器都复用全部核心与设置服务，只写各自的宿主胶水。
+- **兼容层**：`@supermanure/core` 不依赖任何宿主；适配器只负责绑定宿主、推进 tick、持久化、暴露工具/命令、实现 LLM 叙事和启动设置服务。OpenCode、DSH 与 AstrBot 适配器都复用全部核心与设置服务，只写各自的宿主胶水。
+- **AstrBot 适配**：`AstrBot/` 是 AstrBot v4.30.5 插件（`main.py` 继承 `Star`，`runtime.py` 承载框架无关运行时），直接复用 `packages_py/core_py` 与 `packages_py/settings_server_py`。安装时把插件文件复制到 `AstrBot/AstrBot/data/plugins/supermanure/`；插件默认启用并注册 15 个 `/supermanure*` 命令与 `supermanure` FunctionTool。插件专属设置（`config.schema.json`）提供启用推进、`叙事模型`（`select_provider`）、`叙事人格`（`select_persona`）、设置页端口与数据目录；叙事默认跟随 AstrBot 当前默认对话模型与默认人格，也可在设置页“叙事模型与人格（AstrBot 适配器）”分组中单独选择，生成时把所选人格提示词与叙事系统提示词组合后发送。WebUI 侧边栏的“超级肥料插件”页面展示状态摘要、暂停/恢复/保存/重置按钮，并引导复制独立设置页链接（受插件页 iframe 沙箱限制不能直接打开新标签页）。在 WebUI 保存插件配置会热重载插件并保留世界快照与设置令牌。详见 [AstrBot/README.md](AstrBot/README.md)。
 
 ## 开发
 
@@ -51,7 +54,15 @@ pnpm run build
 pnpm test
 ```
 
-构建会先编译 `packages/core`，再把它同步到根目录副本 `core/`（`scripts/sync-core.mjs`），然后编译设置服务、`Deepseek Harness` 插件和 `OpenCode` 插件。
+构建会先编译 `packages/core`，然后编译设置服务、`Deepseek Harness` 插件和 `OpenCode` 插件。各适配器直接复用工作区包 `@supermanure/core`，不再保留根目录下的源码副本。
+
+Python 移植包与 AstrBot 适配器测试（在仓库根目录）：
+
+```bash
+D:/SuperManure/ProjectPython/python.exe -m unittest discover -s packages_py/core_py/tests -t packages_py
+D:/SuperManure/ProjectPython/python.exe -m unittest discover -s packages_py/settings_server_py/tests -t packages_py
+D:/SuperManure/ProjectPython/python.exe -m unittest discover -s AstrBot/tests -t .
+```
 
 当前环境的 `npm` 命令行本身可能不可用（Node 安装路径问题），可直接执行：
 
@@ -63,5 +74,3 @@ node scripts/test.mjs
 # 开源协议
 
 各个Agent框架的开源协议各不相同，core在 `MITNC` 协议下 开源。
-
-

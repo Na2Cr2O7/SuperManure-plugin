@@ -1,4 +1,9 @@
 import type { Body } from './body.js';
+import {
+  deleteCustomConsumable,
+  saveCustomConsumable,
+  setConsumableAutoSelect,
+} from './catalog.js';
 import { applyCreative, ECreativeStatus } from './creative.js';
 import {
   EAppendToDiningTable,
@@ -8,7 +13,8 @@ import {
   Eflush,
   EgetRegistry,
 } from './commands.js';
-import { createPreset, previewStool } from './presets.js';
+import { createConsumablesForWorld } from './catalog.js';
+import { previewStool } from './presets.js';
 import {
   EAgentstatus,
   EStoolTokenstatus,
@@ -35,6 +41,9 @@ export const OPERATION_NAMES = [
   'world_settings',
   'ticker',
   'creative',
+  'save_custom_consumable',
+  'delete_custom_consumable',
+  'set_auto_select',
 ] as const;
 
 export type OperationName = typeof OPERATION_NAMES[number];
@@ -50,6 +59,10 @@ export interface OperationParams {
   groupConsecutive?: boolean;
   /** Raw creative-mode request; omit to read the creative state. */
   creative?: unknown;
+  /** Custom-consumable definition for save_custom_consumable. */
+  custom?: unknown;
+  /** Whether a consumable is allowed to be auto-selected. */
+  enabled?: boolean;
 }
 
 export interface OperationResult {
@@ -108,7 +121,7 @@ export function runOperation(
         return { ok: true, text };
       }
       case 'presets':
-        return { ok: true, text: EPresetList(world.settings) };
+        return { ok: true, text: EPresetList(world) };
       case 'registry':
         return { ok: true, text: EgetRegistry(world) };
       case 'toilet': {
@@ -141,7 +154,7 @@ export function runOperation(
       case 'preview_stool': {
         const name = params.preset ?? params.name;
         if (!name) return { ok: false, text: '缺少预设名（preset）。' };
-        const item = createPreset(name, 1, world.settings)[0]!;
+        const item = createConsumablesForWorld(world, name, 1)[0]!;
         const token = previewStool(item, world.settings);
         return {
           ok: true,
@@ -160,6 +173,12 @@ export function runOperation(
         }
         return applyCreative(world, body.id, params.creative);
       }
+      case 'save_custom_consumable':
+        return saveCustomConsumable(world, params.custom);
+      case 'delete_custom_consumable':
+        return deleteCustomConsumable(world, params.name);
+      case 'set_auto_select':
+        return setConsumableAutoSelect(world, params.name ?? params.preset, params.enabled);
       default:
         return {
           ok: false,

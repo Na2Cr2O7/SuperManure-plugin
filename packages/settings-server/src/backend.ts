@@ -269,19 +269,30 @@ export class WorldSettingsBackend implements SettingsBackend {
       case 'flush':
       case 'unblock':
       case 'append_registry':
-      case 'eat': {
-        const operation = action === 'append_registry' ? 'append_registry' : action;
-        const result = runOperation(this.world, this.bodyId(), operation, {
+      case 'eat':
+      case 'save_custom_consumable':
+      case 'delete_custom_consumable':
+      case 'set_auto_select': {
+        const result = runOperation(this.world, this.bodyId(), action, {
           preset: typeof args.preset === 'string' ? args.preset : undefined,
+          name: typeof args.name === 'string' ? args.name : undefined,
           count: typeof args.count === 'number' || typeof args.count === 'string'
             ? args.count
             : undefined,
+          custom: args.custom,
+          enabled: typeof args.enabled === 'boolean' ? args.enabled : undefined,
         });
         if (result.ok) await this.hooks.save?.();
+        const catalogChanged = action === 'save_custom_consumable'
+          || action === 'delete_custom_consumable'
+          || action === 'set_auto_select';
         return {
           ok: result.ok,
           message: result.text,
           status: this.buildStatus(),
+          ...(catalogChanged && result.ok
+            ? { data: { ...(result.data as Record<string, unknown> | undefined), presets: getPresetSummaries(this.world) } }
+            : {}),
         };
       }
       default:

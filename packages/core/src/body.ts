@@ -1,4 +1,11 @@
-import { DAY_TICKS } from './constants.js';
+import {
+  AUTO_EAT_HUNGER_TARGET,
+  AUTO_EAT_HUNGER_THRESHOLD,
+  AUTO_EAT_MEAL_TARGET,
+  DAY_TICKS,
+  MEAL_TICKS,
+} from './constants.js';
+import { autoSelectCandidates } from './catalog.js';
 import {
   Consumable,
   consumableFromJSON,
@@ -30,6 +37,8 @@ export interface BodyData {
   lastTrimmed: number;
   trimTick: number;
   autoGotoToilet: boolean;
+  /** Persistent target of the current auto-selection episode: 30 for hunger, 90 for a meal, or null. */
+  autoEatTarget: number | null;
   MinGasRelief: number;
   DefualtTrimTime: number;
   UrinaryBladderReflact: number;
@@ -78,6 +87,7 @@ export class Body {
   lastTrimmed = 0;
   trimTick = 0;
   autoGotoToilet = true;
+  autoEatTarget: number | null = null;
   MinGasRelief = 80.0;
   DefualtTrimTime = 1200;
   UrinaryBladderReflact = 500.0;
@@ -190,6 +200,67 @@ export class Body {
     this.saturation = Math.max(0, this.saturation * keep);
   }
 
+  /** Saturation already reached plus everything the remaining dining-table bites will add. */
+  private _projectedSaturation(): number {
+    let total = this.saturation;
+    for (const item of this.diningTable) {
+      const divisor = item.DefaultSlice > 0 ? item.DefaultSlice : 1;
+      const remaining = Math.max(0, Math.min(item.slice, item.DefaultSlice));
+      total += Math.max(0, item.saturation) * remaining / divisor;
+    }
+    return total;
+  }
+
+  /**
+   * Automatic food selection. A hunger episode starts below 20 and remains
+   * active until saturation reaches 30; the three meal times start a 90-target
+   * episode even without hunger. Only enabled catalog items are eligible.
+   */
+  private _autoSelectFood(): void {
+    if (this.autoEatTarget !== null && this.saturation >= this.autoEatTarget) {
+      this.autoEatTarget = null;
+    }
+    const isMealTick = (MEAL_TICKS as readonly number[]).includes(this.dayTick);
+    if (isMealTick && this.saturation < AUTO_EAT_MEAL_TARGET) {
+      this.autoEatTarget = AUTO_EAT_MEAL_TARGET;
+    } else if (this.autoEatTarget === null && this.saturation < AUTO_EAT_HUNGER_THRESHOLD) {
+      this.autoEatTarget = AUTO_EAT_HUNGER_TARGET;
+    }
+    const target = this.autoEatTarget;
+    if (target === null) return;
+
+    let projected = this._projectedSaturation();
+    if (projected >= target) return;
+    const candidates = autoSelectCandidates(this.world);
+    if (candidates.length === 0) return;
+    // Water and medicine can be enabled, but at least one enabled item must be
+    // able to move saturation or the target could never be reached.
+    if (!candidates.some((candidate) => candidate.item.saturation > 0)) return;
+
+    let added = 0;
+    while (projected < target && added < 1000) {
+      const index = Math.min(
+        candidates.length - 1,
+        Math.floor(this.world.rng.random() * candidates.length),
+      );
+      const candidate = candidates[index]!;
+      const item = candidate.item.clone();
+      this.diningTable.push(item);
+      projected += Math.max(0, item.saturation);
+      added += 1;
+      this.recordEvent(
+        'autoEat',
+        `自动选择「${candidate.name}」（${target >= AUTO_EAT_MEAL_TARGET ? '正餐' : '饥饿'}，目标饱腹 ≥${target}）`,
+        {
+          name: candidate.name,
+          source: candidate.source,
+          target,
+          reason: target >= AUTO_EAT_MEAL_TARGET ? 'meal' : 'hunger',
+        },
+      );
+    }
+  }
+
   private _recoverIntestineDefense(): void {
     if (this.DefenseRecoverDays <= 0) return;
     const now = this._absoluteTick();
@@ -225,6 +296,7 @@ export class Body {
     if (this.dayTick >= DAY_TICKS) this.DayReset();
     this._recoverIntestineDefense();
     this._decaySaturation();
+    this._autoSelectFood();
     this._tickConsume();
     this._tickDigest();
     this._enterocinesia();
@@ -590,6 +662,7 @@ export class Body {
       lastTrimmed: this.lastTrimmed,
       trimTick: this.trimTick,
       autoGotoToilet: this.autoGotoToilet,
+      autoEatTarget: this.autoEatTarget,
       MinGasRelief: this.MinGasRelief,
       DefualtTrimTime: this.DefualtTrimTime,
       UrinaryBladderReflact: this.UrinaryBladderReflact,
@@ -641,6 +714,9 @@ export class Body {
     body.lastTrimmed = raw.lastTrimmed ?? body.lastTrimmed;
     body.trimTick = raw.trimTick ?? body.trimTick;
     body.autoGotoToilet = raw.autoGotoToilet ?? body.autoGotoToilet;
+    body.autoEatTarget = typeof raw.autoEatTarget === 'number' && Number.isFinite(raw.autoEatTarget)
+      ? raw.autoEatTarget
+      : null;
     body.MinGasRelief = raw.MinGasRelief ?? body.MinGasRelief;
     body.DefualtTrimTime = raw.DefualtTrimTime ?? body.DefualtTrimTime;
     body.UrinaryBladderReflact = raw.UrinaryBladderReflact ?? body.UrinaryBladderReflact;

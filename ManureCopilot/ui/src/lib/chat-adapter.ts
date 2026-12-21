@@ -7,20 +7,42 @@ export type WireContentPart =
 export interface WireMessage {
   role: 'user' | 'assistant' | 'tool';
   content: string | WireContentPart[];
-  tool_calls?: Array<{ id: string; name: string; arguments: string }>;
+  tool_calls?: Array<{ id: string; type?: 'function'; name: string; arguments: string }>;
   tool_call_id?: string;
 }
 
-/** Map assistant-ui ThreadMessage[] to the /api/chat wire format. */
+/**
+ * Map assistant-ui ThreadMessage[] to the /api/chat wire format.
+ *
+ * assistant-ui keeps user uploads in `message.attachments` (each holding image
+ * parts) while `message.content` only holds the typed text. Both must be merged
+ * into the OpenAI-style content array or images silently never reach the model.
+ */
 export function toChatMessages(messages: readonly ThreadMessage[]): WireMessage[] {
   const out: WireMessage[] = [];
   for (const message of messages) {
     if (message.role === 'system') continue;
     if (message.role === 'user') {
       const parts: WireContentPart[] = [];
+      const seenImages = new Set<string>();
+      const pushText = (text: string) => {
+        if (text !== '') parts.push({ type: 'text', text });
+      };
+      const pushImage = (image: string) => {
+        if (image !== '' && !seenImages.has(image)) {
+          seenImages.add(image);
+          parts.push({ type: 'image_url', image_url: { url: image } });
+        }
+      };
       for (const part of message.content) {
-        if (part.type === 'text') parts.push({ type: 'text', text: part.text });
-        else if (part.type === 'image') parts.push({ type: 'image_url', image_url: { url: part.image } });
+        if (part.type === 'text') pushText(part.text);
+        else if (part.type === 'image') pushImage(part.image);
+      }
+      for (const attachment of message.attachments ?? []) {
+        for (const part of attachment.content ?? []) {
+          if (part.type === 'text') pushText(part.text);
+          else if (part.type === 'image') pushImage(part.image);
+        }
       }
       if (parts.length === 1 && parts[0]!.type === 'text') {
         out.push({ role: 'user', content: parts[0]!.text });

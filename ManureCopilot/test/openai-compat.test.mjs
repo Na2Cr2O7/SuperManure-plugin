@@ -67,11 +67,6 @@ async function setup(stub) {
 
 test('/v1/chat/completions supports both stream and non-stream modes', async (t) => {
   const stub = await startStub((req, res) => {
-    if (req.url === '/v1/models') {
-      res.writeHead(200, { 'Content-Type': 'application/json' });
-      res.end(JSON.stringify({ data: [{ id: 'test-model' }] }));
-      return;
-    }
     writeSse(res, [deltaLine({ content: '你好' }), deltaLine({ content: '，世界' })]);
   });
   t.after(() => stub.close());

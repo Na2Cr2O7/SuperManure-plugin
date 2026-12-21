@@ -55,7 +55,8 @@ test('first CLI run creates config template and keeps WebUI available', async (t
   assert.equal(ensureConfigTemplate(configFile), true);
   assert.equal(ensureConfigTemplate(configFile), false);
   const template = JSON.parse(fs.readFileSync(configFile, 'utf8'));
-  assert.equal(template.apiKey, '');
+  assert.equal(template.providers[0].apiKey, '');
+  assert.equal(typeof template.active.provider, 'string');
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
 
   // Fresh temp directory with no config.json: simulate the real first launch.
@@ -90,11 +91,20 @@ test('first CLI run creates config template and keeps WebUI available', async (t
   }));
   t.after(() => stub.close());
   fs.writeFileSync(configFile, JSON.stringify({
-    endpoint: stub.endpoint,
-    apiKey: 'real-looking-key',
-    model: 'hot-reloaded-model',
+    providers: [{
+      id: 'stub',
+      name: 'Stub',
+      endpoint: stub.endpoint,
+      apiKey: 'real-looking-key',
+      models: [{ id: 'hot-reloaded-model' }],
+    }],
+    active: { provider: 'stub', model: 'hot-reloaded-model' },
   }), 'utf8');
   const models = await fetch(`${base}/api/models`).then((r) => r.json());
-  assert.equal(models.selected, 'hot-reloaded-model');
-  assert.deepEqual(models.models, [{ id: 'hot-reloaded-model' }]);
+  assert.deepEqual(models.selected, { provider: 'stub', model: 'hot-reloaded-model' });
+  assert.deepEqual(models.providers, [{
+    id: 'stub',
+    name: 'Stub',
+    models: [{ id: 'hot-reloaded-model' }],
+  }]);
 });

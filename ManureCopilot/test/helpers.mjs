@@ -8,18 +8,29 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 export const SETTINGS_UI_DIR = path.resolve(here, '../../packages/settings-server/ui');
 export const SILENT = { info() {}, warn() {}, error() {} };
 
-export function makeEnv(label, endpoint = 'http://127.0.0.1:1/v1/chat/completions') {
+export function providerConfig(endpoint, overrides = {}) {
+  return {
+    id: 'test',
+    name: 'Test Provider',
+    endpoint,
+    apiKey: 'secret-should-not-leak-1234',
+    models: [{ id: 'test-model' }],
+    ...overrides,
+  };
+}
+
+export function makeEnv(label, endpoint = 'http://127.0.0.1:1/v1/chat/completions', configOverrides = {}) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), `copilot-${label}-`));
   const uiDir = path.join(dir, 'ui');
   fs.mkdirSync(uiDir, { recursive: true });
   fs.writeFileSync(path.join(uiDir, 'index.html'), '<!doctype html><title>copilot</title>');
   const configFile = path.join(dir, 'config.json');
   fs.writeFileSync(configFile, JSON.stringify({
-    endpoint,
-    apiKey: 'secret-should-not-leak-1234',
-    model: 'test-model',
+    providers: [providerConfig(endpoint)],
+    active: { provider: 'test', model: 'test-model' },
     maxTokens: 64,
-  }), 'utf8');
+    ...configOverrides,
+  }, null, 2), 'utf8');
   return { dir, uiDir, configFile, dataDir: path.join(dir, 'data') };
 }
 

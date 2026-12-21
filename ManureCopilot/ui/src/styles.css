@@ -69,6 +69,7 @@ body { margin: 0; }
 .message-role { font-size: 0.72rem; color: #9aa0a6; margin-bottom: 0.3rem; }
 .message-text { white-space: pre-wrap; line-height: 1.55; }
 .message-error { color: #ff8a8a; font-size: 0.8rem; }
+.message-attachment { display: block; max-height: 160px; max-width: 100%; border-radius: 6px; margin: 0.35rem 0; }
 
 .tool-call {
   margin: 0.5rem 0;

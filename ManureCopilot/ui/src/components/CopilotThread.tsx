@@ -27,6 +27,14 @@ function MessageView() {
           Text: ({ text }) => <div className="message-text">{text}</div>,
         }}
       />
+      <MessagePrimitive.Attachments>
+        {({ attachment }) => {
+          const image = attachment.content?.find((part) => part.type === 'image');
+          return image && image.type === 'image'
+            ? <img className="message-attachment" src={image.image} alt={attachment.name} />
+            : null;
+        }}
+      </MessagePrimitive.Attachments>
       <MessagePrimitive.Error>
         <div className="message-error">生成失败</div>
       </MessagePrimitive.Error>

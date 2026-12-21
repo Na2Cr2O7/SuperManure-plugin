@@ -82,7 +82,15 @@ test('streamChat includes tools and selected model in the upstream request', asy
     writeSse(res, [deltaLine({ content: 'ok' })]);
   });
   t.after(() => stub.close());
-  const env = makeEnv('chat-req', stub.endpoint);
+  const env = makeEnv('chat-req', stub.endpoint, {
+    providers: [{
+      id: 'test',
+      name: 'Test Provider',
+      endpoint: stub.endpoint,
+      apiKey: 'secret-should-not-leak-1234',
+      models: [{ id: 'test-model' }, { id: 'override-model' }],
+    }],
+  });
   const events = [];
   for await (const event of streamChat({
     configFile: env.configFile,
@@ -96,4 +104,43 @@ test('streamChat includes tools and selected model in the upstream request', asy
   assert.equal(seen.tools[0].function.name, 'supermanure');
   assert.equal(seen.stream, true);
   assert.equal(events.filter((e) => e.type === 'text-delta').map((e) => e.text).join(''), 'ok');
+});
+
+test('streamChat resolves provider/model and uses that provider key', async (t) => {
+  let seen;
+  let seenAuth;
+  const stub = await startStub(async (req, res) => {
+    seen = await readBody(req);
+    seenAuth = req.headers.authorization;
+    writeSse(res, [deltaLine({ content: 'ok' })]);
+  });
+  t.after(() => stub.close());
+  const env = makeEnv('chat-provider', 'http://127.0.0.1:1/v1/chat/completions', {
+    providers: [
+      {
+        id: 'first',
+        name: 'First',
+        endpoint: 'http://127.0.0.1:1/v1/chat/completions',
+        apiKey: 'first-key',
+        models: [{ id: 'test-model' }],
+      },
+      {
+        id: 'second',
+        name: 'Second',
+        endpoint: stub.endpoint,
+        apiKey: 'second-key',
+        models: [{ id: 'second-model' }],
+      },
+    ],
+    active: { provider: 'first', model: 'test-model' },
+  });
+  for await (const _event of streamChat({
+    configFile: env.configFile,
+    messages: messages(),
+    model: 'second/second-model',
+  })) {
+    // exhaust stream
+  }
+  assert.equal(seen.model, 'second-model');
+  assert.equal(seenAuth, 'Bearer second-key');
 });

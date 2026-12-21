@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createRuntime, createCopilotServer } from '../dist/index.js';
 import {
-  makeEnv, patchConfig, SETTINGS_UI_DIR, SILENT, startStub, readBody, writeSse, deltaLine, collectSse,
+  makeEnv, providerConfig, patchConfig, SETTINGS_UI_DIR, SILENT, startStub, readBody, writeSse, deltaLine, collectSse,
 } from './helpers.mjs';
 
 const DATA_IMAGE = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
@@ -107,7 +107,11 @@ test('/v1/chat/completions accepts image parts', async (t) => {
     writeSse(res, [deltaLine({ content: '这是一张图片' })]);
   });
   t.after(() => stub.close());
-  const app = await setup('image-external', stub, { serverToken: 'tok-123', model: 'vision-model' });
+  const app = await setup('image-external', stub, {
+    serverToken: 'tok-123',
+    providers: [providerConfig(stub.endpoint, { models: [{ id: 'vision-model', vision: true }] })],
+    active: { provider: 'test', model: 'vision-model' },
+  });
   t.after(() => app.close());
 
   const response = await fetch(`${app.base}/v1/chat/completions`, {

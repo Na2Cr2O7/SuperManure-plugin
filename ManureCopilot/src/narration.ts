@@ -1,8 +1,6 @@
 import type { NarrationRequest } from '@supermanure/core';
-import {
-  loadConfig,
-  type CopilotConfig,
-} from './config.js';
+import { loadConfig } from './config.js';
+import { resolveModel, type ResolvedModel } from './models.js';
 
 const MAX_TRUNCATION_RETRIES = 3;
 
@@ -23,21 +21,21 @@ function messageOf(error: unknown): string {
  * NarrationAttempt so downstream retry/complete logic stays unchanged.
  */
 async function runChatCompletion(
-  config: CopilotConfig,
+  target: ResolvedModel,
   request: NarrationRequest,
   maxTokens: number,
   signal: AbortSignal,
 ): Promise<NarrationAttempt> {
   let response: globalThis.Response;
   try {
-    response = await fetch(config.endpoint, {
+    response = await fetch(target.endpoint, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        Authorization: `Bearer ${config.apiKey}`,
+        Authorization: `Bearer ${target.apiKey}`,
       },
       body: JSON.stringify({
-        model: config.model,
+        model: target.model,
         messages: [
           { role: 'system', content: request.system },
           { role: 'user', content: request.prompt },
@@ -151,9 +149,15 @@ export async function generateNarration(
     return { ok: false, text: '', error: loaded.error };
   }
   const config = loaded.config;
+  let target: ResolvedModel;
+  try {
+    target = resolveModel(config);
+  } catch (error) {
+    return { ok: false, text: '', error: messageOf(error) };
+  }
   let maxTokens = config.maxTokens;
   for (let attempt = 0; ; attempt += 1) {
-    const result = await runChatCompletion(config, request, maxTokens, signal);
+    const result = await runChatCompletion(target, request, maxTokens, signal);
     if (result.failure) return { ok: false, text: '', error: result.failure };
     if (result.finishKind === 'length' || result.finishKind === 'max_tokens') {
       const next = Math.min(MAX_MAX_TOKENS_CEILING, maxTokens * 2);

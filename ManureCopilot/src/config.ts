@@ -4,17 +4,38 @@ import { fileURLToPath } from 'node:url';
 
 /**
  * Copilot configuration, loaded from config.json and re-read before every
- * narration request so edits take effect without a restart.
+ * chat/narration request so edits take effect without a restart.
  *
- * Secrets (apiKey / serverToken) are never logged and are stripped by
+ * Multiple providers are supported; each provider declares its own endpoint,
+ * API key and model list. `active` selects which provider/model the Copilot
+ * WebUI and narration use by default.
+ *
+ * Secrets (provider apiKey / serverToken) are never logged and are stripped by
  * publicConfig() before the configuration reaches any WebUI or HTTP route.
  */
-export interface CopilotConfig {
+export interface ModelEntry {
+  id: string;
+  label?: string;
+  vision?: boolean;
+}
+
+export interface ProviderConfig {
+  id: string;
+  name: string;
   endpoint: string;
   apiKey: string;
+  models: ModelEntry[];
+}
+
+export interface ModelSelection {
+  provider: string;
   model: string;
+}
+
+export interface CopilotConfig {
+  providers: ProviderConfig[];
+  active: ModelSelection;
   maxTokens: number;
-  modelsEndpoint: string;
   host: string;
   port: number;
   settingsPort: number;
@@ -27,6 +48,12 @@ export interface ConfigLoadResult {
   ok: boolean;
   config: CopilotConfig | null;
   error: string | null;
+}
+
+export interface ConfigPatch {
+  provider?: string;
+  model?: string;
+  maxTokens?: number;
 }
 
 export const DEFAULT_MAX_TOKENS = 1024;
@@ -101,20 +128,130 @@ function validHttpUrl(value: unknown): boolean {
   }
 }
 
-function validate(data: Record<string, unknown>): ConfigLoadResult {
-  if (!isNonEmptyString(data.apiKey)) {
-    return { ok: false, config: null, error: '配置项 apiKey 必须是非空字符串' };
+function parseModels(raw: unknown, providerLabel: string): { models?: ModelEntry[]; error?: string } {
+  if (!Array.isArray(raw) || raw.length === 0) {
+    return { error: `配置项 ${providerLabel}.models 必须是非空数组` };
   }
-  if (!isNonEmptyString(data.model)) {
-    return { ok: false, config: null, error: '配置项 model 必须是非空字符串' };
+  const models: ModelEntry[] = [];
+  const seen = new Set<string>();
+  for (let index = 0; index < raw.length; index += 1) {
+    const item = raw[index];
+    let idValue: unknown;
+    let labelValue: unknown;
+    let visionValue: unknown;
+    if (typeof item === 'string') {
+      idValue = item;
+    } else if (item !== null && typeof item === 'object' && !Array.isArray(item)) {
+      const record = item as Record<string, unknown>;
+      idValue = record.id;
+      labelValue = record.label;
+      visionValue = record.vision;
+    } else {
+      return { error: `配置项 ${providerLabel}.models[${index}] 必须是模型 id 字符串或 { id, label?, vision? } 对象` };
+    }
+    if (!isNonEmptyString(idValue)) {
+      return { error: `配置项 ${providerLabel}.models[${index}].id 必须是非空字符串` };
+    }
+    if (labelValue !== undefined && typeof labelValue !== 'string') {
+      return { error: `配置项 ${providerLabel}.models[${index}].label 必须是字符串` };
+    }
+    if (visionValue !== undefined && typeof visionValue !== 'boolean') {
+      return { error: `配置项 ${providerLabel}.models[${index}].vision 必须是布尔值` };
+    }
+    const id = idValue.trim();
+    if (seen.has(id)) {
+      return { error: `配置项 ${providerLabel}.models 中模型 id 重复：${id}` };
+    }
+    seen.add(id);
+    const entry: ModelEntry = { id };
+    if (typeof labelValue === 'string' && labelValue.trim() !== '') entry.label = labelValue.trim();
+    if (typeof visionValue === 'boolean') entry.vision = visionValue;
+    models.push(entry);
+  }
+  return { models };
+}
+
+function parseProvider(raw: unknown, index: number): { provider?: ProviderConfig; error?: string } {
+  const label = `providers[${index}]`;
+  if (raw === null || typeof raw !== 'object' || Array.isArray(raw)) {
+    return { error: `配置项 ${label} 必须是对象` };
+  }
+  const data = raw as Record<string, unknown>;
+  if (!isNonEmptyString(data.id)) {
+    return { error: `配置项 ${label}.id 必须是非空字符串` };
+  }
+  const id = data.id.trim();
+  if (/[\s/]/.test(id)) {
+    return { error: `配置项 ${label}.id 不能包含空白或斜杠` };
   }
   if (!validHttpUrl(data.endpoint)) {
-    return { ok: false, config: null, error: '配置项 endpoint 必须是合法的 http(s) chat completions URL' };
+    return { error: `配置项 ${label}.endpoint 必须是合法的 http(s) chat completions URL` };
   }
-  if (data.modelsEndpoint !== undefined && data.modelsEndpoint !== ''
-    && !validHttpUrl(data.modelsEndpoint)) {
-    return { ok: false, config: null, error: '配置项 modelsEndpoint 必须是合法的 http(s) URL 或空字符串' };
+  if (!isNonEmptyString(data.apiKey)) {
+    return { error: `配置项 ${label}.apiKey 必须是非空字符串` };
   }
+  if (data.name !== undefined && typeof data.name !== 'string') {
+    return { error: `配置项 ${label}.name 必须是字符串` };
+  }
+  const parsedModels = parseModels(data.models, label);
+  if (parsedModels.error !== undefined || parsedModels.models === undefined) {
+    return { error: parsedModels.error ?? `配置项 ${label}.models 无效` };
+  }
+  const name = typeof data.name === 'string' && data.name.trim() !== '' ? data.name.trim() : id;
+  return {
+    provider: {
+      id,
+      name,
+      endpoint: (data.endpoint as string).trim(),
+      apiKey: (data.apiKey as string).trim(),
+      models: parsedModels.models,
+    },
+  };
+}
+
+function validate(data: Record<string, unknown>): ConfigLoadResult {
+  if (!Array.isArray(data.providers) || data.providers.length === 0) {
+    return { ok: false, config: null, error: '配置项 providers 必须是非空数组' };
+  }
+  const providers: ProviderConfig[] = [];
+  const providerIds = new Set<string>();
+  for (let index = 0; index < data.providers.length; index += 1) {
+    const parsed = parseProvider(data.providers[index], index);
+    if (parsed.error !== undefined || parsed.provider === undefined) {
+      return { ok: false, config: null, error: parsed.error ?? `配置项 providers[${index}] 无效` };
+    }
+    if (providerIds.has(parsed.provider.id)) {
+      return { ok: false, config: null, error: `配置项 providers 中 id 重复：${parsed.provider.id}` };
+    }
+    providerIds.add(parsed.provider.id);
+    providers.push(parsed.provider);
+  }
+
+  const rawActive = data.active;
+  if (rawActive === null || typeof rawActive !== 'object' || Array.isArray(rawActive)) {
+    return { ok: false, config: null, error: '配置项 active 必须是 { provider, model } 对象' };
+  }
+  const activeRecord = rawActive as Record<string, unknown>;
+  if (!isNonEmptyString(activeRecord.provider)) {
+    return { ok: false, config: null, error: '配置项 active.provider 必须是非空字符串' };
+  }
+  if (!isNonEmptyString(activeRecord.model)) {
+    return { ok: false, config: null, error: '配置项 active.model 必须是非空字符串' };
+  }
+  const activeProviderId = activeRecord.provider.trim();
+  const activeModelId = activeRecord.model.trim();
+  const activeProvider = providers.find((provider) => provider.id === activeProviderId);
+  if (!activeProvider) {
+    return { ok: false, config: null, error: `配置项 active.provider 不存在：${activeProviderId}` };
+  }
+  if (!activeProvider.models.some((model) => model.id === activeModelId)) {
+    return {
+      ok: false,
+      config: null,
+      error: `配置项 active.model 不在提供商 ${activeProviderId} 的 models 中：${activeModelId}`,
+    };
+  }
+
   const maxTokens = data.maxTokens === undefined ? DEFAULT_MAX_TOKENS : data.maxTokens;
   if (!validMaxTokens(maxTokens)) {
     return {
@@ -138,11 +275,9 @@ function validate(data: Record<string, unknown>): ConfigLoadResult {
   return {
     ok: true,
     config: {
-      endpoint: data.endpoint as string,
-      apiKey: data.apiKey,
-      model: data.model,
+      providers,
+      active: { provider: activeProviderId, model: activeModelId },
       maxTokens,
-      modelsEndpoint: optionalString(data.modelsEndpoint, ''),
       host: optionalString(data.host, '127.0.0.1'),
       port: validPort(data.port, 38500),
       settingsPort: validPort(data.settingsPort, 38471),
@@ -154,7 +289,7 @@ function validate(data: Record<string, unknown>): ConfigLoadResult {
   };
 }
 
-/** Read and validate config.json. Callers re-invoke before each narration. */
+/** Read and validate config.json. Callers re-invoke before each request. */
 export function loadConfig(file: string): ConfigLoadResult {
   let raw: unknown;
   try {
@@ -169,38 +304,88 @@ export function loadConfig(file: string): ConfigLoadResult {
   return validate(raw as Record<string, unknown>);
 }
 
+function maskKey(key: string): string {
+  return key.length <= 4 ? '****' : `****${key.slice(-4)}`;
+}
+
 /** Safe view: no secrets, only a masked key suffix for display purposes. */
 export function publicConfig(config: CopilotConfig): Record<string, unknown> {
-  const key = config.apiKey;
-  const masked = key.length <= 4 ? '****' : `****${key.slice(-4)}`;
   return {
-    model: config.model,
-    endpoint: config.endpoint,
-    modelsEndpoint: config.modelsEndpoint,
+    active: { ...config.active },
+    providers: config.providers.map((provider) => ({
+      id: provider.id,
+      name: provider.name,
+      endpoint: provider.endpoint,
+      models: provider.models.map((model) => ({ ...model })),
+      apiKeyMasked: maskKey(provider.apiKey),
+    })),
     maxTokens: config.maxTokens,
     host: config.host,
     port: config.port,
     settingsPort: config.settingsPort,
     externalMode: config.externalMode,
     maxBodyBytes: config.maxBodyBytes,
-    apiKeyMasked: masked,
+  };
+}
+
+function configToRecord(config: CopilotConfig): Record<string, unknown> {
+  return {
+    providers: config.providers,
+    active: config.active,
+    maxTokens: config.maxTokens,
+    host: config.host,
+    port: config.port,
+    settingsPort: config.settingsPort,
+    serverToken: config.serverToken,
+    externalMode: config.externalMode,
+    maxBodyBytes: config.maxBodyBytes,
   };
 }
 
 /**
- * Write only non-secret, UI-editable fields back to config.json, preserving
- * apiKey and serverToken. Uses tmp + rename and restrictive permissions.
+ * Write selected provider/model and/or maxTokens back to config.json while
+ * preserving every provider's apiKey and serverToken. Uses tmp + rename and
+ * restrictive permissions.
  */
-export function updateConfigFields(
-  file: string,
-  patch: { model?: string; endpoint?: string; maxTokens?: number },
-): ConfigLoadResult {
+export function updateConfigFields(file: string, patch: ConfigPatch): ConfigLoadResult {
   const current = loadConfig(file);
   if (!current.ok || !current.config) return current;
-  const candidate: Record<string, unknown> = { ...current.config };
-  if (patch.model !== undefined) candidate.model = patch.model;
-  if (patch.endpoint !== undefined) candidate.endpoint = patch.endpoint;
+  const currentConfig = current.config;
+  const candidate = configToRecord(currentConfig);
+
+  if (patch.provider !== undefined || patch.model !== undefined) {
+    const providerId = (patch.provider ?? currentConfig.active.provider).trim();
+    if (providerId === '') {
+      return { ok: false, config: null, error: 'provider 必须是非空字符串' };
+    }
+    const provider = currentConfig.providers.find((item) => item.id === providerId);
+    if (!provider) {
+      return { ok: false, config: null, error: `提供商不存在：${providerId}` };
+    }
+    let modelId: string;
+    if (patch.model !== undefined) {
+      modelId = patch.model.trim();
+      if (modelId === '') {
+        return { ok: false, config: null, error: 'model 必须是非空字符串' };
+      }
+    } else if (provider.id === currentConfig.active.provider) {
+      modelId = currentConfig.active.model;
+    } else if (provider.models.some((model) => model.id === currentConfig.active.model)) {
+      modelId = currentConfig.active.model;
+    } else {
+      modelId = provider.models[0]!.id;
+    }
+    if (!provider.models.some((model) => model.id === modelId)) {
+      return {
+        ok: false,
+        config: null,
+        error: `模型 ${modelId} 不在提供商 ${provider.id} 的 models 中`,
+      };
+    }
+    candidate.active = { provider: provider.id, model: modelId };
+  }
   if (patch.maxTokens !== undefined) candidate.maxTokens = patch.maxTokens;
+
   const next = validate(candidate);
   if (!next.ok || !next.config) return next;
   try {
@@ -223,10 +408,17 @@ export function seedConfig(
   seed: { endpoint?: string; apiKey?: string; model?: string; maxTokens?: number },
 ): void {
   if (fs.existsSync(file)) return;
+  const providerId = 'default';
+  const modelId = seed.model ?? '';
   const config = validate({
-    endpoint: seed.endpoint ?? '',
-    apiKey: seed.apiKey ?? '',
-    model: seed.model ?? '',
+    providers: [{
+      id: providerId,
+      name: '默认提供商',
+      endpoint: seed.endpoint ?? '',
+      apiKey: seed.apiKey ?? '',
+      models: modelId === '' ? [] : [{ id: modelId }],
+    }],
+    active: { provider: providerId, model: modelId },
     maxTokens: seed.maxTokens ?? DEFAULT_MAX_TOKENS,
   });
   if (!config.ok || !config.config) return;

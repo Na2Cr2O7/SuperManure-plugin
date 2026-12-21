@@ -21,13 +21,14 @@ import {
   publicConfig,
   seedConfig,
   updateConfigFields,
+  type ConfigPatch,
 } from './config.js';
 import { generateNarration } from './narration.js';
 
 const MAX_NARRATION_QUEUE = 64;
 const SAVE_INTERVAL_MS = 5000;
+const ADAPTER_PROVIDER_FIELD = 'copilot.provider';
 const ADAPTER_MODEL_FIELD = 'copilot.model';
-const ADAPTER_ENDPOINT_FIELD = 'copilot.endpoint';
 const ADAPTER_MAX_TOKENS_FIELD = 'copilot.maxTokens';
 
 function messageOf(error: unknown): string {
@@ -246,16 +247,27 @@ export function createRuntime(options: CopilotRuntimeOptions): CopilotRuntime {
       read(): AdapterSettingsContribution {
         const loaded = loadConfig(configFile);
         const values: Record<string, unknown> = {
+          [ADAPTER_PROVIDER_FIELD]: '',
           [ADAPTER_MODEL_FIELD]: '',
-          [ADAPTER_ENDPOINT_FIELD]: '',
           [ADAPTER_MAX_TOKENS_FIELD]: DEFAULT_MAX_TOKENS,
         };
         let description = '叙事模型从 config.json 读取，每次叙事请求前自动热重载。';
         if (loaded.ok && loaded.config) {
-          values[ADAPTER_MODEL_FIELD] = loaded.config.model;
-          values[ADAPTER_ENDPOINT_FIELD] = loaded.config.endpoint;
-          values[ADAPTER_MAX_TOKENS_FIELD] = loaded.config.maxTokens;
-          description += ` 当前密钥：${String(publicConfig(loaded.config).apiKeyMasked)}（在 config.json 中修改）。`;
+          const config = loaded.config;
+          values[ADAPTER_PROVIDER_FIELD] = config.active.provider;
+          values[ADAPTER_MODEL_FIELD] = config.active.model;
+          values[ADAPTER_MAX_TOKENS_FIELD] = config.maxTokens;
+          const publicProviders = publicConfig(config).providers as Array<{
+            id: string;
+            name: string;
+            apiKeyMasked: string;
+            models: Array<{ id: string }>;
+          }>;
+          const activeProvider = publicProviders.find((provider) => provider.id === config.active.provider);
+          description += ` 当前密钥：${activeProvider?.apiKeyMasked ?? '****'}（在 config.json 中修改）。`;
+          description += ` 可用：${publicProviders
+            .map((provider) => `${provider.id}/${provider.name}（${provider.models.map((model) => model.id).join('、')}）`)
+            .join('；')}`;
         } else {
           description += ` 当前配置无效：${loaded.error}`;
         }
@@ -266,16 +278,16 @@ export function createRuntime(options: CopilotRuntimeOptions): CopilotRuntime {
             description,
             fields: [
               {
-                id: ADAPTER_MODEL_FIELD,
-                label: '叙事模型',
+                id: ADAPTER_PROVIDER_FIELD,
+                label: '当前提供商 ID',
                 type: 'string',
-                description: 'chat completions 使用的模型名，写回 config.json。',
+                description: 'config.json 中 providers 里的提供商 id；与模型一起写回 active。',
               },
               {
-                id: ADAPTER_ENDPOINT_FIELD,
-                label: 'Chat completions 端点',
+                id: ADAPTER_MODEL_FIELD,
+                label: '当前模型 ID',
                 type: 'string',
-                description: 'OpenAI 兼容的 chat completions URL，写回 config.json。',
+                description: '必须是当前提供商 models 列表中的模型 id，写回 active。',
               },
               {
                 id: ADAPTER_MAX_TOKENS_FIELD,
@@ -298,13 +310,13 @@ export function createRuntime(options: CopilotRuntimeOptions): CopilotRuntime {
           return 'values' in read ? read.values : {};
         };
         const errors: AdapterSettingsApplyResult['errors'] = [];
-        const fields: { model?: string; endpoint?: string; maxTokens?: number } = {};
+        const fields: ConfigPatch = {};
         for (const [key, value] of Object.entries(patch)) {
-          if (key === ADAPTER_MODEL_FIELD) {
-            if (typeof value === 'string' && value.trim() !== '') fields.model = value.trim();
+          if (key === ADAPTER_PROVIDER_FIELD) {
+            if (typeof value === 'string' && value.trim() !== '') fields.provider = value.trim();
             else errors.push({ field: key, message: '必须是非空字符串' });
-          } else if (key === ADAPTER_ENDPOINT_FIELD) {
-            if (typeof value === 'string' && value.trim() !== '') fields.endpoint = value.trim();
+          } else if (key === ADAPTER_MODEL_FIELD) {
+            if (typeof value === 'string' && value.trim() !== '') fields.model = value.trim();
             else errors.push({ field: key, message: '必须是非空字符串' });
           } else if (key === ADAPTER_MAX_TOKENS_FIELD) {
             if (typeof value === 'number' && Number.isInteger(value)) fields.maxTokens = value;
@@ -317,8 +329,8 @@ export function createRuntime(options: CopilotRuntimeOptions): CopilotRuntime {
           return { ok: false, applied: [], errors, values: currentValues() };
         }
         const applied: string[] = [];
+        if (fields.provider !== undefined) applied.push(ADAPTER_PROVIDER_FIELD);
         if (fields.model !== undefined) applied.push(ADAPTER_MODEL_FIELD);
-        if (fields.endpoint !== undefined) applied.push(ADAPTER_ENDPOINT_FIELD);
         if (fields.maxTokens !== undefined) applied.push(ADAPTER_MAX_TOKENS_FIELD);
         const result = updateConfigFields(configFile, fields);
         if (!result.ok) {

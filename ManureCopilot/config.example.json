@@ -1,9 +1,18 @@
 {
-  "endpoint": "https://api.example.com/v1/chat/completions",
-  "apiKey": "",
-  "model": "",
+  "providers": [
+    {
+      "id": "example",
+      "name": "示例提供商",
+      "endpoint": "https://api.example.com/v1/chat/completions",
+      "apiKey": "",
+      "models": [
+        { "id": "example-text", "label": "示例文本模型" },
+        { "id": "example-vision", "label": "示例视觉模型", "vision": true }
+      ]
+    }
+  ],
+  "active": { "provider": "example", "model": "example-text" },
   "maxTokens": 1024,
-  "modelsEndpoint": "",
   "host": "127.0.0.1",
   "port": 38500,
   "settingsPort": 38471,

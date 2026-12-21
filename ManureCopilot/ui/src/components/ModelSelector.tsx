@@ -2,17 +2,36 @@ import { useEffect, useState } from 'react';
 
 interface ModelInfo {
   id: string;
+  label?: string;
+  vision?: boolean;
+}
+
+interface ProviderModels {
+  id: string;
+  name: string;
+  models: ModelInfo[];
+}
+
+interface ModelSelection {
+  provider: string;
+  model: string;
 }
 
 interface ModelsResponse {
-  models: ModelInfo[];
-  selected: string;
+  providers: ProviderModels[];
+  selected: ModelSelection | null;
   error?: string;
 }
 
+function selectionKey(selection: ModelSelection): string {
+  return selection.provider !== '' && selection.model !== ''
+    ? `${selection.provider}/${selection.model}`
+    : '';
+}
+
 export function ModelSelector() {
-  const [models, setModels] = useState<ModelInfo[]>([]);
-  const [selected, setSelected] = useState('');
+  const [providers, setProviders] = useState<ProviderModels[]>([]);
+  const [selected, setSelected] = useState<ModelSelection>({ provider: '', model: '' });
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
 
@@ -22,8 +41,10 @@ export function ModelSelector() {
       .then((response) => response.json() as Promise<ModelsResponse>)
       .then((data) => {
         if (cancelled) return;
-        setModels(data.models ?? []);
-        setSelected(data.selected ?? '');
+        setProviders(Array.isArray(data.providers) ? data.providers : []);
+        if (data.selected && typeof data.selected.provider === 'string' && typeof data.selected.model === 'string') {
+          setSelected(data.selected);
+        }
         if (data.error) setError(data.error);
       })
       .catch((caught: unknown) => {
@@ -32,18 +53,22 @@ export function ModelSelector() {
     return () => { cancelled = true; };
   }, []);
 
-  async function change(next: string): Promise<void> {
+  async function change(nextKey: string): Promise<void> {
+    const slash = nextKey.indexOf('/');
+    if (slash <= 0 || slash >= nextKey.length - 1) return;
+    const provider = nextKey.slice(0, slash);
+    const model = nextKey.slice(slash + 1);
     setSaving(true);
     setError('');
     try {
       const response = await fetch('/api/config', {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ model: next }),
+        body: JSON.stringify({ provider, model }),
       });
-      const data = (await response.json()) as { ok?: boolean; error?: string };
+      const data = (await response.json()) as { ok?: boolean; error?: string; active?: ModelSelection };
       if (!response.ok || !data.ok) throw new Error(data.error ?? `HTTP ${response.status}`);
-      setSelected(next);
+      setSelected(data.active ?? { provider, model });
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : String(caught));
     } finally {
@@ -51,19 +76,33 @@ export function ModelSelector() {
     }
   }
 
+  const selectedKey = selectionKey(selected);
+  const known = providers.some(
+    (provider) => provider.id === selected.provider
+      && provider.models.some((model) => model.id === selected.model),
+  );
+
   return (
     <label className="model-selector">
       模型
       <select
-        value={selected}
+        value={selectedKey}
         disabled={saving}
         onChange={(event) => void change(event.target.value)}
       >
-        {(models.length === 0 ? [{ id: selected }] : models).map((model) => (
-          <option key={model.id} value={model.id}>{model.id || '无可用模型'}</option>
+        {providers.length === 0 && <option value="">无可用模型</option>}
+        {providers.map((provider) => (
+          <optgroup key={provider.id} label={provider.name}>
+            {provider.models.map((model) => (
+              <option key={`${provider.id}/${model.id}`} value={`${provider.id}/${model.id}`}>
+                {model.label ? `${model.label} (${model.id})` : model.id}
+                {model.vision ? ' · 视觉' : ''}
+              </option>
+            ))}
+          </optgroup>
         ))}
-        {models.length > 0 && selected !== '' && !models.some((m) => m.id === selected) && (
-          <option value={selected}>{selected}（当前）</option>
+        {selectedKey !== '' && !known && (
+          <option value={selectedKey}>{selected.model}（当前）</option>
         )}
       </select>
       {error !== '' && <span className="model-error" title={error}>模型列表异常</span>}

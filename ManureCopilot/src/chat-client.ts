@@ -1,4 +1,5 @@
 import { loadConfig, type CopilotConfig } from './config.js';
+import { resolveModel } from './models.js';
 import type { ToolDefinition } from './tools.js';
 
 export type ContentPart =
@@ -58,20 +59,21 @@ export async function* streamChat(req: ChatRequest): AsyncGenerator<ChatStreamEv
     if (!loaded.ok || !loaded.config) throw new Error(loaded.error ?? '配置无效');
     return loaded.config;
   })();
+  const target = resolveModel(config, req.model);
 
   let response: Response;
   try {
-    response = await fetch(config.endpoint, {
+    response = await fetch(target.endpoint, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        Authorization: `Bearer ${config.apiKey}`,
+        Authorization: `Bearer ${target.apiKey}`,
       },
       body: JSON.stringify({
-        model: req.model ?? config.model,
+        model: target.model,
         messages: req.messages,
         ...(req.tools && req.tools.length > 0 ? { tools: req.tools } : {}),
-        max_tokens: req.maxTokens ?? config.maxTokens,
+        max_tokens: req.maxTokens ?? target.maxTokens,
         stream: true,
       }),
       signal: req.signal,

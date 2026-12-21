@@ -1,8 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createRuntime, createCopilotServer, clearModelsCache } from '../dist/index.js';
+import { createRuntime, createCopilotServer } from '../dist/index.js';
 import {
   makeEnv,
+  providerConfig,
   SETTINGS_UI_DIR,
   SILENT,
   startStub,
@@ -98,21 +99,30 @@ test('/api/chat can be cancelled by the client', async (t) => {
   assert.ok(Date.now() - started < 3000, '取消应迅速结束');
 });
 
-test('/api/models lists upstream models and PATCH /api/config switches model', async (t) => {
-  clearModelsCache();
-  let calls = [];
+test('/api/models groups providers and PATCH /api/config switches provider and model', async (t) => {
+  const calls = [];
   const stub = await startStub(async (req, res) => {
     const body = await readBody(req);
-    calls.push(body);
-    if (req.url === '/v1/models') {
-      res.writeHead(200, { 'Content-Type': 'application/json' });
-      res.end(JSON.stringify({ data: [{ id: 'model-a' }, { id: 'model-b' }] }));
-      return;
-    }
+    calls.push({ body, auth: req.headers.authorization });
     writeSse(res, [deltaLine({ content: 'ok' })]);
   });
   t.after(() => stub.close());
-  const env = makeEnv('api-models', stub.endpoint);
+  const env = makeEnv('api-models', stub.endpoint, {
+    providers: [
+      providerConfig(stub.endpoint, {
+        id: 'p1',
+        name: 'Provider One',
+        models: [{ id: 'model-a' }, { id: 'model-b' }],
+      }),
+      providerConfig(stub.endpoint, {
+        id: 'p2',
+        name: 'Provider Two',
+        apiKey: 'second-secret-do-not-leak-5678',
+        models: [{ id: 'model-c', label: 'Model C', vision: true }],
+      }),
+    ],
+    active: { provider: 'p1', model: 'model-a' },
+  });
   const runtime = createRuntime({
     dataDir: env.dataDir,
     configFile: env.configFile,
@@ -128,9 +138,22 @@ test('/api/models lists upstream models and PATCH /api/config switches model', a
   const base = `http://127.0.0.1:${server.port}`;
 
   const list = await fetch(`${base}/api/models`).then((r) => r.json());
-  assert.deepEqual(list.models, [{ id: 'model-a' }, { id: 'model-b' }]);
-  assert.equal(list.selected, 'test-model');
-  assert.ok(!JSON.stringify(list).includes('secret-should-not-leak'));
+  assert.deepEqual(list.providers, [
+    {
+      id: 'p1',
+      name: 'Provider One',
+      models: [{ id: 'model-a' }, { id: 'model-b' }],
+    },
+    {
+      id: 'p2',
+      name: 'Provider Two',
+      models: [{ id: 'model-c', label: 'Model C', vision: true }],
+    },
+  ]);
+  assert.deepEqual(list.selected, { provider: 'p1', model: 'model-a' });
+  const listText = JSON.stringify(list);
+  assert.ok(!listText.includes('secret-should-not-leak'));
+  assert.ok(!listText.includes('second-secret-do-not-leak'));
 
   const bad = await fetch(`${base}/api/config`, {
     method: 'PATCH',
@@ -139,19 +162,35 @@ test('/api/models lists upstream models and PATCH /api/config switches model', a
   });
   assert.equal(bad.status, 400);
 
-  const ok = await fetch(`${base}/api/config`, {
+  const badModel = await fetch(`${base}/api/config`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ provider: 'p2', model: 'not-there' }),
+  });
+  assert.equal(badModel.status, 400);
+
+  const modelOnly = await fetch(`${base}/api/config`, {
     method: 'PATCH',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ model: 'model-b' }),
   });
-  assert.equal(ok.status, 200);
-  assert.equal((await ok.json()).model, 'model-b');
+  assert.equal(modelOnly.status, 200);
+  assert.deepEqual((await modelOnly.json()).active, { provider: 'p1', model: 'model-b' });
+
+  const switched = await fetch(`${base}/api/config`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ provider: 'p2', model: 'model-c' }),
+  });
+  assert.equal(switched.status, 200);
+  assert.deepEqual((await switched.json()).active, { provider: 'p2', model: 'model-c' });
 
   await fetch(`${base}/api/chat`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ messages: [{ role: 'user', content: 'hi' }] }),
   }).then((r) => r.text());
-  const chatCall = calls.find((item) => item && item.messages);
-  assert.equal(chatCall.model, 'model-b');
+  const chatCall = calls.find((item) => item.body && item.body.messages);
+  assert.equal(chatCall.body.model, 'model-c');
+  assert.equal(chatCall.auth, 'Bearer second-secret-do-not-leak-5678');
 });

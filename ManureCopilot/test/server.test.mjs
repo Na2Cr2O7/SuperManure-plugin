@@ -19,9 +19,14 @@ function makeEnv(label, endpoint = 'http://127.0.0.1:1/v1/chat/completions') {
   fs.writeFileSync(path.join(uiDir, 'index.html'), '<!doctype html><title>copilot</title>');
   const configFile = path.join(dir, 'config.json');
   fs.writeFileSync(configFile, JSON.stringify({
-    endpoint,
-    apiKey: 'secret-should-not-leak-1234',
-    model: 'test-model',
+    providers: [{
+      id: 'test',
+      name: 'Test Provider',
+      endpoint,
+      apiKey: 'secret-should-not-leak-1234',
+      models: [{ id: 'test-model' }],
+    }],
+    active: { provider: 'test', model: 'test-model' },
     maxTokens: 64,
   }), 'utf8');
   return { dir, uiDir, configFile, dataDir: path.join(dir, 'data') };
@@ -83,6 +88,7 @@ test('bootstrap/health, settings link and token auth', async (t) => {
   const boot = await fetch(`${base}/api/bootstrap`, { headers: { cookie } }).then((r) => r.json());
   assert.equal(boot.status.paused, false);
   assert.equal(boot.adapterSchema[0].id, 'copilot-narration');
+  assert.equal(boot.adapterValues['copilot.provider'], 'test');
   assert.equal(boot.adapterValues['copilot.model'], 'test-model');
   assert.ok(!JSON.stringify(boot).includes('secret-should-not-leak-1234'), 'bootstrap 不得泄露密钥');
 });

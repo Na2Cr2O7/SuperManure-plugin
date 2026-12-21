@@ -1,61 +1,94 @@
-import type { CopilotConfig } from './config.js';
+import type { CopilotConfig, ModelEntry, ModelSelection, ProviderConfig } from './config.js';
 
 export interface ModelInfo {
   id: string;
+  label?: string;
+  vision?: boolean;
 }
 
-export const MODELS_CACHE_MS = 60_000;
-
-interface CacheEntry {
-  key: string;
-  at: number;
+export interface ProviderModels {
+  id: string;
+  name: string;
   models: ModelInfo[];
 }
 
-let cache: CacheEntry | null = null;
-
-export function clearModelsCache(): void {
-  cache = null;
+export interface ResolvedModel {
+  providerId: string;
+  providerName: string;
+  model: string;
+  endpoint: string;
+  apiKey: string;
+  maxTokens: number;
+  vision?: boolean;
 }
 
-/** Derive /models from the chat completions endpoint unless overridden. */
-export function deriveModelsEndpoint(config: CopilotConfig): string {
-  if (config.modelsEndpoint.trim() !== '') return config.modelsEndpoint.trim();
-  return `${config.endpoint.replace(/\/chat\/completions\/?$/, '').replace(/\/+$/, '')}/models`;
+/** Return every configured provider with its configured models (no secrets). */
+export function listModels(config: CopilotConfig): ProviderModels[] {
+  return config.providers.map((provider) => ({
+    id: provider.id,
+    name: provider.name,
+    models: provider.models.map((model) => ({
+      id: model.id,
+      ...(model.label !== undefined ? { label: model.label } : {}),
+      ...(model.vision !== undefined ? { vision: model.vision } : {}),
+    })),
+  }));
 }
 
-export async function listModels(config: CopilotConfig): Promise<ModelInfo[]> {
-  const endpoint = deriveModelsEndpoint(config);
-  const key = `${config.endpoint}|${endpoint}`;
-  if (cache && cache.key === key && Date.now() - cache.at < MODELS_CACHE_MS) {
-    return cache.models;
-  }
-  const response = await fetch(endpoint, {
-    method: 'GET',
-    headers: { Authorization: `Bearer ${config.apiKey}` },
-  });
-  if (!response.ok) {
-    throw new Error(`模型列表请求失败（HTTP ${response.status}）`);
-  }
-  const payload = await response.json() as unknown;
-  const raw = Array.isArray(payload)
-    ? payload
-    : payload !== null && typeof payload === 'object' && Array.isArray((payload as { data?: unknown }).data)
-      ? (payload as { data: unknown[] }).data
-      : [];
-  const models: ModelInfo[] = [];
-  for (const item of raw) {
-    const id = typeof item === 'string'
-      ? item
-      : item !== null && typeof item === 'object' && typeof (item as { id?: unknown }).id === 'string'
-        ? (item as { id: string }).id
-        : '';
-    if (id !== '' && !models.some((model) => model.id === id)) models.push({ id });
-  }
-  cache = { key, at: Date.now(), models };
-  return models;
+export function getSelected(config: CopilotConfig): ModelSelection {
+  return { provider: config.active.provider, model: config.active.model };
 }
 
-export function getSelectedModel(config: CopilotConfig): string {
-  return config.model;
+function targetFrom(provider: ProviderConfig, model: ModelEntry, maxTokens: number): ResolvedModel {
+  return {
+    providerId: provider.id,
+    providerName: provider.name,
+    model: model.id,
+    endpoint: provider.endpoint,
+    apiKey: provider.apiKey,
+    maxTokens,
+    ...(model.vision !== undefined ? { vision: model.vision } : {}),
+  };
+}
+
+/**
+ * Resolve a model reference to its provider credentials:
+ * - undefined/empty → config.active
+ * - "providerId/modelId" → explicit provider
+ * - "modelId" → the unique provider that declares it (ambiguous names error)
+ */
+export function resolveModel(config: CopilotConfig, ref?: string): ResolvedModel {
+  const trimmed = typeof ref === 'string' ? ref.trim() : '';
+  if (trimmed === '') {
+    const provider = config.providers.find((item) => item.id === config.active.provider);
+    if (!provider) throw new Error(`提供商不存在：${config.active.provider}`);
+    const model = provider.models.find((item) => item.id === config.active.model);
+    if (!model) throw new Error(`不可用模型：${config.active.provider}/${config.active.model}`);
+    return targetFrom(provider, model, config.maxTokens);
+  }
+
+  const slash = trimmed.indexOf('/');
+  if (slash > 0 && slash < trimmed.length - 1) {
+    const providerId = trimmed.slice(0, slash);
+    const modelId = trimmed.slice(slash + 1);
+    const provider = config.providers.find((item) => item.id === providerId);
+    if (!provider) throw new Error(`提供商不存在：${providerId}`);
+    const model = provider.models.find((item) => item.id === modelId);
+    if (!model) throw new Error(`不可用模型：${trimmed}`);
+    return targetFrom(provider, model, config.maxTokens);
+  }
+
+  const matches: Array<{ provider: ProviderConfig; model: ModelEntry }> = [];
+  for (const provider of config.providers) {
+    for (const model of provider.models) {
+      if (model.id === trimmed) matches.push({ provider, model });
+    }
+  }
+  if (matches.length === 0) throw new Error(`不可用模型：${trimmed}`);
+  if (matches.length > 1) {
+    const names = matches.map(({ provider, model }) => `${provider.id}/${model.id}`).join('、');
+    throw new Error(`模型名不唯一，请使用 提供商/模型 形式：${names}`);
+  }
+  const match = matches[0]!;
+  return targetFrom(match.provider, match.model, config.maxTokens);
 }

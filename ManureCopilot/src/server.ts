@@ -3,9 +3,15 @@ import http, { type IncomingMessage, type ServerResponse } from 'node:http';
 import path from 'node:path';
 import { randomUUID, timingSafeEqual } from 'node:crypto';
 import type { AddressInfo } from 'node:net';
-import { loadConfig, publicConfig, updateConfigFields, type CopilotConfig } from './config.js';
+import {
+  loadConfig,
+  publicConfig,
+  updateConfigFields,
+  type ConfigPatch,
+  type CopilotConfig,
+} from './config.js';
 import { runAgent } from './agent.js';
-import { getSelectedModel, listModels } from './models.js';
+import { getSelected, listModels, resolveModel } from './models.js';
 import type { ChatMessage } from './chat-client.js';
 import { normalizeToChatMessages, toCompletionChunk, toCompletionResponse, type OpenAICompatRequest } from './openai-compat.js';
 import type { CopilotRuntime } from './runtime.js';
@@ -303,15 +309,13 @@ export async function createCopilotServer(
         }
         const loaded = loadConfig(options.runtime.configFile);
         if (!loaded.ok || !loaded.config) {
-          sendJson(res, 400, { models: [], selected: '', error: loaded.error });
+          sendJson(res, 400, { providers: [], selected: null, error: loaded.error });
           return;
         }
-        try {
-          const models = await listModels(loaded.config);
-          sendJson(res, 200, { models, selected: getSelectedModel(loaded.config) });
-        } catch (error) {
-          sendJson(res, 200, { models: [], selected: getSelectedModel(loaded.config), error: messageOf(error) });
-        }
+        sendJson(res, 200, {
+          providers: listModels(loaded.config),
+          selected: getSelected(loaded.config),
+        });
         return;
       }
       if (pathname === '/api/config') {
@@ -324,16 +328,33 @@ export async function createCopilotServer(
           throw new HttpError(400, '请求体必须是 JSON 对象');
         }
         const patch = body as Record<string, unknown>;
+        const allowed = new Set(['provider', 'model', 'maxTokens']);
         const keys = Object.keys(patch);
-        if (keys.length === 0 || keys.some((key) => key !== 'model')) {
-          throw new HttpError(400, '只允许修改 model 字段');
+        if (keys.length === 0 || keys.some((key) => !allowed.has(key))) {
+          throw new HttpError(400, '只允许修改 provider、model 或 maxTokens 字段');
         }
-        if (typeof patch.model !== 'string' || patch.model.trim() === '') {
-          throw new HttpError(400, 'model 必须是非空字符串');
+        const fields: ConfigPatch = {};
+        if (patch.provider !== undefined) {
+          if (typeof patch.provider !== 'string' || patch.provider.trim() === '') {
+            throw new HttpError(400, 'provider 必须是非空字符串');
+          }
+          fields.provider = patch.provider.trim();
         }
-        const result = updateConfigFields(options.runtime.configFile, { model: patch.model.trim() });
+        if (patch.model !== undefined) {
+          if (typeof patch.model !== 'string' || patch.model.trim() === '') {
+            throw new HttpError(400, 'model 必须是非空字符串');
+          }
+          fields.model = patch.model.trim();
+        }
+        if (patch.maxTokens !== undefined) {
+          if (typeof patch.maxTokens !== 'number' || !Number.isInteger(patch.maxTokens)) {
+            throw new HttpError(400, 'maxTokens 必须是整数');
+          }
+          fields.maxTokens = patch.maxTokens;
+        }
+        const result = updateConfigFields(options.runtime.configFile, fields);
         if (!result.ok) throw new HttpError(400, result.error ?? '保存配置失败');
-        sendJson(res, 200, { ok: true, model: result.config?.model });
+        sendJson(res, 200, { ok: true, active: result.config?.active, selected: result.config?.active });
         return;
       }
       if (pathname === '/v1/models' || pathname === '/v1/chat/completions') {
@@ -352,17 +373,24 @@ export async function createCopilotServer(
             sendJson(res, 405, { error: { message: 'Method not allowed', type: 'invalid_request_error' } });
             return;
           }
-          try {
-            const models = await listModels(config);
-            sendJson(res, 200, {
-              object: 'list',
-              data: models.map((model) => ({
-                id: model.id, object: 'model', created: 0, owned_by: 'supermanure',
-              })),
-            });
-          } catch (error) {
-            sendJson(res, 502, { error: { message: messageOf(error), type: 'upstream_error' } });
+          const providers = listModels(config);
+          const counts = new Map<string, number>();
+          for (const provider of providers) {
+            for (const model of provider.models) {
+              counts.set(model.id, (counts.get(model.id) ?? 0) + 1);
+            }
           }
+          const data = providers.flatMap((provider) =>
+            provider.models.map((model) => ({
+              id: (counts.get(model.id) ?? 0) > 1 ? `${provider.id}/${model.id}` : model.id,
+              object: 'model',
+              created: 0,
+              owned_by: provider.id,
+              ...(model.label !== undefined ? { label: model.label } : {}),
+              ...(model.vision !== undefined ? { vision: model.vision } : {}),
+            })),
+          );
+          sendJson(res, 200, { object: 'list', data });
           return;
         }
         if (req.method !== 'POST') {
@@ -381,23 +409,21 @@ export async function createCopilotServer(
         const requestedModel = typeof ext.model === 'string' && ext.model.trim() !== ''
           ? ext.model.trim()
           : undefined;
-        let allowed: string[];
+        let target;
         try {
-          allowed = (await listModels(config)).map((model) => model.id);
-        } catch {
-          allowed = [config.model];
+          target = resolveModel(config, requestedModel);
+        } catch (error) {
+          throw new HttpError(400, messageOf(error));
         }
-        if (requestedModel !== undefined && !allowed.includes(requestedModel)) {
-          throw new HttpError(400, `不可用模型：${requestedModel}`);
-        }
-        const model = requestedModel ?? config.model;
+        const modelRef = `${target.providerId}/${target.model}`;
+        const responseModel = requestedModel ?? target.model;
         const id = `chatcmpl-${randomUUID()}`;
         const agentOptions = {
           configFile: options.runtime.configFile,
           runtime: options.runtime,
           messages,
           allowTools: config.externalMode === 'agent',
-          model,
+          model: modelRef,
           ...(typeof ext.max_tokens === 'number' ? { maxTokens: ext.max_tokens } : {}),
         };
         if (ext.stream === true) {
@@ -418,7 +444,7 @@ export async function createCopilotServer(
             for await (const event of runAgent({ ...agentOptions, signal: abort.signal })) {
               if (closed || res.writableEnded) break;
               if (event.type === 'text-delta' || event.type === 'tool-call' || event.type === 'finish') {
-                res.write(`data: ${toCompletionChunk(event, id, model)}\n\n`);
+                res.write(`data: ${toCompletionChunk(event, id, responseModel)}\n\n`);
               }
             }
             if (!closed && !res.writableEnded) res.write('data: [DONE]\n\n');
@@ -436,7 +462,7 @@ export async function createCopilotServer(
         for await (const event of runAgent(agentOptions)) {
           if (event.type === 'text-delta') text += event.text;
         }
-        sendJson(res, 200, toCompletionResponse(text, id, model));
+        sendJson(res, 200, toCompletionResponse(text, id, responseModel));
         return;
       }
       if (pathname.startsWith('/copilot/')) {

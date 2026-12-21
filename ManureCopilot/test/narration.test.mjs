@@ -15,9 +15,14 @@ function makeConfig(maxTokens = 64, endpoint = 'http://127.0.0.1:1/v1/chat/compl
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'copilot-narration-'));
   const file = path.join(dir, 'config.json');
   fs.writeFileSync(file, JSON.stringify({
-    endpoint,
-    apiKey: 'test-key-do-not-leak',
-    model: 'test-model',
+    providers: [{
+      id: 'test',
+      name: 'Test Provider',
+      endpoint,
+      apiKey: 'test-key-do-not-leak',
+      models: [{ id: 'test-model' }, { id: 'new-model' }],
+    }],
+    active: { provider: 'test', model: 'test-model' },
     maxTokens,
     serverToken: 'server-secret-do-not-leak',
   }), 'utf8');
@@ -131,8 +136,9 @@ test('publicConfig strips secrets and config updates preserve them', () => {
   const updated = updateConfigFields(file, { model: 'new-model', maxTokens: 128 });
   assert.equal(updated.ok, true);
   const reread = loadConfig(file);
-  assert.equal(reread.config.model, 'new-model');
+  assert.equal(reread.ok, true);
+  assert.deepEqual(reread.config.active, { provider: 'test', model: 'new-model' });
   assert.equal(reread.config.maxTokens, 128);
-  assert.equal(reread.config.apiKey, 'test-key-do-not-leak');
+  assert.equal(reread.config.providers[0].apiKey, 'test-key-do-not-leak');
   assert.equal(reread.config.serverToken, 'server-secret-do-not-leak');
 });

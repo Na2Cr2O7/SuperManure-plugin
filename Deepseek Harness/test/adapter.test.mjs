@@ -20,6 +20,7 @@ function createFakeContext() {
   const commands = new Map();
   const routes = [];
   const llmCalls = [];
+  let truncateNext = 0;
   const promptSections = [];
   const preStepListeners = [];
   const reasoning = {
@@ -51,6 +52,13 @@ function createFakeContext() {
     },
     stream(options) {
       llmCalls.push(options);
+      if (truncateNext > 0) {
+        truncateNext -= 1;
+        return (async function* () {
+          yield { type: 'text-delta', index: 0, text: '被截断的测试叙事。' };
+          yield { type: 'finish', reason: { kind: 'max-tokens' } };
+        })();
+      }
       return (async function* () {
         yield { type: 'text-delta', index: 0, text: '测试叙事。' };
         yield { type: 'finish', reason: { kind: 'stop' } };
@@ -124,6 +132,7 @@ function createFakeContext() {
     commands,
     routes,
     llmCalls,
+    setTruncateNext(value) { truncateNext = value; },
     modelCatalog,
     promptSections,
     preStepListeners,
@@ -218,6 +227,11 @@ test('DSH adapter registers tools/commands, runs actions, and starts its setting
     assert.ok(optionValues.includes(fastValue));
     assert.ok(optionValues.includes(reasonValue));
     assert.equal(boot.adapterValues['dsh.narrationModel'], '');
+    assert.equal(boot.adapterValues['dsh.narrationMaxTokens'], 1024);
+    assert.equal(
+      modelGroup.fields.find((field) => field.id === 'dsh.narrationMaxTokens')?.max,
+      32768,
+    );
     const roleGuidance = fake.promptSections.find((section) => section.name === 'supermanure:role-guidance');
     assert.ok(roleGuidance, 'role guidance is contributed to the system prompt');
     assert.ok(roleGuidance.text.includes('开始处理用户请求前'));
@@ -312,6 +326,7 @@ test('DSH adapter registers tools/commands, runs actions, and starts its setting
     };
     const firstUrination = await findUrinationEvent();
     assert.ok(firstUrination, 'urinary incontinence event was recorded');
+    fake.setTruncateNext(1);
     response = await fetch(apiUrl('/api/action'), {
       method: 'POST',
       headers: writeHeaders,
@@ -322,12 +337,19 @@ test('DSH adapter registers tools/commands, runs actions, and starts its setting
     assert.equal(fake.llmCalls[0].provider, 'fake');
     assert.equal(fake.llmCalls[0].model, 'fake-fast');
     assert.equal(fake.llmCalls[0].reasoningEffort, 'off');
-    assert.equal(fake.llmCalls[0].maxTokens, 256);
+    assert.equal(fake.llmCalls[0].maxTokens, 1024);
     assert.equal(
       fake.llmCalls[0].system,
       `SYSTEM ${DEFAULT_NAME} / ${DEFAULT_DESCRIPTION}`,
     );
     assert.ok(fake.llmCalls[0].messages[0].content[0].text.includes('尿失禁'));
+    assert.ok(
+      await waitFor(() => fake.llmCalls.length >= 2),
+      'a max-tokens narration is retried with a larger limit',
+    );
+    assert.equal(fake.llmCalls[1].provider, 'fake');
+    assert.equal(fake.llmCalls[1].model, 'fake-fast');
+    assert.equal(fake.llmCalls[1].maxTokens, 2048);
     let narrationCompleted = false;
     for (let attempt = 0; attempt < 40 && !narrationCompleted; attempt += 1) {
       const timelineResponse = await fetch(
@@ -358,6 +380,27 @@ test('DSH adapter registers tools/commands, runs actions, and starts its setting
     response = await fetch(apiUrl('/api/settings'), {
       method: 'PATCH',
       headers: writeHeaders,
+      body: JSON.stringify({ patch: { 'dsh.narrationMaxTokens': 1536 } }),
+    });
+    assert.equal(response.status, 200);
+    const changedLimit = await response.json();
+    assert.equal(changedLimit.ok, true);
+    assert.equal(changedLimit.values['dsh.narrationMaxTokens'], 1536);
+    assert.equal(
+      fs.readFileSync(path.join(dataDir, 'narration-max-tokens.txt'), 'utf8').trim(),
+      '1536',
+    );
+    response = await fetch(apiUrl('/api/settings'), {
+      method: 'PATCH',
+      headers: writeHeaders,
+      body: JSON.stringify({ patch: { 'dsh.narrationMaxTokens': 0 } }),
+    });
+    assert.equal(response.status, 400);
+    const badLimit = await response.json();
+    assert.equal(badLimit.errors[0].field, 'dsh.narrationMaxTokens');
+    response = await fetch(apiUrl('/api/settings'), {
+      method: 'PATCH',
+      headers: writeHeaders,
       body: JSON.stringify({ patch: { 'body.IncontinenceUrinary': 1 } }),
     });
     assert.equal(response.status, 200);
@@ -373,7 +416,7 @@ test('DSH adapter registers tools/commands, runs actions, and starts its setting
     const secondCall = fake.llmCalls[beforeSecond];
     assert.equal(secondCall.model, 'fake-reason');
     assert.equal(secondCall.reasoningEffort, 'low');
-    assert.equal(secondCall.maxTokens, 1024);
+    assert.equal(secondCall.maxTokens, 1536);
 
     const routeResponse = {
       status: 0,

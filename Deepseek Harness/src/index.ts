@@ -30,6 +30,11 @@ const BODY_ID = 'default';
 const MAX_NARRATION_QUEUE = 64;
 const SAVE_INTERVAL_MS = 5000;
 const NARRATION_MODEL_FIELD = 'dsh.narrationModel';
+const NARRATION_MAX_TOKENS_FIELD = 'dsh.narrationMaxTokens';
+const DEFAULT_NARRATION_MAX_TOKENS = 1024;
+const MIN_NARRATION_MAX_TOKENS = 64;
+const MAX_NARRATION_MAX_TOKENS = 32768;
+const NARRATION_TRUNCATION_RETRIES = 3;
 const ROLE_STATE_SECTION = 'supermanure:role-state';
 const ROLE_STATE_SOURCE = 'supermanure';
 const ROLE_STATE_GUIDANCE = [
@@ -144,6 +149,25 @@ function loadNarrationChoice(file: string, logger: Console): NarrationModelChoic
     logger.warn(`[supermanure] narration model file was unreadable: ${messageOf(error)}`);
   }
   return null;
+}
+
+function validNarrationMaxTokens(value: unknown): value is number {
+  return typeof value === 'number'
+    && Number.isInteger(value)
+    && value >= MIN_NARRATION_MAX_TOKENS
+    && value <= MAX_NARRATION_MAX_TOKENS;
+}
+
+function loadNarrationMaxTokens(file: string, logger: Console): number {
+  if (!fs.existsSync(file)) return DEFAULT_NARRATION_MAX_TOKENS;
+  try {
+    const value = Number(fs.readFileSync(file, 'utf8').trim());
+    if (validNarrationMaxTokens(value)) return value;
+    logger.warn(`[supermanure] narration max tokens file is invalid; using ${DEFAULT_NARRATION_MAX_TOKENS}`);
+  } catch (error) {
+    logger.warn(`[supermanure] narration max tokens file was unreadable: ${messageOf(error)}`);
+  }
+  return DEFAULT_NARRATION_MAX_TOKENS;
 }
 
 type Disposer = () => void;
@@ -280,6 +304,8 @@ export function apply(ctx: any, config: any = {}): void {
 
   const narrationChoiceFile = path.join(dataDir, 'narration-model.json');
   let narrationChoice = loadNarrationChoice(narrationChoiceFile, logger);
+  const narrationMaxTokensFile = path.join(dataDir, 'narration-max-tokens.txt');
+  let narrationMaxTokens = loadNarrationMaxTokens(narrationMaxTokensFile, logger);
 
   function saveNarrationChoiceFile(choice: NarrationModelChoice | null): void {
     const temporary = `${narrationChoiceFile}.tmp`;
@@ -288,6 +314,12 @@ export function apply(ctx: any, config: any = {}): void {
       : { provider: null, model: null };
     fs.writeFileSync(temporary, JSON.stringify(payload, null, 2), 'utf8');
     fs.renameSync(temporary, narrationChoiceFile);
+  }
+
+  function saveNarrationMaxTokensFile(value: number): void {
+    const temporary = `${narrationMaxTokensFile}.tmp`;
+    fs.writeFileSync(temporary, `${value}\n`, 'utf8');
+    fs.renameSync(temporary, narrationMaxTokensFile);
   }
 
   function getModelController(): any {
@@ -344,7 +376,7 @@ export function apply(ctx: any, config: any = {}): void {
     }
     const notes = [
       '仅用于叙事文本的后台生成请求，不影响主对话模型。默认跟随 DSH 默认模型。',
-      '优先关闭深度推理；若所选模型不支持关闭，将使用最低可用推理档位并提高输出上限。',
+      '优先关闭深度推理；若所选模型不支持关闭，将使用最低可用推理档位。',
       '修改会在后续叙事请求中生效。',
     ];
     if (catalogError) notes.push(`无法读取 DSH 模型列表：${catalogError}`);
@@ -353,17 +385,37 @@ export function apply(ctx: any, config: any = {}): void {
     }
     const group: AdapterSettingsGroupDef = {
       id: 'dsh-narration-model',
-      title: '叙事模型（DSH 适配器）',
-      description: '从 DSH 当前可路由的模型中选择一个，用于额外生成叙事文本。',
-      fields: [{
-        id: NARRATION_MODEL_FIELD,
-        label: '叙事文本模型',
-        type: 'enum',
-        options,
-        description: notes.join(' '),
-      }],
+      title: '叙事生成（DSH 适配器）',
+      description: '选择额外生成叙事文本所用的 DSH 模型，并限制单次输出的长度。',
+      fields: [
+        {
+          id: NARRATION_MODEL_FIELD,
+          label: '叙事文本模型',
+          type: 'enum',
+          options,
+          description: notes.join(' '),
+        },
+        {
+          id: NARRATION_MAX_TOKENS_FIELD,
+          label: '叙事最大输出（tokens）',
+          type: 'number',
+          min: MIN_NARRATION_MAX_TOKENS,
+          max: MAX_NARRATION_MAX_TOKENS,
+          step: 64,
+          integer: true,
+          description:
+            `每次叙事生成请求的 maxTokens，默认 ${DEFAULT_NARRATION_MAX_TOKENS}。`
+            + '若返回因 max-tokens 被截断，会自动提高上限重试；仍被截断则报错而不保存半截文本。',
+        },
+      ],
     };
-    return { schema: [group], values: { [NARRATION_MODEL_FIELD]: currentKey } };
+    return {
+      schema: [group],
+      values: {
+        [NARRATION_MODEL_FIELD]: currentKey,
+        [NARRATION_MAX_TOKENS_FIELD]: narrationMaxTokens,
+      },
+    };
   }
 
   const narrationAdapterSettings: AdapterSettingsBackend = {
@@ -377,8 +429,22 @@ export function apply(ctx: any, config: any = {}): void {
     async apply(patch: Record<string, unknown>): Promise<AdapterSettingsApplyResult> {
       const errors: AdapterSettingsApplyResult['errors'] = [];
       let nextChoice = narrationChoice;
-      let changed = false;
+      let nextMaxTokens = narrationMaxTokens;
+      let choiceChanged = false;
+      let maxTokensChanged = false;
       for (const [key, value] of Object.entries(patch)) {
+        if (key === NARRATION_MAX_TOKENS_FIELD) {
+          if (!validNarrationMaxTokens(value)) {
+            errors.push({
+              field: key,
+              message: `必须是 ${MIN_NARRATION_MAX_TOKENS}–${MAX_NARRATION_MAX_TOKENS} 的整数`,
+            });
+          } else if (value !== narrationMaxTokens) {
+            nextMaxTokens = value;
+            maxTokensChanged = true;
+          }
+          continue;
+        }
         if (key !== NARRATION_MODEL_FIELD) {
           errors.push({ field: key, message: '未知设置项' });
           continue;
@@ -390,7 +456,7 @@ export function apply(ctx: any, config: any = {}): void {
         if (value === narrationChoiceKey(narrationChoice)) continue;
         if (value === '') {
           nextChoice = null;
-          changed = true;
+          choiceChanged = true;
           continue;
         }
         let parsed: NarrationModelChoice | null = null;
@@ -418,34 +484,49 @@ export function apply(ctx: any, config: any = {}): void {
           continue;
         }
         nextChoice = parsed;
-        changed = true;
+        choiceChanged = true;
       }
+      const currentValues = {
+        [NARRATION_MODEL_FIELD]: narrationChoiceKey(narrationChoice),
+        [NARRATION_MAX_TOKENS_FIELD]: narrationMaxTokens,
+      };
       if (errors.length > 0) {
         return {
           ok: false,
           applied: [],
           errors,
-          values: { [NARRATION_MODEL_FIELD]: narrationChoiceKey(narrationChoice) },
+          values: currentValues,
         };
       }
-      if (changed) {
+      if (choiceChanged || maxTokensChanged) {
         try {
-          saveNarrationChoiceFile(nextChoice);
+          if (choiceChanged) saveNarrationChoiceFile(nextChoice);
+          if (maxTokensChanged) saveNarrationMaxTokensFile(nextMaxTokens);
           narrationChoice = nextChoice;
+          narrationMaxTokens = nextMaxTokens;
         } catch (error) {
           return {
             ok: false,
             applied: [],
-            errors: [{ field: NARRATION_MODEL_FIELD, message: `保存叙事模型设置失败：${messageOf(error)}` }],
-            values: { [NARRATION_MODEL_FIELD]: narrationChoiceKey(narrationChoice) },
+            errors: [{
+              field: maxTokensChanged ? NARRATION_MAX_TOKENS_FIELD : NARRATION_MODEL_FIELD,
+              message: `保存叙事设置失败：${messageOf(error)}`,
+            }],
+            values: currentValues,
           };
         }
       }
+      const applied: string[] = [];
+      if (choiceChanged) applied.push(NARRATION_MODEL_FIELD);
+      if (maxTokensChanged) applied.push(NARRATION_MAX_TOKENS_FIELD);
       return {
         ok: true,
-        applied: changed ? [NARRATION_MODEL_FIELD] : [],
+        applied,
         errors: [],
-        values: { [NARRATION_MODEL_FIELD]: narrationChoiceKey(narrationChoice) },
+        values: {
+          [NARRATION_MODEL_FIELD]: narrationChoiceKey(narrationChoice),
+          [NARRATION_MAX_TOKENS_FIELD]: narrationMaxTokens,
+        },
       };
     },
   };
@@ -520,10 +601,64 @@ export function apply(ctx: any, config: any = {}): void {
       // previous narration behavior of turning reasoning off.
       reasoningEffort = 'off';
     }
-    const maxTokens = !reasoningEffort || reasoningEffort === 'off'
-      ? 256
-      : (reasoningEffort === 'minimal' || reasoningEffort === 'low' ? 1024 : 1536);
-    return { provider, model, reasoningEffort, maxTokens };
+    return { provider, model, reasoningEffort, maxTokens: narrationMaxTokens };
+  }
+
+  interface NarrationAttempt {
+    text: string;
+    failure: string | null;
+    finishKind: string | null;
+    reasoningChars: number;
+  }
+
+  async function runNarrationAttempt(
+    llm: any,
+    route: NarrationRoute,
+    request: NarrationRequest,
+    maxTokens: number,
+    signal: AbortSignal,
+  ): Promise<NarrationAttempt> {
+    const stream = llm.stream({
+      provider: route.provider,
+      model: route.model,
+      ...(route.reasoningEffort ? { reasoningEffort: route.reasoningEffort } : {}),
+      system: request.system,
+      messages: [
+        { role: 'user', content: [{ type: 'text', text: request.prompt }] },
+      ],
+      maxTokens,
+      temperature: 0.8,
+      signal,
+    });
+    let text = '';
+    let failure: string | null = null;
+    let finishKind: string | null = null;
+    let reasoningChars = 0;
+    for await (const chunk of stream) {
+      if (!chunk || typeof chunk !== 'object') continue;
+      if (chunk.type === 'text-delta' && typeof chunk.text === 'string') {
+        text += chunk.text;
+      } else if (chunk.type === 'reasoning-delta' && typeof chunk.text === 'string') {
+        reasoningChars += chunk.text.length;
+      } else if (
+        chunk.type === 'block-end'
+        && text === ''
+        && chunk.block?.type === 'text'
+        && typeof chunk.block.text === 'string'
+      ) {
+        // Some providers settle the text block without emitting deltas.
+        text = chunk.block.text;
+      } else if (chunk.type === 'finish') {
+        const reason = chunk.reason;
+        finishKind = reason?.kind ?? null;
+        if (reason?.kind === 'error') {
+          failure = reason.failure?.message ?? '模型调用失败';
+        } else if (reason?.kind === 'aborted') {
+          failure = '模型调用被取消';
+        }
+      }
+    }
+    return { text, failure, finishKind, reasoningChars };
   }
 
   async function processNarration(item: NarrationQueueItem): Promise<void> {
@@ -536,55 +671,42 @@ export function apply(ctx: any, config: any = {}): void {
     currentAbort = abort;
     try {
       const route = await resolveNarrationRoute(llm, abort.signal);
-      const stream = llm.stream({
-        provider: route.provider,
-        model: route.model,
-        ...(route.reasoningEffort ? { reasoningEffort: route.reasoningEffort } : {}),
-        system: request.system,
-        messages: [
-          { role: 'user', content: [{ type: 'text', text: request.prompt }] },
-        ],
-        maxTokens: route.maxTokens,
-        temperature: 0.8,
-        signal: abort.signal,
-      });
+      let maxTokens = route.maxTokens;
       let text = '';
-      let failure: string | null = null;
-      let finishKind: string | null = null;
-      let reasoningChars = 0;
-      for await (const chunk of stream) {
-        if (!chunk || typeof chunk !== 'object') continue;
-        if (chunk.type === 'text-delta' && typeof chunk.text === 'string') {
-          text += chunk.text;
-        } else if (chunk.type === 'reasoning-delta' && typeof chunk.text === 'string') {
-          reasoningChars += chunk.text.length;
-        } else if (
-          chunk.type === 'block-end'
-          && text === ''
-          && chunk.block?.type === 'text'
-          && typeof chunk.block.text === 'string'
-        ) {
-          // Some providers settle the text block without emitting deltas.
-          text = chunk.block.text;
-        } else if (chunk.type === 'finish') {
-          const reason = chunk.reason;
-          finishKind = reason?.kind ?? null;
-          if (reason?.kind === 'error') {
-            failure = reason.failure?.message ?? '模型调用失败';
-          } else if (reason?.kind === 'aborted') {
-            failure = '模型调用被取消';
-          }
-        }
-      }
-      if (failure) throw new Error(failure);
-      const answer = text.trim();
-      if (!answer) {
-        throw new Error(
-          `模型返回空文本${finishKind ? `（finish=${finishKind}${reasoningChars > 0 ? `，含推理片段 ${reasoningChars} 字符` : ''}）` : ''}`,
+      for (let attempt = 0; ; attempt += 1) {
+        const result = await runNarrationAttempt(
+          llm,
+          route,
+          request,
+          maxTokens,
+          abort.signal,
         );
+        if (result.failure) throw new Error(result.failure);
+        if (result.finishKind === 'max-tokens') {
+          const nextLimit = Math.min(MAX_NARRATION_MAX_TOKENS, maxTokens * 2);
+          if (attempt >= NARRATION_TRUNCATION_RETRIES || nextLimit <= maxTokens) {
+            throw new Error(
+              `叙事文本达到最大输出上限（${maxTokens} tokens），仍被截断。`
+              + '请在叙事生成设置中提高“叙事最大输出”后重试。',
+            );
+          }
+          logger.warn(
+            `[supermanure] narration hit max-tokens at ${maxTokens}; retrying with ${nextLimit}`,
+          );
+          maxTokens = nextLimit;
+          continue;
+        }
+        const answer = result.text.trim();
+        if (!answer) {
+          throw new Error(
+            `模型返回空文本${result.finishKind ? `（finish=${result.finishKind}${result.reasoningChars > 0 ? `，含推理片段 ${result.reasoningChars} 字符` : ''}）` : ''}`,
+          );
+        }
+        text = answer;
+        break;
       }
       if (!disposed && generation === narrationGeneration) {
-        world.completeNarration(request.bodyId, request.eventId, answer);
+        world.completeNarration(request.bodyId, request.eventId, text);
       }
     } finally {
       if (currentAbort === abort) currentAbort = null;

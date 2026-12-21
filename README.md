@@ -6,6 +6,8 @@
 具有跨 Agent 框架复用的组件(普惠众Agent?)，并提供 DeepSeek Harness（DSH）、OpenCode 与 AstrBot 适配插件。原原型位于 `.\Origin\superManure`，本仓库不修改它。
 > **潜在的"工作场所不宜"提示:** 
 > 使用LLM生成文本时可能出现NSFW的结果。
+>
+> 模型质量不足(综合能力≤GLM-4)除外。
 
 ## 仓库结构
 

@@ -48,6 +48,7 @@ test('settings server bootstraps, authenticates, mutates, and closes', async () 
     const bootstrap = await response.json() as any;
     assert.equal(bootstrap.schema.length, 5);
     assert.equal(bootstrap.values['world.tps'], 20);
+    assert.equal(bootstrap.values['world.autoEatEnabled'], true);
     assert.equal(bootstrap.status.body.name, 'N');
     assert.equal(bootstrap.presets.length, 27);
     assert.ok(Array.isArray(bootstrap.timelineKinds));
@@ -65,6 +66,7 @@ test('settings server bootstraps, authenticates, mutates, and closes', async () 
     assert.ok(page.includes('超级肥料插件'));
     assert.ok(page.includes('时间线'));
     assert.ok(page.includes('custom-food-save'));
+    assert.ok(page.includes('auto-eat-enabled'));
     assert.ok(page.includes('/7.css'));
 
     response = await fetch(`${server.url}7.css`, { headers: { cookie } });

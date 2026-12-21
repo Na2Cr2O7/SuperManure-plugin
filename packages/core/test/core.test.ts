@@ -223,6 +223,25 @@ test('Auto-select follows hunger and meal targets and only uses enabled foods', 
   assert.ok(body.timeline.events.some((event) => event.kind === 'autoEat' && event.data.name === '小饼干'));
   assert.ok(buildRoleStateReport(world, body.id).includes('角色：N'));
   assert.ok(buildRoleStateReport(world, body.id).includes('自动进餐'));
+
+  const autoEatCount = body.timeline.events.filter((event) => event.kind === 'autoEat').length;
+  body.saturation = 10;
+  body.diningTable.clear();
+  world.settings.autoEatEnabled = false;
+  world.tick(1);
+  assert.equal(body.autoEatTarget, null);
+  assert.equal(body.diningTable.length, 0);
+  assert.equal(
+    body.timeline.events.filter((event) => event.kind === 'autoEat').length,
+    autoEatCount,
+  );
+  assert.ok(buildRoleStateReport(world, body.id).includes('总开关关闭'));
+  world.settings.autoEatEnabled = true;
+  world.tick(1);
+  assert.equal(body.autoEatTarget, 30);
+  assert.ok(
+    body.timeline.events.filter((event) => event.kind === 'autoEat').length > autoEatCount,
+  );
 });
 
 test('Nutrition factors keep the calibrated prototype values', () => {
@@ -480,6 +499,7 @@ test('Settings schema reads and patches live values with validation', () => {
   const body = newBody(world);
   const values = getSettingsValues(world, body.id);
   assert.equal(values['world.tps'], 20);
+  assert.equal(values['world.autoEatEnabled'], true);
   assert.equal(values['body.UrinaryBladderReflact'], 500);
   assert.equal(values['toilet.MaxStockStool'], 4000);
   assert.equal(values['toilet.locked'], false);

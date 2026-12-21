@@ -217,6 +217,10 @@ export class Body {
    * episode even without hunger. Only enabled catalog items are eligible.
    */
   private _autoSelectFood(): void {
+    if (!this.world.settings.autoEatEnabled) {
+      this.autoEatTarget = null;
+      return;
+    }
     if (this.autoEatTarget !== null && this.saturation >= this.autoEatTarget) {
       this.autoEatTarget = null;
     }

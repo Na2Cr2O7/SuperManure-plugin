@@ -3,6 +3,8 @@ import { DEFAULT_NARRATION_SYSTEM_PROMPT } from './prompts.js';
 
 export interface WorldSettings {
   tps: number;
+  /** Master switch for automatic hunger/meal food selection. */
+  autoEatEnabled: boolean;
   Duplication: number;
   oneDayNutrition: Nutrition;
   MaxStoolTokensPerSplit: number;
@@ -14,6 +16,7 @@ export interface WorldSettings {
 export function createDefaultWorldSettings(): WorldSettings {
   return {
     tps: 20,
+    autoEatEnabled: true,
     Duplication: 1,
     oneDayNutrition: new Nutrition(),
     MaxStoolTokensPerSplit: 2000,

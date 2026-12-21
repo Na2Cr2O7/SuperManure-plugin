@@ -358,9 +358,11 @@ export function getPresetSummaries(world: World): PresetSummary[] {
 export function buildRoleStateReport(world: World, bodyId = 'default'): string {
   const summary = getBodySummary(world, bodyId);
   const hunger = summary.saturation < AUTO_EAT_HUNGER_THRESHOLD ? '（饥饿）' : '';
-  const autoEat = summary.autoEatTarget === null
-    ? '未触发'
-    : `目标 ≥${summary.autoEatTarget}（${summary.autoEatTarget >= AUTO_EAT_MEAL_TARGET ? '正餐' : '饥饿'}）`;
+  const autoEat = !world.settings.autoEatEnabled
+    ? '总开关关闭'
+    : (summary.autoEatTarget === null
+      ? '未触发'
+      : `目标 ≥${summary.autoEatTarget}（${summary.autoEatTarget >= AUTO_EAT_MEAL_TARGET ? '正餐' : '饥饿'}）`);
   const toilet = summary.toilet
     ? `厕所健康 ${fixed(summary.toilet.health, 1)}/100，臭味 ${fixed(summary.toilet.stink, 1)}/100`
       + `${summary.toilet.locked ? '，已锁定' : ''}${summary.toilet.canFlush ? '' : '，停水'}`

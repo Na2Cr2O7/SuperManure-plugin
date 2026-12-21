@@ -65,7 +65,7 @@ core 不知道 DSH 的模型目录、设置服务端口或页面标签；适配�
 ### World
 
 - `bodies: Map<string, Body>`；当前 DSH 世界只有一个 `default` 身体，但 core 支持多个。
-- `settings`：`tps`、`Duplication`、`oneDayNutrition`、`MaxStoolTokensPerSplit`、`TimelineMaxEvents`、`narrationSystemPrompt`。
+- `settings`：`tps`、`autoEatEnabled`、`Duplication`、`oneDayNutrition`、`MaxStoolTokensPerSplit`、`TimelineMaxEvents`、`narrationSystemPrompt`。
 - `elapsed`：已推进的 tick 数；`nextEventId`：全局单调事件 ID；`rng`：种子随机数。
 - `autoSelectPresets: Set<string>`：当前允许自动选择的内置预设名称；默认来自各预设的 `Consumable.autoSelect`（普通日常食物开启，创造模式极端预设和药品关闭）。
 - `customConsumables: Consumable[]`：用户创建的食物模板（仅普通 `Consumable`），名称唯一且不能与内置预设同名。它们不是 `world.registry`，重置世界时保留。
@@ -133,6 +133,7 @@ core 不知道 DSH 的模型目录、设置服务端口或页面标签；适配�
 
 ## 5.1 自动选食与自定义消耗物
 
+- 总开关是 `world.settings.autoEatEnabled`（设置 ID `world.autoEatEnabled`，默认 `true`）。关闭时 `_autoSelectFood()` 会把 `autoEatTarget` 清为 `null` 并直接返回；各消耗物的 `autoSelect` / `autoSelectPresets` 状态保留。重新开启后不会沿用旧目标，只在当前再次满足饥饿/正餐条件时触发。持久化 `WorldData.settings` 时别漏掉它，旧快照缺失时使用默认 `true`。
 - 饥饿规则：`body.saturation < 20` 时开始一次自动进餐，保存 `autoEatTarget = 30`；之后每个 tick 检查，直到实际饱腹度 `>= 30` 才清空目标（不能在 20–29 之间因衰减反复触发）。
 - 正餐规则：在游戏内 `dayTick` 恰为 `MEAL_TICKS`（07:30 / 12:30 / 18:30，即 27000 / 45000 / 66600）且当前 `saturation < 90` 时，将目标设为 90（即使不饿）。使用 `body.dayTick`，不是宿主现实时间。
 - 触发后按剩余餐桌食物的预计饱腹增量（`_projectedSaturation()`）补货：预计值仍低于目标就随机选一个已开启自动选择的候选，克隆一份加入餐桌，并记录 `autoEat` 事件；一旦预计足够就等待正常 `_tickConsume` 完成，实际达到目标后清除 `autoEatTarget`。若没有候选或全部候选都没有饱腹增量，不补货，目标保持到下次有可用候选。

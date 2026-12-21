@@ -63,6 +63,9 @@ export const SETTINGS_GROUPS: readonly SettingsGroupDef[] = [
     description: '全局运行参数。修改 TPS 会立即调整推进频率。',
     fields: [
       number('world', 'tps', '每秒 tick 数（TPS）', { min: 1, max: 120, step: 1, unit: 'tick/s' }),
+      bool('world', 'autoEatEnabled', '自动选择食物（总开关）', {
+        description: '关闭后不会因饥饿或三餐自动选择食物；每个消耗物自己的“允许自动选择”开关仍保留。',
+      }),
       number('world', 'Duplication', '排出物倍率', { min: 0, max: 1000, step: 0.1 }),
       number('world', 'MaxStoolTokensPerSplit', '单次拆分 token 上限', {
         min: 1, max: 100000, step: 1, integer: true,

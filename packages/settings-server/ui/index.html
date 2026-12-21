@@ -135,9 +135,13 @@
           <div class="panel-head">
             <div>
               <h2>预设与自定义消耗物</h2>
-              <p class="hint">“允许自动选择”开启后，角色会在饥饿（饱和 &lt;20，补到 ≥30）或每日 07:30 / 12:30 / 18:30 正餐（补到 ≥90）时，随机选择已开启的消耗物并加入餐桌。</p>
+              <p class="hint">打开总开关后，角色会在饥饿（饱和 &lt;20，补到 ≥30）或每日 07:30 / 12:30 / 18:30 正餐（补到 ≥90）时，随机选择已勾选“允许自动选择”的消耗物并加入餐桌。</p>
             </div>
             <div class="actions">
+              <span class="check-control">
+                <input type="checkbox" id="auto-eat-enabled" disabled>
+                <label for="auto-eat-enabled" title="关闭后保留每种消耗物的勾选状态，但不会自动选择食物。">自动选择食物（总开关）</label>
+              </span>
               <button id="action-append-registry" class="js-action" type="button" disabled>注册表全部加入餐桌</button>
             </div>
           </div>

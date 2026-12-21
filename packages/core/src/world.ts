@@ -42,6 +42,7 @@ export interface WorldData {
   version: number;
   settings: {
     tps: number;
+    autoEatEnabled: boolean;
     Duplication: number;
     oneDayNutrition: NutritionData;
     MaxStoolTokensPerSplit: number;
@@ -239,6 +240,7 @@ export class World {
       version: SNAPSHOT_VERSION,
       settings: {
         tps: this.settings.tps,
+        autoEatEnabled: this.settings.autoEatEnabled,
         Duplication: this.settings.Duplication,
         oneDayNutrition: this.settings.oneDayNutrition.toJSON(),
         MaxStoolTokensPerSplit: this.settings.MaxStoolTokensPerSplit,
@@ -269,6 +271,7 @@ export class World {
     const rawSettings = data.settings;
     if (rawSettings) {
       settings.tps = rawSettings.tps ?? settings.tps;
+      settings.autoEatEnabled = rawSettings.autoEatEnabled ?? settings.autoEatEnabled;
       settings.Duplication = rawSettings.Duplication ?? settings.Duplication;
       settings.oneDayNutrition = rawSettings.oneDayNutrition
         ? Nutrition.from(rawSettings.oneDayNutrition)

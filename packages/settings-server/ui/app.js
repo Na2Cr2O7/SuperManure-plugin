@@ -157,6 +157,8 @@
     });
     const pause = $('pause-toggle');
     if (pause) pause.disabled = disabled || !state.status;
+    const masterAutoEat = $('auto-eat-enabled');
+    if (masterAutoEat) masterAutoEat.disabled = disabled;
   }
 
   function setFormDisabled(disabled) {
@@ -959,7 +961,7 @@
       ),
     ));
     const tbody = el('tbody');
-    for (const preset of state.presets) {
+    for (const [index, preset] of state.presets.entries()) {
       const kindLabel = preset.kind === 'glycerin' || preset.kind === 'lactulose' || preset.kind === 'montmorillonite'
         ? '药品' : (preset.source === 'custom' ? '自定义食物' : '食物');
       const details = [];
@@ -992,16 +994,25 @@
           onClick: () => removeCustomFood(preset),
         }));
       }
+      const autoSelectId = `preset-auto-select-${index}`;
       tbody.append(el('tr', null,
         el('td', null, el('strong', { text: preset.displayName }), preset.source === 'custom' ? el('div', { className: 'hint', text: '自定义' }) : null),
         el('td', { text: kindLabel }),
         el('td', null, details),
-        el('td', { className: 'preset-auto' }, el('input', {
-          type: 'checkbox',
-          checked: Boolean(preset.autoSelect),
-          'aria-label': `允许自动选择 ${preset.displayName}`,
-          onChange: (event) => togglePresetAutoSelect(preset, event.target),
-        })),
+        el('td', { className: 'preset-auto' }, el('span', { className: 'check-control' },
+          el('input', {
+            id: autoSelectId,
+            type: 'checkbox',
+            checked: Boolean(preset.autoSelect),
+            'aria-label': `允许自动选择 ${preset.displayName}`,
+            onChange: (event) => togglePresetAutoSelect(preset, event.target),
+          }),
+          el('label', {
+            for: autoSelectId,
+            'aria-label': `允许自动选择 ${preset.displayName}`,
+            title: `允许自动选择 ${preset.displayName}`,
+          }),
+        )),
         el('td', null, el('div', { className: 'preset-actions' }, rowActions)),
       ));
     }
@@ -1029,6 +1040,53 @@
     ];
     for (const [id, key] of numeric) $(id).value = String(CUSTOM_FOOD_DEFAULTS[key]);
     $('custom-food-auto-select').checked = true;
+  }
+
+  function syncAutoEatEnabledControls() {
+    const enabled = state.values['world.autoEatEnabled'] !== false;
+    const master = $('auto-eat-enabled');
+    if (master) master.checked = enabled;
+    const formControl = document.querySelector('#settings-form [data-field="world.autoEatEnabled"]');
+    if (formControl instanceof HTMLInputElement && formControl.type === 'checkbox') {
+      formControl.checked = enabled;
+    }
+  }
+
+  async function toggleAutoEatEnabled(checkbox) {
+    if (state.actionBusy || state.saving || !state.loaded) {
+      checkbox.checked = !checkbox.checked;
+      return;
+    }
+    const enabled = checkbox.checked;
+    checkbox.disabled = true;
+    try {
+      const result = await api('/api/settings', {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Supermanure-Request': '1',
+        },
+        body: JSON.stringify({ patch: { 'world.autoEatEnabled': enabled } }),
+      });
+      if (result.ok === false) {
+        const detail = Array.isArray(result.errors)
+          ? result.errors.map((item) => `${item.field}: ${item.message}`).join('；')
+          : '设置未应用';
+        throw new Error(detail);
+      }
+      state.values = result.values || {
+        ...state.values,
+        'world.autoEatEnabled': enabled,
+      };
+      syncAutoEatEnabledControls();
+      toast(`已${enabled ? '开启' : '关闭'}自动选择食物。`, 'ok');
+    } catch (error) {
+      checkbox.checked = !enabled;
+      if (error.status === 401) showConnectionWarning(AUTH_WARNING);
+      toast(error.message || String(error), 'error');
+    } finally {
+      applyActionState();
+    }
   }
 
   function readCustomFoodNumber(id, label) {
@@ -1379,6 +1437,7 @@
     renderAdapterInfo();
     renderStatus();
     renderForm();
+    syncAutoEatEnabledControls();
     renderPresets();
     populateCreativePresets();
     syncCreativeInputsFromStatus(state.status);
@@ -1464,6 +1523,7 @@
       saveButton.textContent = '应用并保存';
       await refreshStatus();
       renderForm();
+      syncAutoEatEnabledControls();
       const firstControl = document.querySelector('#settings-form input, #settings-form select, #settings-form textarea');
       if (firstControl) firstControl.focus({ preventScroll: true });
       toast(`已应用并保存（${(result.applied || []).length} 项）。`, 'ok');
@@ -1547,6 +1607,7 @@
     $('save-settings').addEventListener('click', saveSettings);
     $('reset-form').addEventListener('click', () => {
       renderForm();
+      syncAutoEatEnabledControls();
       toast('已还原未应用的修改。', '');
     });
     $('show-advanced').addEventListener('change', (event) => {
@@ -1639,6 +1700,9 @@
     $('custom-food-cancel').addEventListener('click', () => {
       resetCustomFoodForm();
       toast('已清空自定义食物表单。', '');
+    });
+    $('auto-eat-enabled').addEventListener('change', (event) => {
+      toggleAutoEatEnabled(event.target);
     });
 
     window.addEventListener('beforeunload', (event) => {

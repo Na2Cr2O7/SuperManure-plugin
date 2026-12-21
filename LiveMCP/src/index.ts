@@ -65,9 +65,21 @@ async function runStdio(runtime: LiveRuntime): Promise<void> {
   await server.connect(new StdioServerTransport());
 }
 
-async function runHttp(runtime: LiveRuntime, options: ServerOptions): Promise<http.Server> {
-  const server = buildServer(runtime);
-  const sessions = new Map<string, StreamableHTTPServerTransport>();
+interface HttpSession {
+  server: McpServer;
+  transport: StreamableHTTPServerTransport;
+}
+
+export async function runHttpServer(
+  runtime: LiveRuntime,
+  options: Pick<ServerOptions, 'httpPort' | 'httpHost'>,
+): Promise<http.Server> {
+  // Each MCP connection gets its own McpServer instance. An SDK Protocol may
+  // only be connected to one transport at a time; reusing one server across
+  // sessions makes a client reconnect fail with "Already connected to a
+  // transport". All sessions share the same runtime/World, so state stays
+  // consistent across reconnects.
+  const sessions = new Map<string, HttpSession>();
   const httpServer = http.createServer(async (req, res) => {
     const url = new URL(req.url ?? '/', `http://${req.headers.host ?? 'localhost'}`);
     if (url.pathname !== '/mcp') {
@@ -91,31 +103,39 @@ async function runHttp(runtime: LiveRuntime, options: ServerOptions): Promise<ht
         }
         const existingId = req.headers['mcp-session-id'];
         const sessionId = typeof existingId === 'string' ? existingId : undefined;
-        let transport = sessionId ? sessions.get(sessionId) : undefined;
-        if (!transport) {
-          transport = new StreamableHTTPServerTransport({
+        const rpcMethod = (parsedBody as { method?: unknown } | undefined)?.method;
+        // An initialize always starts a fresh connection. A reconnect may carry
+        // a stale session-id; reusing that transport/server would fail.
+        const isInitialize = rpcMethod === 'initialize';
+        let session = !isInitialize && sessionId ? sessions.get(sessionId) : undefined;
+        if (!session) {
+          const transport = new StreamableHTTPServerTransport({
             sessionIdGenerator: () => randomUUID(),
             onsessioninitialized: (id) => {
-              sessions.set(id, transport!);
+              sessions.set(id, session!);
             },
           });
+          const server = buildServer(runtime);
+          session = { server, transport };
           transport.onclose = () => {
-            if (transport!.sessionId) sessions.delete(transport!.sessionId);
+            const id = transport.sessionId;
+            if (id) sessions.delete(id);
+            void server.close().catch(() => undefined);
           };
           await server.connect(transport);
         }
-        await transport.handleRequest(req, res, parsedBody);
+        await session.transport.handleRequest(req, res, parsedBody);
         return;
       }
       if (req.method === 'GET' || req.method === 'DELETE') {
         const sessionId = req.headers['mcp-session-id'];
-        const transport = typeof sessionId === 'string' ? sessions.get(sessionId) : undefined;
-        if (!transport) {
+        const session = typeof sessionId === 'string' ? sessions.get(sessionId) : undefined;
+        if (!session) {
           res.writeHead(404, { 'Content-Type': 'application/json' });
           res.end(JSON.stringify({ error: 'session not found' }));
           return;
         }
-        await transport.handleRequest(req, res);
+        await session.transport.handleRequest(req, res);
         return;
       }
       res.writeHead(405, { 'Allow': 'GET, POST, DELETE' });
@@ -150,7 +170,7 @@ export async function main(argv = process.argv.slice(2)): Promise<() => Promise<
   runtime.arm();
   let httpServer: http.Server | null = null;
   if (options.transport === 'http') {
-    httpServer = await runHttp(runtime, options);
+    httpServer = await runHttpServer(runtime, options);
     console.error(`[live-mcp] MCP HTTP endpoint: http://${options.httpHost}:${options.httpPort}/mcp`);
   } else {
     await runStdio(runtime);

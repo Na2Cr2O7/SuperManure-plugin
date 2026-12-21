@@ -5,7 +5,7 @@ export interface OpenAICompatRequest {
   messages: Array<{
     role: string;
     content: string | ContentPart[];
-    tool_calls?: Array<{ id: string; name: string; arguments: string }>;
+    tool_calls?: Array<{ id: string; type?: 'function'; name: string; arguments: string }>;
     tool_call_id?: string;
   }>;
   stream?: boolean;
@@ -28,6 +28,7 @@ export function normalizeToChatMessages(req: OpenAICompatRequest): ChatMessage[]
         ? {
           tool_calls: message.tool_calls.map((call) => ({
             id: String(call.id ?? ''),
+            type: 'function' as const,
             name: String(call.name ?? ''),
             arguments: typeof call.arguments === 'string' ? call.arguments : '',
           })),

@@ -40,6 +40,7 @@ export function toChatMessages(messages: readonly ThreadMessage[]): WireMessage[
           const tool = part as { toolCallId: string; toolName: string; argsText?: string; args?: unknown };
           return {
             id: tool.toolCallId,
+            type: 'function' as const,
             name: tool.toolName,
             arguments: tool.argsText ?? JSON.stringify(tool.args ?? {}),
           };

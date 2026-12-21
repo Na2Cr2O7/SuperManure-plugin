@@ -7,6 +7,7 @@ export type ContentPart =
 
 export interface ToolCall {
   id: string;
+  type?: 'function';
   name: string;
   arguments: string;
 }

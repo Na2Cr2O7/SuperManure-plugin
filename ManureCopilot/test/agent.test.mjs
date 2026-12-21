@@ -67,6 +67,7 @@ test('runAgent injects role state, executes domain tool and feeds result back', 
   assert.equal(calls[1].messages[1].role, 'user');
   assert.equal(calls[1].messages[2].role, 'assistant');
   assert.equal(calls[1].messages[2].tool_calls[0].id, 'call_1');
+  assert.equal(calls[1].messages[2].tool_calls[0].type, 'function');
   assert.equal(calls[1].messages[3].role, 'tool');
   assert.equal(calls[1].messages[3].tool_call_id, 'call_1');
   assert.ok(events.some((event) => event.type === 'tool-result' && event.ok === true));
@@ -80,7 +81,12 @@ test('runAgent stops after 8 tool rounds', async (t) => {
     calls += 1;
     await readBody(req);
     writeSse(res, [
-      toolCallLine(0, { id: `c${calls}`, name: 'supermanure', arguments: '{"action":"status"}' }),
+      toolCallLine(0, {
+        id: `c${calls}`,
+        name: 'supermanure',
+        // Vary arguments so duplicate-call suppression does not end the run early.
+        arguments: JSON.stringify({ action: 'status', kind: `round-${calls}` }),
+      }),
     ], 'tool_calls');
   });
   t.after(() => stub.close());
@@ -98,6 +104,34 @@ test('runAgent stops after 8 tool rounds', async (t) => {
   }
   assert.equal(calls, 8);
   assert.equal(events.at(-1).reason, 'max_rounds');
+});
+
+test('runAgent breaks out when the model repeats an already-executed tool call', async (t) => {
+  let calls = 0;
+  const stub = await startStub(async (req, res) => {
+    calls += 1;
+    await readBody(req);
+    writeSse(res, [
+      toolCallLine(0, { id: `c${calls}`, name: 'supermanure', arguments: '{"action":"status"}' }),
+    ], 'tool_calls');
+  });
+  t.after(() => stub.close());
+  const env = makeEnv('agent-loop-break', stub.endpoint);
+  const runtime = makeRuntime(env);
+  t.after(() => runtime.stop());
+
+  const events = [];
+  for await (const event of runAgent({
+    configFile: env.configFile,
+    runtime,
+    messages: [{ role: 'user', content: '循环' }],
+  })) {
+    events.push(event);
+  }
+  assert.equal(calls, 2);
+  assert.equal(events.filter((event) => event.type === 'tool-result').length, 1);
+  assert.ok(events.some((event) => event.type === 'text-delta' && event.text.includes('已完成操作')));
+  assert.equal(events.at(-1).reason, 'stop');
 });
 
 test('runAgent with allowTools=false sends no tools and does not execute them', async (t) => {

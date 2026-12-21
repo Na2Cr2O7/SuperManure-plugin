@@ -444,6 +444,106 @@ def build_reference() -> dict[str, Any]:
         "elapsed": w5.elapsed,
     }
 
+    # ------------------------------------------------------------ auto eat / flush
+    wa = core.World(seed=7)
+    ba = wa.ensure_body()
+    ba.saturation = 10
+    ba.dayTick = 44999  # next tick is 12:30, a meal opportunity
+    wa.tick(1)
+    out["autoEatSnap"] = _clone(wa.to_json())
+    out["autoEatReport"] = core.build_role_state_report(wa, ba.id)
+    out["autoEatStatus"] = core.run_operation(wa, ba.id, "status").text
+    out["autoEatPresets"] = core.run_operation(wa, ba.id, "presets").text
+
+    wf = core.World(seed=8)
+    bf = wf.ensure_body()
+    bf.inToilet = True
+    assert bf.toilet is not None
+    bf.toilet.add_to_stock(
+        core.StoolToken(
+            {"mess": 100, "vol": 0, "bristolStoolScale": 570, "fluidP": 70, "skatole": 5}
+        )
+    )
+    wf.tick(1)
+    out["autoFlushSnap"] = _clone(wf.to_json())
+    out["autoFlushStatus"] = core.run_operation(wf, bf.id, "toilet").text
+
+    wd = core.World(seed=7)
+    bd = wd.ensure_body()
+    wd.settings.autoEatEnabled = False
+    bd.saturation = 10
+    bd.dayTick = 44999
+    wd.tick(1)
+    out["autoEatDisabledSnap"] = _clone(wd.to_json())
+    out["autoEatDisabledReport"] = core.build_role_state_report(wd, bd.id)
+
+    # ------------------------------------------------------------ catalog
+    wc = core.World(seed=21)
+    bc = wc.ensure_body()
+    custom = {
+        "displayName": "测试蜂蜜吐司",
+        "nutrition": {
+            "carbohydrate": 30,
+            "protein": 6,
+            "fat": 4,
+            "vitaminD": 0,
+            "hydrogenoxide": 100,
+            "fiber": 2,
+        },
+        "defaultSlice": 10,
+        "takeInterval": 8,
+        "digestElapse": 20,
+        "bristol": 5.5,
+        "gasPoss": 10,
+        "gasVol": 80,
+        "urineRatio": 0.3,
+        "autoSelect": True,
+    }
+
+    def op(name: str, params: dict[str, Any] | None = None) -> dict[str, Any]:
+        return core.run_operation(wc, bc.id, name, params).to_dict()
+
+    out["catalogSave"] = op("save_custom_consumable", {"custom": custom})
+    out["catalogPresetSummary"] = core.get_preset_summaries(wc)[-1]
+    out["catalogList"] = op("presets")["text"]
+    out["catalogEat"] = op("eat", {"preset": "测试蜂蜜吐司", "count": 2})
+    out["catalogPreview"] = op("preview_stool", {"preset": "测试蜂蜜吐司"})["text"]
+    out["catalogToggle"] = op("set_auto_select", {"name": "白米饭", "enabled": False})
+    out["catalogToggle2"] = op("set_auto_select", {"name": "测试蜂蜜吐司", "enabled": False})
+    out["catalogSnap"] = _clone(wc.to_json())
+    out["catalogRoles"] = core.build_role_state_report(wc, bc.id)
+    out["catalogErrors"] = [
+        op("save_custom_consumable", {"custom": {"displayName": "白米饭"}}),
+        op("save_custom_consumable", {"custom": {"displayName": "测试蜂蜜吐司", "nutrition": custom["nutrition"]}}),
+        op("save_custom_consumable", {"custom": {"displayName": "x", "nutrition": {"carbohydrate": 1}}}),
+        op(
+            "save_custom_consumable",
+            {"custom": {**custom, "displayName": "新名字", "originalName": "不存在"}},
+        ),
+        op("delete_custom_consumable", {"name": "不存在"}),
+        op("set_auto_select", {"name": "不存在", "enabled": True}),
+    ]
+    wc2 = core.World.from_json(_clone(wc.to_json()))
+    out["catalogRestored"] = {
+        "presets": core.get_preset_summaries(wc2)[-1],
+        "autoSelectPresets": list(wc2.autoSelectPresets.keys()),
+        "customCount": len(wc2.customConsumables),
+        "eat": core.run_operation(wc2, bc.id, "eat", {"preset": "测试蜂蜜吐司"}).text,
+    }
+    out["catalogEdit"] = op(
+        "save_custom_consumable",
+        {
+            "custom": {
+                **custom,
+                "displayName": "测试蜂蜜吐司改",
+                "originalName": "测试蜂蜜吐司",
+            }
+        },
+    )
+    out["catalogAfterEdit"] = core.get_preset_summaries(wc)[-2:]
+    out["catalogDelete"] = op("delete_custom_consumable", {"name": "测试蜂蜜吐司改"})
+    out["catalogAfterDelete"] = core.get_preset_summaries(wc)[-2:]
+
     out["mainOps"] = ops
     return out
 

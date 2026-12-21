@@ -88,7 +88,7 @@ finally:
 |---|---|
 | `title` / `description` | 页面标题与说明（`/api/bootstrap` 的 `info`）。`title` 缺省为 `"超级肥料插件"`。 |
 | `is_paused`, `pause`, `resume`, `reset` | 暂停/继续/重置。`reset` 必须在返回时保持同一个 `World` 可用（如 `world.reset(); world.ensure_body()`），之后会自动调用 `save`。`is_paused` 在同步的 `get_status` 中调用，应为普通函数。 |
-| `save` | 保存钩子：在 `reset` / `save` / 成功的 `creative` / `narrate` / `flush` / `unblock` / `append_registry` / `eat` 后等待调用。 |
+| `save` | 保存钩子：在 `reset` / `save` / 成功的 `creative` / `narrate` / `flush` / `unblock` / `append_registry` / `eat` / `save_custom_consumable` / `delete_custom_consumable` / `set_auto_select` 后等待调用。 |
 | `on_settings_applied(applied)` | 设置应用成功后调用，参数为已应用键列表；宿主通常在这里重排定时器并保存。 |
 | `adapter_info()` | `/api/bootstrap` 的 `info.adapter`（运行时、版本、数据目录、当前叙事模型等）。同步调用。 |
 | `extra_status()` | 注入 `/api/status` 的 `extra`（如待处理叙事数）。同步调用，返回 `None` 时不输出该键。 |
@@ -133,7 +133,7 @@ class NarrationAdapterSettings:
 - `GET /api/status` — 实时状态（`paused`、`world`、`body` 详情、可选 `extra`）。
 - `GET /api/timeline?limit=50&offset=0&kind=&includeLLM=1` — 最近时间线（`recent()` 最新切片；`limit` 默认 50、限制 1–1000，`offset` 跳过最新 N 条；`kind` 为空串视为不筛选；`includeLLM` 为 `0` 或 `false` 时把 `llmPrompt` / `llmText` / `llmError` 置为 null，`llmPending` 仍反映待生成状态）。返回 `events`、`total`、`filteredTotal`、`dropped`、`maxEvents`、`kindLabels`。
 - `PATCH /api/settings` — 请求体 `{"patch": {...}}`，全有或全无校验；成功 200，校验失败 400 并返回 `errors`/`values`。
-- `POST /api/action` — `{"action": ...}`：`pause`、`resume`、`reset`、`save`、`flush`、`unblock`、`append_registry`、`eat`（`preset`、`count`）、`narrate`（`eventId`）、`creative`（`set`、`add`、`addToken`、`remove`、`clear`，字段同 core 的 `apply_creative`）。成功 200，业务失败 400，返回 `{ok, message, status?, data?}`。
+- `POST /api/action` — `{"action": ...}`：`pause`、`resume`、`reset`、`save`、`flush`、`unblock`、`append_registry`、`eat`（`preset`、`count`）、`narrate`（`eventId`）、`creative`（`set`、`add`、`addToken`、`remove`、`clear`，字段同 core 的 `apply_creative`）、自定义食物目录动作 `save_custom_consumable`（`custom`）、`delete_custom_consumable`（`name`）、`set_auto_select`（`name`、`enabled`）。成功 200，业务失败 400，返回 `{ok, message, status?, data?}`；目录动作成功时 `data.presets` 返回刷新后的预设/自定义消耗物摘要。
 - 其余 `/api/*` 返回 JSON 404 `{"ok": false, "error": "Not found"}`；其它未知路径返回纯文本 `Not found`；方法不匹配返回 405 JSON。
 
 ### 认证与安全
@@ -157,7 +157,7 @@ class NarrationAdapterSettings:
 - `/app.js` → `text/javascript; charset=utf-8`
 - `/style.css`、`/7.css` → `text/css; charset=utf-8`
 
-界面与 TS 版相同：状态 / 设置 / 时间线 / 预设 / 创造 五个标签页（`#view-status` 等），语义化可访问标记；时间线按类型筛选、调整条数、显示/隐藏 LLM 文本、自动刷新，并逐条点击“生成叙事/重新生成”触发 `narrate`；状态页展示餐桌/胃/大肠队列与厕所摘要；设置页由 core schema + 适配器 schema 驱动；创造页绕过限制编辑身体数值与消化道内容。界面里的模型选择等适配器设置通过 `bootstrap.adapterSchema` / `adapterValues` 与 `PATCH /api/settings` 完成。
+界面与 TS 版相同：状态 / 设置 / 时间线 / 预设 / 创造 五个标签页（`#view-status` 等），语义化可访问标记；时间线按类型筛选、调整条数、显示/隐藏 LLM 文本、自动刷新，并逐条点击“生成叙事/重新生成”触发 `narrate`；状态页展示餐桌/胃/大肠队列、自动进餐目标与厕所摘要；设置页由 core schema + 适配器 schema 驱动；预设页列出内置与自定义消耗物，支持添加/删除自定义食物、总开关“自动选择食物（总开关）”与每一项“允许自动选择”复选框，改动后立即刷新列表；创造页绕过限制编辑身体数值与消化道内容（可选择自定义食物）。界面里的模型选择等适配器设置通过 `bootstrap.adapterSchema` / `adapterValues` 与 `PATCH /api/settings` 完成。
 
 更新 TS 侧 UI 后，同步到 Python 包（仓库根执行）：
 

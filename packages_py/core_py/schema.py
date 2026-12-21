@@ -58,6 +58,12 @@ SETTINGS_GROUPS: list[dict[str, Any]] = [
         "description": "全局运行参数。修改 TPS 会立即调整推进频率。",
         "fields": [
             _number("world", "tps", "每秒 tick 数（TPS）", min=1, max=120, step=1, unit="tick/s"),
+            _bool(
+                "world",
+                "autoEatEnabled",
+                "自动选择食物（总开关）",
+                description="关闭后不会因饥饿或三餐自动选择食物；每个消耗物自己的“允许自动选择”开关仍保留。",
+            ),
             _number("world", "Duplication", "排出物倍率", min=0, max=1000, step=0.1),
             _number(
                 "world",
@@ -106,6 +112,12 @@ SETTINGS_GROUPS: list[dict[str, Any]] = [
             _number("body", "DefecationReflact", "便意阈值", min=1, step=10, unit="g"),
             _number("body", "IncontinenceDefecation", "大便失禁阈值", min=1, step=10, unit="g"),
             _bool("body", "autoGotoToilet", "自动前往厕所"),
+            _bool(
+                "body",
+                "autoFlushToilet",
+                "离开厕所后自动冲水",
+                description="开启后，角色每次结束如厕（离开厕所）会自动冲水一次；停水、堵塞或锁定时会失败并记录原因。关闭后只能手动冲水。",
+            ),
             _number("body", "MinGasRelief", "自动排气阈值", min=0, step=10, unit="mL"),
             _number("body", "DefualtTrimTime", "大肠整理间隔", min=1, step=100, unit="tick"),
             _number("body", "DefaultManureFactor", "个体化排便系数", min=0, max=1000, step=0.05),
@@ -159,7 +171,15 @@ SETTINGS_GROUPS: list[dict[str, Any]] = [
         "id": "toilet",
         "title": "厕所",
         "fields": [
-            _number("toilet", "MaxStockStool", "容量基准", min=0, step=100, unit="g / mL"),
+            _number(
+                "toilet",
+                "MaxStockStool",
+                "容量基准",
+                min=0,
+                step=100,
+                unit="g / mL",
+                description="固体按 g、尿液按 mL 分别检查容量；气体不计入厕所容量，只影响臭味与冲水展示。",
+            ),
             _bool("toilet", "CanFlush", "水阀可用（允许冲水）"),
             _bool(
                 "toilet",

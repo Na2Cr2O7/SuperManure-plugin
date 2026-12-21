@@ -161,30 +161,42 @@ class Toilet:
             self.stock.push(volume)
             return
 
-        if not load.isGas:
-            current_mass = 0.0
-            for item in self.stock:
-                if isinstance(item, StoolToken) and not item.isGas:
-                    current_mass += item.mess
-            if current_mass + load.mess > self.MaxStockStool:
-                self.overflow.append(load)
-                self.report_event(
-                    "overflow",
-                    f"马桶固体溢出：{fixed(load.mess, 1)}g 粪便（布里斯托 "
-                    f"{fixed(load.bristolStoolScale / 100, 2)} 级）落到地面，"
-                    f"桶内已有 {fixed(current_mass, 1)}g（容量 {self.MaxStockStool}g）",
-                    {
-                        "material": "solid",
-                        "mess": load.mess,
-                        "currentMass": current_mass,
-                        "bristolStoolScale": load.bristolStoolScale,
-                        "capacity": self.MaxStockStool,
-                    },
-                )
-                return
+        if load.isGas:
+            # Gas is not stored volume: it never counts against MaxStockStool. Keep
+            # the token only so it can still contribute to odor and flush reporting.
+            self.stock.push(load)
+            return
+        current_mass = 0.0
+        for item in self.stock:
+            if isinstance(item, StoolToken) and not item.isGas:
+                current_mass += item.mess
+        if current_mass + load.mess > self.MaxStockStool:
+            self.overflow.append(load)
+            self.report_event(
+                "overflow",
+                f"马桶固体溢出：{fixed(load.mess, 1)}g 粪便（布里斯托 "
+                f"{fixed(load.bristolStoolScale / 100, 2)} 级）落到地面，"
+                f"桶内已有 {fixed(current_mass, 1)}g（容量 {self.MaxStockStool}g）",
+                {
+                    "material": "solid",
+                    "mess": load.mess,
+                    "currentMass": current_mass,
+                    "bristolStoolScale": load.bristolStoolScale,
+                    "capacity": self.MaxStockStool,
+                },
+            )
+            return
         self.stock.push(load)
 
-    def flush(self) -> FlushResult | None:
+    def stored_item_count(self) -> int:
+        """Flushable stored contents that occupy capacity; gas is excluded."""
+        count = 0
+        for item in self.stock:
+            if not (isinstance(item, StoolToken) and item.isGas):
+                count += 1
+        return count
+
+    def flush(self, auto: bool = False) -> FlushResult | None:
         if self.locked or not self.CanFlush:
             return None
 
@@ -254,9 +266,10 @@ class Toilet:
         )
         self.report_event(
             "flush",
-            f"冲水：冲走{'、'.join(parts)}；健康值 {fixed(result.healthBefore, 1)} → "
+            f"{'自动冲水' if auto else '冲水'}：冲走{'、'.join(parts)}；健康值 {fixed(result.healthBefore, 1)} → "
             f"{fixed(result.healthAfter, 1)}{loss_text}",
             {
+                "auto": auto,
                 "urine": result.urine,
                 "gasVolume": result.gasVolume,
                 "gasCount": result.gasCount,
@@ -279,6 +292,7 @@ class Toilet:
                 "clog",
                 f"厕所堵塞：健康值归零，已上锁，需 unBlock() 疏通{overflow_text}",
                 {
+                    "auto": auto,
                     "health": result.healthAfter,
                     "overflowMass": result.overflow.mess if result.overflow is not None else 0,
                 },

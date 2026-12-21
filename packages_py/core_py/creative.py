@@ -5,8 +5,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
 
+from .catalog import create_consumables_for_world
 from .constants import DAY_TICKS
-from .presets import create_preset
 from .stool import StoolToken
 from .summary import (
     dining_table_item_key,
@@ -247,7 +247,7 @@ def apply_creative(world: "World", body_id: str, input_value: Any) -> CreativeRe
                 else _as_integer(request["count"], "count", 1, 1000)
             )
             preset = preset_raw.strip()
-            items = create_preset(preset, count, world.settings)
+            items = create_consumables_for_world(world, preset, count)
             if target == "diningTable":
                 body.add_consumables_to_dining_table(items)
                 return CreativeResult(

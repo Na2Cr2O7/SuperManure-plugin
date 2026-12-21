@@ -6,6 +6,10 @@ import json
 import math
 from typing import TYPE_CHECKING, Any
 
+from .constants import (
+    AUTO_EAT_HUNGER_THRESHOLD,
+    AUTO_EAT_MEAL_TARGET,
+)
 from .consumables import (
     Consumable,
     GlycerinSuppository,
@@ -14,7 +18,7 @@ from .consumables import (
 )
 from .presets import PRESET_FACTORIES, preview_stool
 from .stool import StoolToken
-from .util import is_number
+from .util import fixed, format_hms, is_number
 
 if TYPE_CHECKING:  # pragma: no cover
     from .body import Body
@@ -147,11 +151,13 @@ def get_body_summary(world: "World", body_id: str = "default") -> dict[str, Any]
     if toilet is not None:
         solid_mass = 0.0
         gas_volume_in_toilet = 0.0
+        gas_count_in_toilet = 0
         urine_volume = 0.0
         for item in toilet.stock:
             if isinstance(item, StoolToken):
                 if item.isGas:
                     gas_volume_in_toilet += item.vol
+                    gas_count_in_toilet += 1
                 else:
                     solid_mass += item.mess
             elif is_number(item):
@@ -163,7 +169,8 @@ def get_body_summary(world: "World", body_id: str = "default") -> dict[str, Any]
             "cloggedFactor": toilet.DefaultCloggedFactor,
             "stink": toilet.stink,
             "stinkMax": toilet.StinkMax,
-            "stockCount": len(toilet.stock),
+            "stockCount": toilet.stored_item_count(),
+            "gasCount": gas_count_in_toilet,
             "solidMass": solid_mass,
             "gasVolume": gas_volume_in_toilet,
             "urineVolume": urine_volume,
@@ -181,7 +188,9 @@ def get_body_summary(world: "World", body_id: str = "default") -> dict[str, Any]
         "nutrition": dict(body.nutrition.to_json()),
         "oneDayNutrition": dict(world.settings.oneDayNutrition.to_json()),
         "saturation": body.saturation,
+        "autoEatTarget": body.autoEatTarget,
         "inToilet": body.inToilet,
+        "autoFlushToilet": body.autoFlushToilet,
         "urination": body.urination,
         "urinaryBladderReflact": body.UrinaryBladderReflact,
         "incontinenceUrinary": body.IncontinenceUrinary,
@@ -230,6 +239,8 @@ def get_preset_summaries(world: "World") -> list[dict[str, Any]]:
             {
                 "name": name,
                 "displayName": item.displayName,
+                "source": "builtin",
+                "autoSelect": name in world.autoSelectPresets,
                 "kind": item.kind,
                 "nutrition": dict(item.nutrition.to_json()),
                 "nutritionText": item.nutrition.to_string(),
@@ -245,8 +256,76 @@ def get_preset_summaries(world: "World") -> list[dict[str, Any]]:
                 "effect": effect,
             }
         )
+    for custom in world.customConsumables:
+        item = custom.clone()
+        token = preview_stool(item, world.settings)
+        out.append(
+            {
+                "name": item.displayName,
+                "displayName": item.displayName,
+                "source": "custom",
+                "autoSelect": item.autoSelect,
+                "kind": item.kind,
+                "nutrition": dict(item.nutrition.to_json()),
+                "nutritionText": item.nutrition.to_string(),
+                "saturation": item.saturation,
+                "solidMass": token.mess,
+                "bristolStoolScale": item.bristolStoolScale,
+                "gasPoss": item.GasPoss,
+                "gasVolume": item.GasVol * dup,
+                "urine": item.urination * dup,
+                "slice": item.DefaultSlice,
+                "takeInterval": item.TakeInterval,
+                "digestElapse": item.DigestElapse,
+                "effect": None,
+            }
+        )
     return out
+
+
+def build_role_state_report(world: "World", body_id: str = "default") -> str:
+    """Compact, self-contained role state intended for host context injection at
+    the start of a conversation turn. It is not a narration prompt and does not
+    mutate the world."""
+    summary = get_body_summary(world, body_id)
+    hunger = "（饥饿）" if summary["saturation"] < AUTO_EAT_HUNGER_THRESHOLD else ""
+    if not world.settings.autoEatEnabled:
+        auto_eat = "总开关关闭"
+    elif summary["autoEatTarget"] is None:
+        auto_eat = "未触发"
+    else:
+        target = summary["autoEatTarget"]
+        auto_eat = (
+            f"目标 ≥{target}（{'正餐' if target >= AUTO_EAT_MEAL_TARGET else '饥饿'}）"
+        )
+    toilet_data = summary["toilet"]
+    if toilet_data:
+        toilet = (
+            f"厕所健康 {fixed(toilet_data['health'], 1)}/100，"
+            f"臭味 {fixed(toilet_data['stink'], 1)}/100"
+            f"{'，已锁定' if toilet_data['locked'] else ''}"
+            f"{'' if toilet_data['canFlush'] else '，停水'}"
+        )
+    else:
+        toilet = "无厕所"
+    eating = f"，正在吃 {summary['currentEating']}" if summary["currentEating"] else ""
+    lines = [
+        f"角色：{summary['name']}",
+        f"时间：第 {summary['day'] + 1} 天 {format_hms(summary['dayTick'])}｜"
+        f"饱腹度 {fixed(summary['saturation'], 1)}/100{hunger}｜自动进餐：{auto_eat}",
+        f"消化：餐桌待食 {summary['diningCount']} 份{eating}；"
+        f"胃内 {summary['stomachCount']} 口｜{'在厕所' if summary['inToilet'] else '不在厕所'}｜"
+        f"自动冲水：{'开' if summary['autoFlushToilet'] else '关'}",
+        f"排泄：膀胱 {fixed(summary['urination'], 1)}/"
+        f"{fixed(summary['urinaryBladderReflact'], 1)} mL；"
+        f"大肠固体 {fixed(summary['solidMass'], 1)}/"
+        f"{fixed(summary['defecationReflact'], 1)} g；{toilet}",
+        f"身体：抗肠易激 {fixed(summary['antiBowelSyndrome'], 1)}/100，"
+        f"肠防御 {fixed(summary['intestineDefense'], 2)}",
+    ]
+    return "\n".join(lines)
 
 
 getBodySummary = get_body_summary
 getPresetSummaries = get_preset_summaries
+buildRoleStateReport = build_role_state_report

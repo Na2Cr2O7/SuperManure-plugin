@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
 
-from .presets import create_preset
+from .catalog import create_consumables_for_world
 from .status import e_toilet_status
 from .util import fixed, is_finite_number, js_bool, js_num, js_trunc
 
@@ -58,7 +58,7 @@ def e_flush(body: "Body") -> str:
         return "\n".join(
             [
                 f"冲厕所失败：厕所已堵塞（健康值 {fixed(toilet.health, 1)}/100），"
-                f"需先用 unBlock() 疏通；桶内仍有 {len(toilet.stock)} 件内容物。",
+                f"需先用 unBlock() 疏通；桶内仍有 {toilet.stored_item_count()} 件内容物。",
                 e_toilet_status(toilet),
             ]
         )
@@ -66,19 +66,19 @@ def e_flush(body: "Body") -> str:
     if not toilet.CanFlush:
         toilet.report_event(
             "flush",
-            f"冲水失败：厕所停水中（CanFlush=False），桶内 {len(toilet.stock)} 件内容物滞留，"
+            f"冲水失败：厕所停水中（CanFlush=False），桶内 {toilet.stored_item_count()} 件内容物滞留，"
             f"臭味 {fixed(toilet.stink, 1)}/100",
             {
                 "failed": True,
                 "reason": "noWater",
-                "stockCount": len(toilet.stock),
+                "stockCount": toilet.stored_item_count(),
                 "stink": toilet.stink,
             },
         )
         return "\n".join(
             [
                 f"冲厕所失败：厕所停水中（CanFlush=False），无法冲水；"
-                f"桶内仍有 {len(toilet.stock)} 件内容物，臭味 {fixed(toilet.stink, 1)}/100，"
+                f"桶内仍有 {toilet.stored_item_count()} 件内容物，臭味 {fixed(toilet.stink, 1)}/100，"
                 "只能等水阀恢复或等待溢出。",
                 e_toilet_status(toilet),
             ]
@@ -142,7 +142,7 @@ def eat_preset(world: "World", body: "Body", name: str, count: float = 1) -> str
     actual = max(1, js_trunc(count))
     if actual > 10000:
         raise ValueError("单次加入的数量不能超过 10000")
-    items = create_preset(name, actual, world.settings)
+    items = create_consumables_for_world(world, name, actual)
     body.add_consumables_to_dining_table(items)
     body.record_event(
         "command",

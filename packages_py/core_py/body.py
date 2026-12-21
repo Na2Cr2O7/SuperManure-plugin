@@ -5,13 +5,19 @@ from __future__ import annotations
 import math
 from typing import TYPE_CHECKING, Any, Iterable, Mapping
 
-from .constants import DAY_TICKS
+from .constants import (
+    AUTO_EAT_HUNGER_TARGET,
+    AUTO_EAT_HUNGER_THRESHOLD,
+    AUTO_EAT_MEAL_TARGET,
+    DAY_TICKS,
+    MEAL_TICKS,
+)
 from .consumables import Consumable, consumable_from_json
 from .nutrition import Nutrition
 from .stool import StoolToken
 from .timeline import Timeline, TimelineEvent
 from .toilet import Toilet
-from .util import Deque, fixed, js_num, js_round
+from .util import Deque, fixed, is_finite_number, js_num, js_round
 
 if TYPE_CHECKING:  # pragma: no cover
     from .world import World
@@ -47,7 +53,11 @@ class Body:
         self.urination = 50.0
         self.lastTrimmed = 0
         self.trimTick = 0
+        self.autoFlushToilet = True
         self.autoGotoToilet = True
+        #: Persistent target of the current auto-selection episode: 30 for
+        #: hunger, 90 for a meal, or None.
+        self.autoEatTarget: float | None = None
         self.MinGasRelief = 80.0
         self.DefualtTrimTime = 1200
         self.UrinaryBladderReflact = 500.0
@@ -161,6 +171,70 @@ class Body:
         )
         self.saturation = max(0, self.saturation * keep)
 
+    def _projected_saturation(self) -> float:
+        """Saturation already reached plus everything the remaining dining-table
+        bites will add."""
+        total = self.saturation
+        for item in self.diningTable:
+            divisor = item.DefaultSlice if item.DefaultSlice > 0 else 1
+            remaining = max(0, min(item.slice, item.DefaultSlice))
+            total += max(0.0, item.saturation) * remaining / divisor
+        return total
+
+    def _auto_select_food(self) -> None:
+        """Automatic food selection. A hunger episode starts below 20 and
+        remains active until saturation reaches 30; the three meal times start
+        a 90-target episode even without hunger. Only enabled catalog items are
+        eligible."""
+        from .catalog import auto_select_candidates
+
+        if not self.world.settings.autoEatEnabled:
+            self.autoEatTarget = None
+            return
+        if self.autoEatTarget is not None and self.saturation >= self.autoEatTarget:
+            self.autoEatTarget = None
+        if self.dayTick in MEAL_TICKS and self.saturation < AUTO_EAT_MEAL_TARGET:
+            self.autoEatTarget = AUTO_EAT_MEAL_TARGET
+        elif self.autoEatTarget is None and self.saturation < AUTO_EAT_HUNGER_THRESHOLD:
+            self.autoEatTarget = AUTO_EAT_HUNGER_TARGET
+        target = self.autoEatTarget
+        if target is None:
+            return
+
+        projected = self._projected_saturation()
+        if projected >= target:
+            return
+        candidates = auto_select_candidates(self.world)
+        if len(candidates) == 0:
+            return
+        # Water and medicine can be enabled, but at least one enabled item must
+        # be able to move saturation or the target could never be reached.
+        if not any(candidate.item.saturation > 0 for candidate in candidates):
+            return
+
+        added = 0
+        while projected < target and added < 1000:
+            index = min(
+                len(candidates) - 1,
+                math.floor(self.world.rng.random() * len(candidates)),
+            )
+            candidate = candidates[index]
+            item = candidate.item.clone()
+            self.diningTable.push(item)
+            projected += max(0.0, item.saturation)
+            added += 1
+            self.record_event(
+                "autoEat",
+                f"自动选择「{candidate.name}」（{'正餐' if target >= AUTO_EAT_MEAL_TARGET else '饥饿'}，"
+                f"目标饱腹 ≥{js_num(target)}）",
+                {
+                    "name": candidate.name,
+                    "source": candidate.source,
+                    "target": target,
+                    "reason": "meal" if target >= AUTO_EAT_MEAL_TARGET else "hunger",
+                },
+            )
+
     def _recover_intestine_defense(self) -> None:
         if self.DefenseRecoverDays <= 0:
             return
@@ -197,6 +271,7 @@ class Body:
             self.day_reset()
         self._recover_intestine_defense()
         self._decay_saturation()
+        self._auto_select_food()
         self._tick_consume()
         self._tick_digest()
         self._enterocinesia()
@@ -442,6 +517,7 @@ class Body:
             still_need_defecate = self.solid_mass() >= self.DefecationReflact
             still_need_urinate = self.urination >= self.UrinaryBladderReflact
             if not still_need_defecate and not still_need_urinate:
+                self._auto_flush_toilet()
                 self.inToilet = False
                 self.record_event("toilet", "离开厕所", {"phase": "leave"})
             return
@@ -468,6 +544,45 @@ class Body:
                 "toilet",
                 f"前往厕所（{'/'.join(reasons)}）",
                 {"reasons": reasons, "phase": "enter"},
+            )
+
+    def _auto_flush_toilet(self) -> None:
+        """Flush after a visit when the body option is enabled. If water is off
+        or the toilet is locked, record a failed automatic-flush event and keep
+        the contents for a later manual/automatic attempt."""
+        if not self.autoFlushToilet:
+            return
+        toilet = self.toilet
+        if toilet is None or len(toilet.stock) == 0:
+            return
+        if toilet.locked:
+            toilet.report_event(
+                "flush",
+                f"自动冲水失败：厕所已堵塞（健康值 {fixed(toilet.health, 1)}/100），"
+                "需先 unBlock() 疏通",
+                {"failed": True, "reason": "locked", "health": toilet.health, "auto": True},
+            )
+            return
+        if not toilet.CanFlush:
+            toilet.report_event(
+                "flush",
+                f"自动冲水失败：厕所停水中（CanFlush=False），桶内 "
+                f"{toilet.stored_item_count()} 件内容物滞留，"
+                f"臭味 {fixed(toilet.stink, 1)}/100",
+                {
+                    "failed": True,
+                    "reason": "noWater",
+                    "stockCount": toilet.stored_item_count(),
+                    "stink": toilet.stink,
+                    "auto": True,
+                },
+            )
+            return
+        if toilet.flush(True) is None:
+            toilet.report_event(
+                "flush",
+                "自动冲水失败：厕所状态异常",
+                {"failed": True, "reason": "unknown", "auto": True},
             )
 
     def emit(self, stool: StoolToken, defecate_ticks: float = 0, incontinent: bool = False) -> None:
@@ -586,7 +701,9 @@ class Body:
             "urination": self.urination,
             "lastTrimmed": self.lastTrimmed,
             "trimTick": self.trimTick,
+            "autoFlushToilet": self.autoFlushToilet,
             "autoGotoToilet": self.autoGotoToilet,
+            "autoEatTarget": self.autoEatTarget,
             "MinGasRelief": self.MinGasRelief,
             "DefualtTrimTime": self.DefualtTrimTime,
             "UrinaryBladderReflact": self.UrinaryBladderReflact,
@@ -649,7 +766,14 @@ class Body:
         body.urination = pick("urination", body.urination)
         body.lastTrimmed = pick("lastTrimmed", body.lastTrimmed)
         body.trimTick = pick("trimTick", body.trimTick)
+        body.autoFlushToilet = bool(pick("autoFlushToilet", body.autoFlushToilet))
         body.autoGotoToilet = bool(pick("autoGotoToilet", body.autoGotoToilet))
+        raw_eat_target = raw.get("autoEatTarget")
+        body.autoEatTarget = (
+            raw_eat_target
+            if is_finite_number(raw_eat_target)
+            else None
+        )
         body.MinGasRelief = pick("MinGasRelief", body.MinGasRelief)
         body.DefualtTrimTime = pick("DefualtTrimTime", body.DefualtTrimTime)
         body.UrinaryBladderReflact = pick("UrinaryBladderReflact", body.UrinaryBladderReflact)

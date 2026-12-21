@@ -122,6 +122,9 @@ def e_toilet_status(toilet: Toilet | None) -> str:
     solid_mass = sum(
         item.mess for item in stock if isinstance(item, StoolToken) and not item.isGas
     )
+    gas_count = sum(
+        1 for item in stock if isinstance(item, StoolToken) and item.isGas
+    )
     gas_volume = sum(item.vol for item in stock if isinstance(item, StoolToken) and item.isGas)
     urine_volume = sum(
         item for item in stock if not isinstance(item, StoolToken) and isinstance(item, (int, float))
@@ -142,8 +145,9 @@ def e_toilet_status(toilet: Toilet | None) -> str:
         f"水阀{can_flush_text}，"
         f"臭味 {fixed(toilet.stink, 1)}/{fixed(toilet.StinkMax, 0)}"
         f"（{_stink_description(toilet.stink)}），"
-        f"内容物 {len(stock)} 个（固体 {fixed(solid_mass, 1)}g / 气体 {fixed(gas_volume, 1)}mL / "
+        f"储存内容 {toilet.stored_item_count()} 件（固体 {fixed(solid_mass, 1)}g / "
         f"尿液 {fixed(urine_volume, 1)}mL），"
+        f"气体 {gas_count} 个 / {fixed(gas_volume, 1)}mL（不计入厕所容量），"
         f"{overflow_str}"
     )
 
@@ -304,6 +308,7 @@ def e_agent_status(world: "World", body: "Body") -> str:
         f"（每 {body.DefenseRecoverDays} 天恢复 1），"
         f"失水阻力：{fixed(body.get_stool_dehydration_resistance(), 1)}",
         f"位置：{'在厕所' if body.inToilet else '不在厕所'}",
+        f"自动冲水：{'离开厕所后开启' if body.autoFlushToilet else '关闭（仅手动）'}",
         f"饱腹：{saturation_text}",
         vitamin_d_line,
         f"菜单：{'、'.join(item.displayName for item in body.Menu) if body.Menu else '空'}",
@@ -327,6 +332,7 @@ TIMELINE_KIND_LABELS: dict[str, str] = {
     "clog": "堵塞",
     "overflow": "溢出",
     "unblock": "疏通",
+    "autoEat": "自动选食",
 }
 
 
@@ -402,9 +408,12 @@ def e_timeline(
     return "\n".join(lines)
 
 
-def e_preset_list(settings: "WorldSettings") -> str:
+def e_preset_list(world: "World") -> str:
+    settings = world.settings
+    custom_count = len(world.customConsumables)
     lines = [
-        f"预设消耗物（{len(PRESET_FACTORIES)} 种，Duplication={js_num(settings.Duplication)}）："
+        f"预设消耗物（{len(PRESET_FACTORIES)} 种内置 + {custom_count} 种自定义，"
+        f"Duplication={js_num(settings.Duplication)}）："
     ]
     for name, factory in PRESET_FACTORIES.items():
         c = factory(settings)
@@ -432,5 +441,14 @@ def e_preset_list(settings: "WorldSettings") -> str:
                 f"（{fixed(c.GasPoss, 0)}%/份）；"
                 f"尿 {fixed(c.urination * settings.Duplication, 0)}mL"
             )
-        lines.append(f"- {name}：{detail}")
+        lines.append(
+            f"- {name}{'（自动选择）' if name in world.autoSelectPresets else ''}：{detail}"
+        )
+    for c in world.customConsumables:
+        stool = preview_stool(c, settings)
+        lines.append(
+            f"- [自定义] {c.displayName}{'（自动选择）' if c.autoSelect else ''}：{c.nutrition}；"
+            f"饱和度 {fixed(c.saturation, 1)}；固体 {fixed(stool.mess, 1)}g；"
+            f"{c.DefaultSlice} 口/份，每口 {c.TakeInterval} tick，消化 {c.DigestElapse} tick"
+        )
     return "\n".join(lines)

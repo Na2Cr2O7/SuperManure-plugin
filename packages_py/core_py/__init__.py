@@ -17,6 +17,18 @@ compatibility contract. Methods use ``snake_case``; TypeScript-compatible
 from __future__ import annotations
 
 from .body import Body
+from .catalog import (
+    AutoSelectCandidate,
+    CatalogMutationResult,
+    auto_select_candidates,
+    create_consumables_for_world,
+    default_auto_select_preset_names,
+    delete_custom_consumable,
+    get_custom_consumable,
+    is_builtin_preset_name,
+    save_custom_consumable,
+    set_consumable_auto_select,
+)
 from .commands import (
     EAppendToDiningTable,
     EMenuSelect,
@@ -33,7 +45,14 @@ from .commands import (
     e_unblock,
     eat_preset,
 )
-from .constants import DAY_TICKS, SNAPSHOT_VERSION
+from .constants import (
+    AUTO_EAT_HUNGER_TARGET,
+    AUTO_EAT_HUNGER_THRESHOLD,
+    AUTO_EAT_MEAL_TARGET,
+    DAY_TICKS,
+    MEAL_TICKS,
+    SNAPSHOT_VERSION,
+)
 from .consumables import (
     Consumable,
     ConsumableRegistry,
@@ -141,6 +160,7 @@ from .stool import (
     token_deque_to_array,
 )
 from .summary import (
+    build_role_state_report,
     dining_table_item_key,
     get_body_summary,
     get_preset_summaries,
@@ -175,6 +195,10 @@ __all__ = [
     # constants / util / rng
     "DAY_TICKS",
     "SNAPSHOT_VERSION",
+    "MEAL_TICKS",
+    "AUTO_EAT_HUNGER_THRESHOLD",
+    "AUTO_EAT_HUNGER_TARGET",
+    "AUTO_EAT_MEAL_TARGET",
     "Deque",
     "round_to",
     "clamp",
@@ -266,6 +290,17 @@ __all__ = [
     "create_presets",
     "register_presets",
     "preview_stool",
+    # catalog
+    "AutoSelectCandidate",
+    "CatalogMutationResult",
+    "is_builtin_preset_name",
+    "default_auto_select_preset_names",
+    "get_custom_consumable",
+    "create_consumables_for_world",
+    "auto_select_candidates",
+    "save_custom_consumable",
+    "delete_custom_consumable",
+    "set_consumable_auto_select",
     # schema
     "SETTINGS_GROUPS",
     "SettingsValidationError",
@@ -303,6 +338,7 @@ __all__ = [
     "large_intestine_token_key",
     "get_body_summary",
     "get_preset_summaries",
+    "build_role_state_report",
     "STAT_SPECS",
     "CreativeResult",
     "apply_creative",
@@ -320,6 +356,15 @@ import inspect as _inspect  # noqa: E402
 runOperation = run_operation
 getBodySummary = get_body_summary
 getPresetSummaries = get_preset_summaries
+buildRoleStateReport = build_role_state_report
+isBuiltinPresetName = is_builtin_preset_name
+defaultAutoSelectPresetNames = default_auto_select_preset_names
+getCustomConsumable = get_custom_consumable
+createConsumablesForWorld = create_consumables_for_world
+autoSelectCandidates = auto_select_candidates
+saveCustomConsumable = save_custom_consumable
+deleteCustomConsumable = delete_custom_consumable
+setConsumableAutoSelect = set_consumable_auto_select
 applySettingsPatch = apply_settings_patch
 getSettingsValues = get_settings_values
 allSettingsFields = all_settings_fields
@@ -436,6 +481,7 @@ _CLASS_ALIASES: dict[type, dict[str, str]] = {
     Toilet: {
         "report_event": "reportEvent",
         "add_to_stock": "addToStock",
+        "stored_item_count": "storedItemCount",
         "odor_load": "odorLoad",
         "to_json": "toJSON",
         "from_json": "fromJSON",

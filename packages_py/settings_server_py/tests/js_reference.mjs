@@ -1,8 +1,8 @@
 // Generates the cross-language parity fixture for settings_server_py from the
 // TypeScript settings server. Run from the repo root:
-//   node settings_server_py/tests/js_reference.mjs > settings_server_py/tests/fixtures/backend_reference.json
-import { World } from '../../packages/core/dist/src/index.js';
-import { WorldSettingsBackend } from '../../packages/settings-server/dist/src/index.js';
+//   node packages_py/settings_server_py/tests/js_reference.mjs > packages_py/settings_server_py/tests/fixtures/backend_reference.json
+import { World } from '../../../packages/core/dist/src/index.js';
+import { WorldSettingsBackend } from '../../../packages/settings-server/dist/src/index.js';
 
 const clone = (value) => (value === undefined ? null : JSON.parse(JSON.stringify(value)));
 const out = {};
@@ -115,6 +115,37 @@ const out = {};
       fluidP: 70,
       skatole: 5,
     }),
+  );
+
+  out.catalogSave = clone(
+    await backend.action('save_custom_consumable', {
+      custom: {
+        displayName: '测试饭团',
+        nutrition: {
+          carbohydrate: 20, protein: 5, fat: 3,
+          vitaminD: 0, hydrogenoxide: 80, fiber: 2,
+        },
+        defaultSlice: 4, takeInterval: 5, digestElapse: 7,
+        bristol: 4.5, gasPoss: 12, gasVol: 130,
+        urineRatio: 0.3, autoSelect: true,
+      },
+    }),
+  );
+  out.catalogSetAuto = clone(
+    await backend.action('set_auto_select', { name: '白米饭', enabled: false }),
+  );
+  out.catalogSetCustomAuto = clone(
+    await backend.action('set_auto_select', { name: '测试饭团', enabled: false }),
+  );
+  out.catalogInvalidSave = clone(
+    await backend.action('save_custom_consumable', { custom: { displayName: '白米饭' } }),
+  );
+  out.bootstrapAfterCatalog = clone(await backend.getBootstrap());
+  out.catalogDelete = clone(
+    await backend.action('delete_custom_consumable', { name: '测试饭团' }),
+  );
+  out.catalogDeleteMissing = clone(
+    await backend.action('delete_custom_consumable', { name: '测试饭团' }),
   );
 
   out.narrateMissingId = clone(await backend.action('narrate', {}));

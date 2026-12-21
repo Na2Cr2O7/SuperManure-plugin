@@ -159,6 +159,47 @@ def build_reference() -> dict[str, Any]:
             },
         )
 
+        out["catalogSave"] = await backend.action(
+            "save_custom_consumable",
+            {
+                "custom": {
+                    "displayName": "测试饭团",
+                    "nutrition": {
+                        "carbohydrate": 20,
+                        "protein": 5,
+                        "fat": 3,
+                        "vitaminD": 0,
+                        "hydrogenoxide": 80,
+                        "fiber": 2,
+                    },
+                    "defaultSlice": 4,
+                    "takeInterval": 5,
+                    "digestElapse": 7,
+                    "bristol": 4.5,
+                    "gasPoss": 12,
+                    "gasVol": 130,
+                    "urineRatio": 0.3,
+                    "autoSelect": True,
+                }
+            },
+        )
+        out["catalogSetAuto"] = await backend.action(
+            "set_auto_select", {"name": "白米饭", "enabled": False}
+        )
+        out["catalogSetCustomAuto"] = await backend.action(
+            "set_auto_select", {"name": "测试饭团", "enabled": False}
+        )
+        out["catalogInvalidSave"] = await backend.action(
+            "save_custom_consumable", {"custom": {"displayName": "白米饭"}}
+        )
+        out["bootstrapAfterCatalog"] = await backend.get_bootstrap()
+        out["catalogDelete"] = await backend.action(
+            "delete_custom_consumable", {"name": "测试饭团"}
+        )
+        out["catalogDeleteMissing"] = await backend.action(
+            "delete_custom_consumable", {"name": "测试饭团"}
+        )
+
         out["narrateMissingId"] = await backend.action("narrate", {})
         out["narrateNullId"] = await backend.action("narrate", {"eventId": None})
         out["narrateStringId"] = await backend.action("narrate", {"eventId": "1"})

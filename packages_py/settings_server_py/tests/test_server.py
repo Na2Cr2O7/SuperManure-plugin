@@ -1157,7 +1157,7 @@ class SettingsServerFactoryTest(unittest.TestCase):
             ["7.css", "app.js", "index.html", "style.css"],
         )
         canonical = (
-            Path(__file__).resolve().parents[2]
+            Path(__file__).resolve().parents[3]
             / "packages"
             / "settings-server"
             / "ui"

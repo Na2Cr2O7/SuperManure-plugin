@@ -8,8 +8,9 @@ from dataclasses import dataclass
 from typing import Any
 
 from .body import Body
+from .catalog import default_auto_select_preset_names, is_builtin_preset_name
 from .constants import SNAPSHOT_VERSION
-from .consumables import ConsumableRegistry, consumable_from_json
+from .consumables import Consumable, ConsumableRegistry, consumable_from_json
 from .defaults import (
     DEFAULT_DESCRIPTION,
     DEFAULT_NAME,
@@ -93,12 +94,18 @@ class World:
         self.registry = ConsumableRegistry()
         self.elapsed = 0
         self.nextEventId = 1
+        #: Insertion-ordered set of built-in names allowed for auto-selection.
+        self.autoSelectPresets: dict[str, None] = dict.fromkeys(
+            default_auto_select_preset_names(), None
+        )
+        self.customConsumables: list[Consumable] = []
         self._pendingNarrations: list[NarrationRequest] = []
 
     def _apply_settings(self, incoming: WorldSettings | dict[str, Any]) -> None:
         if isinstance(incoming, WorldSettings):
             values: dict[str, Any] = {
                 "tps": incoming.tps,
+                "autoEatEnabled": incoming.autoEatEnabled,
                 "Duplication": incoming.Duplication,
                 "oneDayNutrition": incoming.oneDayNutrition,
                 "MaxStoolTokensPerSplit": incoming.MaxStoolTokensPerSplit,
@@ -276,6 +283,7 @@ class World:
             "version": SNAPSHOT_VERSION,
             "settings": {
                 "tps": self.settings.tps,
+                "autoEatEnabled": self.settings.autoEatEnabled,
                 "Duplication": self.settings.Duplication,
                 "oneDayNutrition": self.settings.oneDayNutrition.to_json(),
                 "MaxStoolTokensPerSplit": self.settings.MaxStoolTokensPerSplit,
@@ -287,6 +295,8 @@ class World:
             "rngState": rng_state,
             "elapsed": self.elapsed,
             "nextEventId": self.nextEventId,
+            "autoSelectPresets": list(self.autoSelectPresets.keys()),
+            "customConsumables": [item.to_json() for item in self.customConsumables],
         }
 
     toJSON = to_json
@@ -304,6 +314,11 @@ class World:
         if isinstance(raw_settings, dict):
             st = raw_settings
             settings.tps = st["tps"] if st.get("tps") is not None else settings.tps
+            settings.autoEatEnabled = (
+                st["autoEatEnabled"]
+                if st.get("autoEatEnabled") is not None
+                else settings.autoEatEnabled
+            )
             settings.Duplication = (
                 st["Duplication"] if st.get("Duplication") is not None else settings.Duplication
             )
@@ -334,6 +349,31 @@ class World:
         world.elapsed = 0 if elapsed is None else elapsed
         next_event_id = data.get("nextEventId")
         world.nextEventId = 1 if next_event_id is None else next_event_id
+        raw_presets = data.get("autoSelectPresets")
+        if isinstance(raw_presets, list):
+            world.autoSelectPresets = dict.fromkeys(
+                name
+                for name in raw_presets
+                if isinstance(name, str) and is_builtin_preset_name(name)
+            )
+        else:
+            world.autoSelectPresets = dict.fromkeys(
+                default_auto_select_preset_names(), None
+            )
+        for raw_item in data.get("customConsumables") or []:
+            if not isinstance(raw_item, dict):
+                continue
+            item = consumable_from_json(raw_item)
+            if item.kind != "consumable" or item.displayName.strip() == "":
+                continue
+            if is_builtin_preset_name(item.displayName):
+                continue
+            if any(
+                existing.displayName == item.displayName
+                for existing in world.customConsumables
+            ):
+                continue
+            world.customConsumables.append(item)
         for raw_body in data.get("bodies") or []:
             body = Body.from_json(world, raw_body)
             world.bodies[body.id] = body

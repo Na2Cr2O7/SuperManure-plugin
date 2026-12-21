@@ -1,0 +1,65 @@
+{
+  "metadata": {
+    "display_name": "SuperManure",
+    "short_desc": "Digestion and excretion simulation with lazy narration, AstrBot persona reuse and a standalone settings page.",
+    "desc": "AstrBot adapter for SuperManure (Super Fertilizer Plugin): drives the digestion and excretion simulation, narrates timeline events through AstrBot models and personas, and exposes a standalone settings page."
+  },
+  "config": {
+    "enabled": {
+      "description": "Enable world ticking",
+      "hint": "Turn off to stop automatic ticks (queries, narration and settings stay available); equivalent to pausing. Enabled by default."
+    },
+    "narrationProviderId": {
+      "description": "Narration model",
+      "hint": "Used only for background text generation when clicking “Generate narration” on the SuperManure settings page; it does not affect AstrBot's main chat. Leave empty to follow AstrBot's current default chat model."
+    },
+    "narrationPersonaId": {
+      "description": "Narration persona",
+      "hint": "Narration combines this persona's prompt with the core narration system prompt before calling the model. Leave empty to follow AstrBot's current default persona."
+    },
+    "narrationMaxTokens": {
+      "description": "Narration max output (tokens)",
+      "hint": "Maximum output tokens per narration request, default 1024 (range 64–32768). Responses truncated by max-tokens retry with a higher limit (up to 3 times); still-truncated output fails without saving partial text."
+    },
+    "settingsPort": {
+      "description": "Standalone settings page port",
+      "hint": "Starting port on 127.0.0.1 for the standalone settings page; it advances automatically when occupied. Reload the plugin after changing it."
+    },
+    "dataDir": {
+      "description": "Data directory (optional)",
+      "hint": "Where world.json and the settings access token are stored. Leave empty to use AstrBot's plugin data directory data/plugin_data/supermanure; relative paths resolve against it. Reload the plugin after changing it."
+    }
+  },
+  "views": {
+    "panel": {
+      "title": "SuperManure",
+      "description": "View simulation status, get the standalone settings page link, and pause/resume/reset the world.",
+      "status_title": "Simulation status",
+      "refresh": "Refresh",
+      "pause": "Pause",
+      "resume": "Resume",
+      "reset": "Reset world",
+      "reset_confirm": "Reset the world? Body state, timeline and narration will be cleared. This cannot be undone.",
+      "save": "Save now",
+      "actions_title": "Actions",
+      "data_dir": "Data directory: ",
+      "running": "Running",
+      "paused": "Paused",
+      "disabled": "Ticking disabled",
+      "settings_title": "Standalone settings page",
+      "open_hint": "The standalone settings page runs on 127.0.0.1 and provides status, settings, timeline (narration generation) and presets. Because of the AstrBot plugin page sandbox this page cannot open a new tab directly: copy the link below and open it in a new browser tab.",
+      "copy_link": "Copy settings link",
+      "copied": "Link copied",
+      "copy_failed": "Copy failed; select and copy the link manually",
+      "link_unavailable": "Settings link not available yet",
+      "narration_title": "Narration model & persona",
+      "narration_hint": "Choose the narration model and persona in AstrBot's plugin configuration; leave them empty to follow AstrBot's current default chat model and default persona.",
+      "narration_provider": "Narration model",
+      "narration_persona": "Narration persona",
+      "follow_default": "Follow AstrBot default",
+      "link_token_note": "The link contains an access token; do not share it with untrusted people.",
+      "error_prefix": "Error: ",
+      "loading": "Loading…"
+    }
+  }
+}

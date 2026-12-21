@@ -1,0 +1,43 @@
+{
+  "enabled": {
+    "type": "bool",
+    "description": "启用世界推进",
+    "hint": "关闭后停止自动 tick（查询、叙事与设置仍可使用），等同于暂停；默认开启。",
+    "default": true
+  },
+  "narrationProviderId": {
+    "type": "string",
+    "description": "叙事模型",
+    "hint": "仅用于在 SuperManure 设置页点击“生成叙事”时的后台文本生成，不影响 AstrBot 主对话。留空跟随 AstrBot 当前默认对话模型。",
+    "default": "",
+    "_special": "select_provider"
+  },
+  "narrationPersonaId": {
+    "type": "string",
+    "description": "叙事人格",
+    "hint": "生成叙事时会先把所选人格的提示词与叙事系统提示词组合后再请求模型。留空跟随 AstrBot 当前默认人格。",
+    "default": "",
+    "_special": "select_persona"
+  },
+  "narrationMaxTokens": {
+    "type": "int",
+    "description": "叙事最大输出（tokens）",
+    "hint": "每次叙事生成请求的最大输出 tokens，默认 1024（范围 64–32768）。若返回因 max-tokens 被截断，会自动提高上限重试（最多 3 次）；仍被截断则报错且不保存截断文本。",
+    "default": 1024,
+    "min": 64,
+    "max": 32768,
+    "integer": true
+  },
+  "settingsPort": {
+    "type": "int",
+    "description": "独立设置页端口",
+    "hint": "独立设置页面服务监听 127.0.0.1 的起始端口；被占用时会自动顺延。修改后需重载插件生效。",
+    "default": 38471
+  },
+  "dataDir": {
+    "type": "string",
+    "description": "数据目录（可选）",
+    "hint": "保存 world.json 与设置访问令牌的位置。留空使用 AstrBot 插件数据目录 data/plugin_data/supermanure；相对路径相对该目录解析。修改后需重载插件生效。",
+    "default": ""
+  }
+}

@@ -46,6 +46,8 @@ class Consumable:
         )
         self.lastBiteTaken = False
         self.saturation = self.nutrition.saturation_factor()
+        #: Whether automatic hunger/meal selection may choose this consumable.
+        self.autoSelect = True
 
     def take(self, agent: "Body") -> bool:
         self.tick += 1
@@ -127,6 +129,7 @@ class Consumable:
             "urination": self.urination,
             "lastBiteTaken": self.lastBiteTaken,
             "saturation": self.saturation,
+            "autoSelect": self.autoSelect,
         }
         damage = getattr(self, "DamageValue", None)
         if damage is not None:
@@ -173,6 +176,7 @@ def consumable_from_json(raw: Mapping[str, Any] | None) -> Consumable:
     item.urination = _coalesce(raw.get("urination"), item.urination)
     item.lastBiteTaken = _coalesce(raw.get("lastBiteTaken"), item.lastBiteTaken)
     item.saturation = _coalesce(raw.get("saturation"), item.saturation)
+    item.autoSelect = _coalesce(raw.get("autoSelect"), item.autoSelect)
     if raw.get("DamageValue") is not None:
         item.DamageValue = raw["DamageValue"]  # type: ignore[attr-defined]
     if raw.get("HealValue") is not None:
@@ -194,6 +198,7 @@ class GlycerinSuppository(Consumable):
         )
         super().__init__("开塞露", nutrition)
         self.kind = "glycerin"
+        self.autoSelect = False
         self.DamageValue = 120
         self.slice = 1
         self.DefaultSlice = 1
@@ -221,6 +226,7 @@ class Lactulose(Consumable):
         )
         super().__init__("乳果糖", nutrition)
         self.kind = "lactulose"
+        self.autoSelect = False
         self.DamageValue = 30
         self.slice = 30
         self.DefaultSlice = 30
@@ -249,6 +255,7 @@ class Montmorillonite(Consumable):
         )
         super().__init__("蒙脱石散", nutrition)
         self.kind = "montmorillonite"
+        self.autoSelect = False
         self.HealValue = 120
         self.slice = 1
         self.DefaultSlice = 1

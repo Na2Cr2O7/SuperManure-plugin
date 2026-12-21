@@ -213,9 +213,34 @@ class BodyTickTest(unittest.TestCase):
         world.tick(1)
         self.assertFalse(body.inToilet)
         assert body.toilet is not None
-        self.assertEqual(len(body.toilet.stock), 1)
+        # Leaving the toilet auto-flushes by default.
+        self.assertEqual(len(body.toilet.stock), 0)
+        self.assertEqual(body.toilet.stored_item_count(), 0)
         self.assertTrue(any(event.kind == "defecate" for event in body.timeline.events))
         self.assertTrue(any("排出大便" in event.text for event in body.timeline.events))
+        self.assertTrue(
+            any(
+                event.kind == "flush" and event.text.startswith("自动冲水")
+                for event in body.timeline.events
+            )
+        )
+
+    def test_auto_flush_can_be_disabled(self) -> None:
+        world = new_world()
+        body = new_body(world)
+        body.autoFlushToilet = False
+        body.urination = 0
+        body.largeIntestine.push(
+            core.StoolToken({"mess": 350, "vol": 0, "fluidP": 70, "bristolStoolScale": 570})
+        )
+        world.tick(1)
+        world.tick(1)
+        self.assertFalse(body.inToilet)
+        assert body.toilet is not None
+        self.assertEqual(len(body.toilet.stock), 1)
+        self.assertFalse(
+            any(event.kind == "flush" for event in body.timeline.events)
+        )
 
     def test_large_intestine_trimming_preserves_mass(self) -> None:
         world = new_world()
@@ -643,6 +668,281 @@ class SummaryCreativeOpsTest(unittest.TestCase):
         self.assertIn("预设消耗物（27 种", text)
         for name in names:
             self.assertIn(name, text)
+
+
+class CatalogAndAutoEatTest(unittest.TestCase):
+    def test_custom_consumables_support_crud_eating_switches_and_snapshots(self) -> None:
+        world = new_world()
+        body = new_body(world)
+        initial = core.get_preset_summaries(world)
+        self.assertEqual(len(initial), 27)
+        self.assertTrue(next(p for p in initial if p["name"] == "白米饭")["autoSelect"])
+        self.assertFalse(next(p for p in initial if p["name"] == "开塞露")["autoSelect"])
+        self.assertFalse(next(p for p in initial if p["name"] == "轰炸大炸鸡")["autoSelect"])
+
+        custom = {
+            "displayName": "测试饭团",
+            "nutrition": {
+                "carbohydrate": 20, "protein": 5, "fat": 3,
+                "vitaminD": 0, "hydrogenoxide": 80, "fiber": 2,
+            },
+            "defaultSlice": 4, "takeInterval": 5, "digestElapse": 7,
+            "bristol": 4.5, "gasPoss": 12, "gasVol": 130,
+            "urineRatio": 0.3, "autoSelect": True,
+        }
+        result = core.run_operation(world, body.id, "save_custom_consumable", {"custom": custom})
+        self.assertTrue(result.ok)
+        summaries = core.get_preset_summaries(world)
+        added = next(p for p in summaries if p["name"] == "测试饭团")
+        self.assertEqual(added["source"], "custom")
+        self.assertTrue(added["autoSelect"])
+        self.assertEqual(added["bristolStoolScale"], 450)
+        self.assertEqual(added["slice"], 4)
+        self.assertEqual(added["takeInterval"], 5)
+        self.assertEqual(added["digestElapse"], 7)
+        self.assertIn("糖类:20g", added["nutritionText"])
+        self.assertAlmostEqual(added["solidMass"], 9.89, places=9)
+
+        self.assertTrue(core.run_operation(world, body.id, "eat", {"preset": "测试饭团", "count": 1}).ok)
+        self.assertEqual(body.diningTable.back().displayName, "测试饭团")
+        self.assertTrue(core.run_operation(world, body.id, "preview_stool", {"preset": "测试饭团"}).ok)
+        self.assertTrue(
+            core.run_operation(
+                world, body.id, "creative",
+                {"creative": {"type": "add", "target": "stomach", "preset": "测试饭团", "count": 1}},
+            ).ok
+        )
+        self.assertEqual(body.stomach.back().displayName, "测试饭团")
+
+        self.assertTrue(core.run_operation(world, body.id, "set_auto_select", {"name": "测试饭团", "enabled": False}).ok)
+        self.assertTrue(core.run_operation(world, body.id, "set_auto_select", {"name": "白米饭", "enabled": False}).ok)
+        self.assertFalse(core.run_operation(world, body.id, "set_auto_select", {"name": "不存在", "enabled": True}).ok)
+        summaries = core.get_preset_summaries(world)
+        self.assertFalse(next(p for p in summaries if p["name"] == "测试饭团")["autoSelect"])
+        self.assertFalse(next(p for p in summaries if p["name"] == "白米饭")["autoSelect"])
+
+        snapshot = json.loads(json.dumps(world.to_json()))
+        restored = core.World.from_json(snapshot)
+        self.assertEqual(restored.to_json(), world.to_json())
+        restored_summaries = core.get_preset_summaries(restored)
+        self.assertFalse(next(p for p in restored_summaries if p["name"] == "测试饭团")["autoSelect"])
+        self.assertFalse(next(p for p in restored_summaries if p["name"] == "白米饭")["autoSelect"])
+
+        self.assertFalse(
+            core.run_operation(
+                world, body.id, "save_custom_consumable",
+                {"custom": {**custom, "displayName": "白米饭"}},
+            ).ok
+        )
+        self.assertFalse(
+            core.run_operation(
+                world, body.id, "save_custom_consumable",
+                {"custom": {**custom, "displayName": "测试饭团"}},
+            ).ok
+        )
+        self.assertTrue(
+            core.run_operation(
+                world, body.id, "save_custom_consumable",
+                {"custom": {**custom, "displayName": "升级饭团", "originalName": "测试饭团", "autoSelect": True}},
+            ).ok
+        )
+        summaries = core.get_preset_summaries(world)
+        self.assertFalse(any(p["name"] == "测试饭团" for p in summaries))
+        self.assertTrue(next(p for p in summaries if p["name"] == "升级饭团")["autoSelect"])
+        self.assertTrue(core.run_operation(world, body.id, "delete_custom_consumable", {"name": "升级饭团"}).ok)
+        self.assertFalse(any(p["name"] == "升级饭团" for p in core.get_preset_summaries(world)))
+        self.assertFalse(core.run_operation(world, body.id, "delete_custom_consumable", {"name": "升级饭团"}).ok)
+
+    def test_auto_select_follows_hunger_and_meal_targets_and_only_uses_enabled_foods(self) -> None:
+        world = new_world(7)
+        body = new_body(world)
+        world.autoSelectPresets.clear()
+        add = core.run_operation(
+            world, body.id, "save_custom_consumable",
+            {
+                "custom": {
+                    "displayName": "小饼干",
+                    "nutrition": {
+                        "carbohydrate": 10, "protein": 0, "fat": 0,
+                        "vitaminD": 0, "hydrogenoxide": 0, "fiber": 0,
+                    },
+                    "defaultSlice": 1, "takeInterval": 1, "digestElapse": 100,
+                    "bristol": 4, "gasPoss": 0, "gasVol": 0,
+                    "urineRatio": 0, "autoSelect": True,
+                }
+            },
+        )
+        self.assertTrue(add.ok)
+
+        body.saturation = 19
+        world.tick(1)
+        self.assertEqual(body.autoEatTarget, 30)
+        restored = core.World.from_json(json.loads(json.dumps(world.to_json())))
+        self.assertEqual(restored.bodies["default"].autoEatTarget, 30)
+        self.assertGreaterEqual(body.saturation, 30)
+        self.assertTrue(
+            any(
+                event.kind == "autoEat" and event.data.get("reason") == "hunger"
+                and event.data.get("target") == 30
+                for event in body.timeline.events
+            )
+        )
+        world.tick(1)
+        self.assertIsNone(body.autoEatTarget)
+
+        body.saturation = 29
+        body.diningTable.clear()
+        world.tick(1)
+        self.assertIsNone(body.autoEatTarget)
+        self.assertEqual(len(body.diningTable), 0)
+
+        body.saturation = 25
+        body.day = 0
+        body.dayTick = core.MEAL_TICKS[1] - 1
+        body.diningTable.clear()
+        world.tick(1)
+        self.assertEqual(body.autoEatTarget, 90)
+        self.assertTrue(
+            any(
+                event.kind == "autoEat" and event.data.get("reason") == "meal"
+                and event.data.get("target") == 90
+                for event in body.timeline.events
+            )
+        )
+        for _ in range(12):
+            if body.autoEatTarget is None:
+                break
+            world.tick(1)
+        self.assertIsNone(body.autoEatTarget)
+        self.assertGreaterEqual(body.saturation, 90)
+
+        body.saturation = 10
+        world.autoSelectPresets.clear()
+        world.customConsumables[0].autoSelect = False
+        body.diningTable.clear()
+        world.tick(1)
+        self.assertEqual(body.autoEatTarget, 30)
+        self.assertEqual(len(body.diningTable), 0)
+        world.customConsumables[0].autoSelect = True
+        world.tick(1)
+        self.assertTrue(
+            any(
+                event.kind == "autoEat" and event.data.get("name") == "小饼干"
+                for event in body.timeline.events
+            )
+        )
+        report = core.build_role_state_report(world, body.id)
+        self.assertIn("角色：N", report)
+        self.assertIn("自动进餐", report)
+
+        auto_eat_count = sum(1 for event in body.timeline.events if event.kind == "autoEat")
+        body.saturation = 10
+        body.diningTable.clear()
+        world.settings.autoEatEnabled = False
+        world.tick(1)
+        self.assertIsNone(body.autoEatTarget)
+        self.assertEqual(len(body.diningTable), 0)
+        self.assertEqual(
+            sum(1 for event in body.timeline.events if event.kind == "autoEat"),
+            auto_eat_count,
+        )
+        self.assertIn("总开关关闭", core.build_role_state_report(world, body.id))
+        world.settings.autoEatEnabled = True
+        world.tick(1)
+        self.assertEqual(body.autoEatTarget, 30)
+        self.assertGreater(
+            sum(1 for event in body.timeline.events if event.kind == "autoEat"),
+            auto_eat_count,
+        )
+
+    def test_gas_in_the_toilet_is_not_counted_toward_capacity_or_stored_content_count(self) -> None:
+        toilet = core.Toilet()
+        toilet.MaxStockStool = 1000
+        toilet.add_to_stock(core.StoolToken({"isGas": True, "vol": 5000, "skatole": 10}))
+        self.assertEqual(len(toilet.overflow), 0)
+        self.assertEqual(toilet.stored_item_count(), 0)
+        toilet.add_to_stock(
+            core.StoolToken({"mess": 1000, "vol": 0, "bristolStoolScale": 570})
+        )
+        self.assertEqual(len(toilet.overflow), 0)
+        self.assertEqual(toilet.stored_item_count(), 1)
+        toilet.add_to_stock(core.StoolToken({"mess": 1, "vol": 0, "bristolStoolScale": 570}))
+        self.assertEqual(len(toilet.overflow), 1)
+        self.assertEqual(toilet.stored_item_count(), 1)
+        self.assertGreater(toilet.odor_load(), 0)
+        flushed = toilet.flush()
+        self.assertIsNotNone(flushed)
+        assert flushed is not None
+        self.assertEqual(flushed.gasVolume, 5000)
+        self.assertEqual(flushed.solidMass, 1000)
+
+        world = new_world()
+        body = new_body(world)
+        assert body.toilet is not None
+        body.toilet.add_to_stock(core.StoolToken({"isGas": True, "vol": 5000, "skatole": 10}))
+        body.toilet.add_to_stock(
+            core.StoolToken({"mess": 100, "vol": 0, "bristolStoolScale": 570})
+        )
+        summary = core.get_body_summary(world, body.id)
+        self.assertEqual(summary["toilet"]["stockCount"], 1)
+        self.assertEqual(summary["toilet"]["gasCount"], 1)
+        self.assertEqual(summary["toilet"]["gasVolume"], 5000)
+
+    def test_auto_flush_clears_the_toilet_after_leaving_and_reports_blocked_attempts(self) -> None:
+        world = new_world()
+        body = new_body(world)
+        self.assertTrue(body.autoFlushToilet)
+        body.urination = 150
+        body.UrinaryBladderReflact = 100
+        world.tick(1)
+        self.assertTrue(body.inToilet)
+        world.tick(1)
+        self.assertFalse(body.inToilet)
+        assert body.toilet is not None
+        self.assertEqual(len(body.toilet.stock), 0)
+        first_auto_flush = next(
+            (
+                event
+                for event in body.timeline.events
+                if event.kind == "flush"
+                and event.data.get("auto") is True
+                and event.data.get("failed") is not True
+            ),
+            None,
+        )
+        self.assertIsNotNone(first_auto_flush)
+        assert first_auto_flush is not None
+        self.assertTrue(first_auto_flush.text.startswith("自动冲水："))
+
+        before_disabled = sum(
+            1 for event in body.timeline.events if event.kind == "flush"
+        )
+        body.autoFlushToilet = False
+        body.urination = 150
+        world.tick(2)
+        self.assertFalse(body.inToilet)
+        self.assertEqual(len(body.toilet.stock), 1)
+        self.assertEqual(
+            sum(1 for event in body.timeline.events if event.kind == "flush"),
+            before_disabled,
+        )
+
+        body.autoFlushToilet = True
+        body.toilet.CanFlush = False
+        body.urination = 150
+        world.tick(2)
+        self.assertFalse(body.inToilet)
+        self.assertEqual(len(body.toilet.stock), 2)
+        failed = [
+            event
+            for event in body.timeline.events
+            if event.kind == "flush"
+            and event.data.get("auto") is True
+            and event.data.get("failed") is True
+        ]
+        self.assertEqual(len(failed), 1)
+        self.assertEqual(failed[0].data.get("reason"), "noWater")
+        self.assertTrue(failed[0].text.startswith("自动冲水失败："))
 
 
 class CompatAliasTest(unittest.TestCase):

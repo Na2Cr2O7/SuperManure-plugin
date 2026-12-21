@@ -36,7 +36,8 @@ for request in world.take_narration_requests():
 
 | Python 模块 | 对应 TS 模块 | 职责 |
 |---|---|---|
-| `constants.py` | `constants.ts` | `DAY_TICKS = 86400`、`SNAPSHOT_VERSION = 1` |
+| `constants.py` | `constants.ts` | `DAY_TICKS = 86400`、`SNAPSHOT_VERSION = 1`、正餐时刻（`MEAL_TICKS`）与自动进餐阈值 |
+| `catalog.py` | `catalog.ts` | 自定义消耗物 CRUD、内置/自定义候选项、逐项自动选择开关、`create_consumables_for_world` |
 | `util.py` | `util.ts` | `Deque`、`fixed`（JS `toFixed` 语义）、`round_to`、`format_hms`、路径读写、JS 数字/布尔字符串化 |
 | `rng.py` | `rng.ts` | `SeededRng`（mulberry32 位级一致，状态可入快照） |
 | `nutrition.py` | `nutrition.ts` | 营养字段、便量系数、饱腹系数 |
@@ -63,7 +64,8 @@ for request in world.take_narration_requests():
 ## 适配器需要的公开入口
 
 - 世界与时间：`World(seed=...)`、`world.ensure_body()`、`world.tick(n)`、`world.reset(seed)`、`world.to_json()` / `World.from_json(raw)`。
-- 模型工具统一入口：`run_operation(world, body_id, operation, params)`，返回 `OperationResult(ok, text, data)`（`to_dict()` 可直接 JSON 化）。操作名见 `OPERATION_NAMES`：`status`、`timeline`、`presets`、`registry`、`toilet`、`toilet_available`、`flush`、`unblock`、`eat`、`append_registry`、`preview_stool`、`world_settings`、`ticker`、`creative`。常见业务错误会转换为 `ok=False` 的结果而非抛异常。
+- 模型工具统一入口：`run_operation(world, body_id, operation, params)`，返回 `OperationResult(ok, text, data)`（`to_dict()` 可直接 JSON 化）。操作名见 `OPERATION_NAMES`：`status`、`timeline`、`presets`、`registry`、`toilet`、`toilet_available`、`flush`、`unblock`、`eat`、`append_registry`、`preview_stool`、`world_settings`、`ticker`、`creative`、`save_custom_consumable`、`delete_custom_consumable`、`set_auto_select`。常见业务错误会转换为 `ok=False` 的结果而非抛异常。
+- 状态注入文本：`build_role_state_report(world, body_id)` 返回可注入宿主对话上下文的多行角色状态简报（不修改世界、不调用模型），同时有 `buildRoleStateReport` 别名。
 - 设置 schema/页面数据：`SETTINGS_GROUPS`（纯 dict/list，可直接 `json.dumps`）、`all_settings_fields()`、`get_settings_values(world, body_id)`、`apply_settings_patch(world, body_id, patch)`（返回 `ApplySettingsResult`，支持 `.to_dict()`；任一项校验失败则整体不应用）。`timeline.maxEvents` 类型的联动规则已在补丁应用内处理。
 - 结构化摘要：`get_body_summary(world, body_id)`、`get_preset_summaries(world)`、`TIMELINE_KIND_LABELS`；队列项带稳定 `key`，供创造模式删除时做一次性校验。
 - 创造模式：`apply_creative(world, body_id, request)`（或 `run_operation(..., "creative", {"creative": {...}})`）、`e_creative_status(world, body_id)`。
@@ -79,7 +81,7 @@ for request in world.take_narration_requests():
 
 ## 兼容性要点（与 `packages/core/AGENTS.md` 一致）
 
-1. **tick 顺序不能改**：`dayTick` 结算 → 肠防御恢复 → 饱腹衰减 → 进食 → 消化 → 大肠蠕动 → 大肠整理/自动排气 → 反射/失禁/如厕判定 → 马桶 tick。
+1. **tick 顺序不能改**：`dayTick` 结算 → 肠防御恢复 → 饱腹衰减 → 自动选食 → 进食 → 消化 → 大肠蠕动 → 大肠整理/自动排气 → 反射/失禁/如厕判定 → 马桶 tick。
 2. **拼写错误的字段名保留**：`UrinaryBladderReflact`、`DefualtTrimTime`、`DefecationReflact`、`antiBowelSyndrome` 等被快照、设置 ID 和测试引用，不要"顺手修正"。
 3. **RNG 消耗顺序一致**：`Consumable.digest()` 即使 `GasPoss == 0` 也会调用一次 `rng.random()`，与 TS 版保持相同随机序列。
 4. **文本数值格式按 JS 语义**：`fixed()` 复现 `Number.prototype.toFixed`（正数半值远离零、按精确二进制值），`js_num()` / `js_bool()` 用于模板插值，保证状态/时间线/命令文本与 JS 输出逐字一致。
@@ -92,7 +94,7 @@ for request in world.take_narration_requests():
 在仓库根目录执行（本仓库自带解释器为 `ProjectPython/python.exe`）：
 
 ```bash
-# 单元测试 + 跨语言 parity 测试（共 22 项）
+# 单元测试 + 跨语言 parity 测试（共 27 项）
 ProjectPython/python.exe -m unittest discover -s core_py/tests -t . -v
 ```
 

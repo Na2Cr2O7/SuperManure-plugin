@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>超级肥料插件</title>
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <main class="page">
+      <header class="page-header">
+        <div class="brand">
+          <img class="brand-icon" src="./icon.svg" alt="" width="40" height="40" />
+          <div>
+            <h1 data-i18n="views.panel.title">超级肥料插件</h1>
+            <p class="subtitle">SuperManure · AstrBot 适配器</p>
+          </div>
+        </div>
+        <div class="header-actions">
+          <span id="state-badge" class="badge" data-i18n="views.panel.loading">加载中…</span>
+          <button id="refresh-btn" class="btn" type="button" data-i18n="views.panel.refresh">刷新</button>
+        </div>
+      </header>
+
+      <div id="error-banner" class="banner error" role="alert" hidden></div>
+
+      <section class="grid">
+        <article class="card status-card">
+          <div class="card-head">
+            <h2 data-i18n="views.panel.status_title">模拟状态</h2>
+            <span id="body-name" class="pill">—</span>
+          </div>
+          <dl class="stats">
+            <div><dt>身体</dt><dd id="stat-body">—</dd></div>
+            <div><dt>世界时钟</dt><dd id="stat-world">—</dd></div>
+            <div><dt>饱腹度</dt><dd id="stat-saturation">—</dd></div>
+            <div><dt>膀胱</dt><dd id="stat-urination">—</dd></div>
+            <div><dt>餐桌 / 胃内</dt><dd id="stat-food">—</dd></div>
+            <div><dt>大肠固体 / 气体</dt><dd id="stat-intestine">—</dd></div>
+            <div><dt>时间线</dt><dd id="stat-timeline">—</dd></div>
+            <div><dt>厕所</dt><dd id="stat-toilet">—</dd></div>
+            <div><dt>待生成叙事</dt><dd id="stat-pending">—</dd></div>
+          </dl>
+          <pre id="ticker" class="ticker">—</pre>
+          <p id="last-message" class="note" hidden></p>
+          <p id="last-error" class="note error-text" hidden></p>
+        </article>
+
+        <article class="card settings-card">
+          <div class="card-head">
+            <h2 data-i18n="views.panel.settings_title">独立设置页面</h2>
+          </div>
+          <p class="hint" data-i18n="views.panel.open_hint">
+            独立设置页运行在本机 127.0.0.1，包含状态、设置、时间线（生成叙事）和预设等完整界面。受 AstrBot
+            插件页沙箱限制，本页无法直接打开新标签页：请复制下面的链接，在浏览器的新标签页中打开。
+          </p>
+          <div class="link-row">
+            <input id="settings-link" class="link-input" type="text" readonly
+              data-i18n-placeholder="views.panel.link_unavailable" placeholder="暂未取得设置页链接" />
+            <button id="copy-btn" class="btn primary" type="button" data-i18n="views.panel.copy_link">复制设置页链接</button>
+          </div>
+          <p id="copy-feedback" class="feedback" hidden></p>
+          <p class="hint token-note" data-i18n="views.panel.link_token_note">
+            链接包含访问令牌，请勿分享给不可信的人。
+          </p>
+        </article>
+
+        <article class="card narration-card">
+          <div class="card-head">
+            <h2 data-i18n="views.panel.narration_title">叙事模型与人格</h2>
+          </div>
+          <dl class="stats compact">
+            <div>
+              <dt data-i18n="views.panel.narration_provider">叙事模型</dt>
+              <dd id="narration-provider">—</dd>
+            </div>
+            <div>
+              <dt data-i18n="views.panel.narration_persona">叙事人格</dt>
+              <dd id="narration-persona">—</dd>
+            </div>
+          </dl>
+          <p class="hint" data-i18n="views.panel.narration_hint">
+            叙事模型与人格在 AstrBot 的插件配置中选择；留空时跟随 AstrBot 当前默认对话模型与默认人格。
+          </p>
+        </article>
+
+        <article class="card actions-card">
+          <div class="card-head">
+            <h2 data-i18n="views.panel.actions_title">操作</h2>
+          </div>
+          <div class="actions">
+            <button id="toggle-pause-btn" class="btn primary" type="button" data-i18n="views.panel.pause">暂停</button>
+            <button id="save-btn" class="btn" type="button" data-i18n="views.panel.save">立即保存</button>
+            <button id="reset-btn" class="btn danger" type="button" data-i18n="views.panel.reset">重置世界</button>
+          </div>
+          <p class="hint">
+            <span data-i18n="views.panel.data_dir">数据目录：</span><code id="data-dir">—</code>
+          </p>
+        </article>
+      </section>
+    </main>
+    <script type="module" src="./app.js"></script>
+  </body>
+</html>

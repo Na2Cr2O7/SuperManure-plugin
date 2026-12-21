@@ -552,24 +552,52 @@ class WorldSettingsBackend:
                 "message": result_narration.text,
                 "status": self._build_status(),
             }
-        if action in ("flush", "unblock", "append_registry", "eat"):
+        if action in (
+            "flush",
+            "unblock",
+            "append_registry",
+            "eat",
+            "save_custom_consumable",
+            "delete_custom_consumable",
+            "set_auto_select",
+        ):
             params: dict[str, Any] = {}
             preset = args.get("preset")
             if isinstance(preset, str):
                 params["preset"] = preset
+            name = args.get("name")
+            if isinstance(name, str):
+                params["name"] = name
             count = args.get("count")
             if not isinstance(count, bool) and isinstance(count, (int, float, str)):
                 params["count"] = count
+            if "custom" in args:
+                params["custom"] = args.get("custom")
+            enabled = args.get("enabled")
+            if isinstance(enabled, bool):
+                params["enabled"] = enabled
             result_op: OperationResult = run_operation(
                 self.world, self._body_id(), action, params
             )
             if result_op.ok:
                 await self._save()
-            return {
+            catalog_changed = action in (
+                "save_custom_consumable",
+                "delete_custom_consumable",
+                "set_auto_select",
+            )
+            response: dict[str, Any] = {
                 "ok": result_op.ok,
                 "message": result_op.text,
                 "status": self._build_status(),
             }
+            if catalog_changed and result_op.ok:
+                data: dict[str, Any] = (
+                    dict(result_op.data) if isinstance(result_op.data, dict) else {}
+                )
+                data["presets"] = get_preset_summaries(self.world)
+                response["data"] = data
+            return response  # type: ignore[return-value]
         return {"ok": False, "message": f"未知操作：{action}"}
 
     # TypeScript-compatible method aliases (snake_case is canonical).

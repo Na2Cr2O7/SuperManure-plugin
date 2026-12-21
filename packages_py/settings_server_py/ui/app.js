@@ -10,6 +10,21 @@
     { key: 'intestineDefense', label: '肠防御' },
     { key: 'toiletHealth', label: '厕所健康' },
   ];
+  const CUSTOM_FOOD_DEFAULTS = {
+    carbohydrate: 20,
+    protein: 5,
+    fat: 3,
+    vitaminD: 0,
+    water: 100,
+    fiber: 1,
+    defaultSlice: 20,
+    takeInterval: 12,
+    digestElapse: 30,
+    bristol: 5.7,
+    gasPoss: 25,
+    gasVol: 200,
+    urineRatio: 0.25,
+  };
 
   const state = {
     schema: [],
@@ -142,6 +157,8 @@
     });
     const pause = $('pause-toggle');
     if (pause) pause.disabled = disabled || !state.status;
+    const masterAutoEat = $('auto-eat-enabled');
+    if (masterAutoEat) masterAutoEat.disabled = disabled;
   }
 
   function setFormDisabled(disabled) {
@@ -256,7 +273,7 @@
     const cards = [
       statCard('身体', body.name, formatDayTime(body.day, body.dayTick)),
       statCard('世界时钟', `${formatNumber(world.elapsed)} tick`, `TPS ${formatNumber(world.tps)} · 叙事按需生成`),
-      statCard('饱和度', formatNumber(body.saturation, 1), body.inToilet ? '在厕所' : '不在厕所', {
+      statCard('饱和度', formatNumber(body.saturation, 1), `${body.inToilet ? '在厕所' : '不在厕所'}${typeof body.autoEatTarget === 'number' ? ` · 自动进餐目标 ≥${formatNumber(body.autoEatTarget, 0)}` : ''}`, {
         progress: Math.min(100, body.saturation),
       }),
       statCard('大肠固体', `${formatNumber(body.solidMass, 1)} g`, `便意阈值 ${formatNumber(body.defecationReflact)} g · ${body.solidTokenCount} token`, {
@@ -928,23 +945,25 @@
     }
     const table = el('table', { className: 'data-table' });
     table.append(el('colgroup', null,
-      el('col', { style: 'width:19%' }),
+      el('col', { style: 'width:16%' }),
+      el('col', { style: 'width:8%' }),
+      el('col', { style: 'width:50%' }),
       el('col', { style: 'width:9%' }),
-      el('col', { style: 'width:58%' }),
-      el('col', { style: 'width:14%' }),
+      el('col', { style: 'width:17%' }),
     ));
     table.append(el('thead', null,
       el('tr', null,
         el('th', { scope: 'col', text: '名称' }),
         el('th', { scope: 'col', text: '类型' }),
         el('th', { scope: 'col', text: '详情' }),
+        el('th', { scope: 'col', text: '允许自动选择' }),
         el('th', { scope: 'col', text: '操作' }),
       ),
     ));
     const tbody = el('tbody');
-    for (const preset of state.presets) {
+    for (const [index, preset] of state.presets.entries()) {
       const kindLabel = preset.kind === 'glycerin' || preset.kind === 'lactulose' || preset.kind === 'montmorillonite'
-        ? '药品' : '食物';
+        ? '药品' : (preset.source === 'custom' ? '自定义食物' : '食物');
       const details = [];
       details.push(el('div', { text: preset.nutritionText }));
       if (preset.effect) {
@@ -959,21 +978,179 @@
         className: 'hint',
         text: `${preset.slice} 口 · 每口间隔 ${preset.takeInterval} tick · 消化 ${preset.digestElapse} tick`,
       }));
-      tbody.append(el('tr', null,
-        el('td', null, el('strong', { text: preset.displayName })),
-        el('td', { text: kindLabel }),
-        el('td', null, details),
-        el('td', null, el('button', {
+      const rowActions = [
+        el('button', {
           type: 'button',
           className: 'js-action',
           text: '加入餐桌 1 份',
           onClick: () => doAction('eat', { preset: preset.name, count: 1 }, `已向餐桌加入「${preset.displayName}」。`),
-        })),
+        }),
+      ];
+      if (preset.source === 'custom') {
+        rowActions.push(el('button', {
+          type: 'button',
+          className: 'js-action',
+          text: '删除',
+          onClick: () => removeCustomFood(preset),
+        }));
+      }
+      const autoSelectId = `preset-auto-select-${index}`;
+      tbody.append(el('tr', null,
+        el('td', null, el('strong', { text: preset.displayName }), preset.source === 'custom' ? el('div', { className: 'hint', text: '自定义' }) : null),
+        el('td', { text: kindLabel }),
+        el('td', null, details),
+        el('td', { className: 'preset-auto' }, el('span', { className: 'check-control' },
+          el('input', {
+            id: autoSelectId,
+            type: 'checkbox',
+            checked: Boolean(preset.autoSelect),
+            'aria-label': `允许自动选择 ${preset.displayName}`,
+            onChange: (event) => togglePresetAutoSelect(preset, event.target),
+          }),
+          el('label', {
+            for: autoSelectId,
+            'aria-label': `允许自动选择 ${preset.displayName}`,
+            title: `允许自动选择 ${preset.displayName}`,
+          }),
+        )),
+        el('td', null, el('div', { className: 'preset-actions' }, rowActions)),
       ));
     }
     table.append(tbody);
     container.append(el('div', { className: 'table-scroll has-scrollbar' }, table));
     applyActionState();
+  }
+
+  function resetCustomFoodForm() {
+    $('custom-food-name').value = '';
+    const numeric = [
+      ['custom-food-carbohydrate', 'carbohydrate'],
+      ['custom-food-protein', 'protein'],
+      ['custom-food-fat', 'fat'],
+      ['custom-food-vitaminD', 'vitaminD'],
+      ['custom-food-water', 'water'],
+      ['custom-food-fiber', 'fiber'],
+      ['custom-food-default-slice', 'defaultSlice'],
+      ['custom-food-take-interval', 'takeInterval'],
+      ['custom-food-digest-elapse', 'digestElapse'],
+      ['custom-food-bristol', 'bristol'],
+      ['custom-food-gas-poss', 'gasPoss'],
+      ['custom-food-gas-vol', 'gasVol'],
+      ['custom-food-urine-ratio', 'urineRatio'],
+    ];
+    for (const [id, key] of numeric) $(id).value = String(CUSTOM_FOOD_DEFAULTS[key]);
+    $('custom-food-auto-select').checked = true;
+  }
+
+  function syncAutoEatEnabledControls() {
+    const enabled = state.values['world.autoEatEnabled'] !== false;
+    const master = $('auto-eat-enabled');
+    if (master) master.checked = enabled;
+    const formControl = document.querySelector('#settings-form [data-field="world.autoEatEnabled"]');
+    if (formControl instanceof HTMLInputElement && formControl.type === 'checkbox') {
+      formControl.checked = enabled;
+    }
+  }
+
+  async function toggleAutoEatEnabled(checkbox) {
+    if (state.actionBusy || state.saving || !state.loaded) {
+      checkbox.checked = !checkbox.checked;
+      return;
+    }
+    const enabled = checkbox.checked;
+    checkbox.disabled = true;
+    try {
+      const result = await api('/api/settings', {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Supermanure-Request': '1',
+        },
+        body: JSON.stringify({ patch: { 'world.autoEatEnabled': enabled } }),
+      });
+      if (result.ok === false) {
+        const detail = Array.isArray(result.errors)
+          ? result.errors.map((item) => `${item.field}: ${item.message}`).join('；')
+          : '设置未应用';
+        throw new Error(detail);
+      }
+      state.values = result.values || {
+        ...state.values,
+        'world.autoEatEnabled': enabled,
+      };
+      syncAutoEatEnabledControls();
+      toast(`已${enabled ? '开启' : '关闭'}自动选择食物。`, 'ok');
+    } catch (error) {
+      checkbox.checked = !enabled;
+      if (error.status === 401) showConnectionWarning(AUTH_WARNING);
+      toast(error.message || String(error), 'error');
+    } finally {
+      applyActionState();
+    }
+  }
+
+  function readCustomFoodNumber(id, label) {
+    const raw = $(id).value.trim();
+    if (raw === '') throw new Error(`${label}不能为空。`);
+    const value = Number(raw);
+    if (!Number.isFinite(value)) throw new Error(`${label}必须是数字。`);
+    return value;
+  }
+
+  async function saveCustomFood() {
+    try {
+      const name = $('custom-food-name').value.trim();
+      if (name === '') throw new Error('请填写自定义食物名称。');
+      const custom = {
+        displayName: name,
+        nutrition: {
+          carbohydrate: readCustomFoodNumber('custom-food-carbohydrate', '碳水化合物'),
+          protein: readCustomFoodNumber('custom-food-protein', '蛋白质'),
+          fat: readCustomFoodNumber('custom-food-fat', '脂肪'),
+          vitaminD: readCustomFoodNumber('custom-food-vitaminD', '维生素D'),
+          hydrogenoxide: readCustomFoodNumber('custom-food-water', '水'),
+          fiber: readCustomFoodNumber('custom-food-fiber', '膳食纤维'),
+        },
+        defaultSlice: readCustomFoodNumber('custom-food-default-slice', '每份口数'),
+        takeInterval: readCustomFoodNumber('custom-food-take-interval', '每口间隔'),
+        digestElapse: readCustomFoodNumber('custom-food-digest-elapse', '每口消化耗时'),
+        bristol: readCustomFoodNumber('custom-food-bristol', '布里斯托等级'),
+        gasPoss: readCustomFoodNumber('custom-food-gas-poss', '产气概率'),
+        gasVol: readCustomFoodNumber('custom-food-gas-vol', '满产气量'),
+        urineRatio: readCustomFoodNumber('custom-food-urine-ratio', '尿液比例'),
+        autoSelect: $('custom-food-auto-select').checked,
+      };
+      const result = await doAction(
+        'save_custom_consumable',
+        { custom },
+        `已添加自定义食物「${name}」。`,
+      );
+      if (!result) return;
+      resetCustomFoodForm();
+      const details = $('custom-food-details');
+      if (details) details.open = false;
+    } catch (error) {
+      toast(error.message || String(error), 'error');
+    }
+  }
+
+  async function togglePresetAutoSelect(preset, checkbox) {
+    const enabled = checkbox.checked;
+    const result = await doAction(
+      'set_auto_select',
+      { name: preset.name, enabled },
+      `已${enabled ? '允许' : '禁止'}自动选择「${preset.displayName}」。`,
+    );
+    if (!result) checkbox.checked = !enabled;
+  }
+
+  async function removeCustomFood(preset) {
+    if (!window.confirm(`确定删除自定义食物「${preset.displayName}」吗？已加入餐桌或消化道的内容不受影响。`)) return;
+    await doAction(
+      'delete_custom_consumable',
+      { name: preset.name },
+      `已删除自定义食物「${preset.displayName}」。`,
+    );
   }
 
   function populateTimelineKinds() {
@@ -1260,6 +1437,7 @@
     renderAdapterInfo();
     renderStatus();
     renderForm();
+    syncAutoEatEnabledControls();
     renderPresets();
     populateCreativePresets();
     syncCreativeInputsFromStatus(state.status);
@@ -1290,6 +1468,11 @@
         renderStatus();
       } else {
         await refreshStatus();
+      }
+      if (result.data && Array.isArray(result.data.presets)) {
+        state.presets = result.data.presets;
+        renderPresets();
+        populateCreativePresets();
       }
       applyActionState();
       toast(successMessage || result.message || '完成。', 'ok');
@@ -1340,6 +1523,7 @@
       saveButton.textContent = '应用并保存';
       await refreshStatus();
       renderForm();
+      syncAutoEatEnabledControls();
       const firstControl = document.querySelector('#settings-form input, #settings-form select, #settings-form textarea');
       if (firstControl) firstControl.focus({ preventScroll: true });
       toast(`已应用并保存（${(result.applied || []).length} 项）。`, 'ok');
@@ -1423,6 +1607,7 @@
     $('save-settings').addEventListener('click', saveSettings);
     $('reset-form').addEventListener('click', () => {
       renderForm();
+      syncAutoEatEnabledControls();
       toast('已还原未应用的修改。', '');
     });
     $('show-advanced').addEventListener('change', (event) => {
@@ -1511,6 +1696,14 @@
     $('creative-clear-dining').addEventListener('click', () => clearCreativeTarget('diningTable', '餐桌'));
     $('creative-clear-stomach').addEventListener('click', () => clearCreativeTarget('stomach', '胃'));
     $('creative-clear-large').addEventListener('click', () => clearCreativeTarget('largeIntestine', '大肠'));
+    $('custom-food-save').addEventListener('click', saveCustomFood);
+    $('custom-food-cancel').addEventListener('click', () => {
+      resetCustomFoodForm();
+      toast('已清空自定义食物表单。', '');
+    });
+    $('auto-eat-enabled').addEventListener('change', (event) => {
+      toggleAutoEatEnabled(event.target);
+    });
 
     window.addEventListener('beforeunload', (event) => {
       if (!state.dirty && !creativeInputsDifferFromBaseline()) return;

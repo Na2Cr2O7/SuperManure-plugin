@@ -36,6 +36,7 @@ def _make(
     bristolStoolScale: float | None = None,
     UrineRatio: float | None = None,
     urination: float | None = None,
+    autoSelect: bool | None = None,
 ) -> Consumable:
     c = Consumable(display_name, nutrition, urination)
     c.DefaultSlice = 20 if DefaultSlice is None else DefaultSlice
@@ -46,6 +47,7 @@ def _make(
     c.GasVol = 200.0 if GasVol is None else GasVol
     c.bristolStoolScale = 570 if bristolStoolScale is None else bristolStoolScale
     c.UrineRatio = 0.25 if UrineRatio is None else UrineRatio
+    c.autoSelect = True if autoSelect is None else autoSelect
     if urination is None:
         c.urination = nutrition.hydrogenoxide * c.UrineRatio
     return c
@@ -409,6 +411,7 @@ def recommended_daily(settings: WorldSettings | None = None) -> Consumable:
                 "fiber": need.fiber,
             }
         ),
+        autoSelect=False,
     )
 
 
@@ -427,6 +430,7 @@ def maximum_carbohydrate(settings: WorldSettings | None = None) -> Consumable:
         ),
         GasPoss=10,
         GasVol=120,
+        autoSelect=False,
     )
 
 
@@ -449,6 +453,7 @@ def nuclear_cod_liver_oil(settings: WorldSettings | None = None) -> Consumable:
         GasPoss=0,
         GasVol=0,
         bristolStoolScale=BRISTOL_TOKEN_DEFAULT,
+        autoSelect=False,
     )
 
 
@@ -468,6 +473,7 @@ def bomb_fired_chicken(settings: WorldSettings | None = None) -> Consumable:
         GasPoss=8,
         GasVol=100,
         bristolStoolScale=400,
+        autoSelect=False,
     )
 
 
@@ -487,6 +493,7 @@ def energetic_protein(settings: WorldSettings | None = None) -> Consumable:
         GasPoss=8,
         GasVol=100,
         bristolStoolScale=400,
+        autoSelect=False,
     )
 
 
@@ -508,6 +515,7 @@ def big_water(settings: WorldSettings | None = None) -> Consumable:
         DigestElapse=10,
         GasPoss=0,
         GasVol=0,
+        autoSelect=False,
     )
 
 
@@ -524,6 +532,7 @@ def super_fiber_supplement(settings: WorldSettings | None = None) -> Consumable:
                 "fiber": 700,
             }
         ),
+        autoSelect=False,
     )
 
 

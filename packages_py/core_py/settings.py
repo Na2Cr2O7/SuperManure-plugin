@@ -8,6 +8,7 @@ from .prompts import DEFAULT_NARRATION_SYSTEM_PROMPT
 
 class WorldSettings:
     tps: float = 20
+    autoEatEnabled: bool = True
     Duplication: float = 1
     oneDayNutrition: Nutrition
     MaxStoolTokensPerSplit: int = 2000
@@ -17,6 +18,7 @@ class WorldSettings:
     def __init__(
         self,
         tps: float | None = None,
+        autoEatEnabled: bool | None = None,
         Duplication: float | None = None,
         oneDayNutrition: Nutrition | dict | None = None,
         MaxStoolTokensPerSplit: int | None = None,
@@ -24,6 +26,7 @@ class WorldSettings:
         narrationSystemPrompt: str | None = None,
     ) -> None:
         self.tps = 20 if tps is None else tps
+        self.autoEatEnabled = True if autoEatEnabled is None else autoEatEnabled
         self.Duplication = 1 if Duplication is None else Duplication
         self.oneDayNutrition = (
             Nutrition() if oneDayNutrition is None else Nutrition.from_data(oneDayNutrition)
@@ -41,6 +44,7 @@ class WorldSettings:
     def to_json(self) -> dict:
         return {
             "tps": self.tps,
+            "autoEatEnabled": self.autoEatEnabled,
             "Duplication": self.Duplication,
             "oneDayNutrition": self.oneDayNutrition.to_json(),
             "MaxStoolTokensPerSplit": self.MaxStoolTokensPerSplit,

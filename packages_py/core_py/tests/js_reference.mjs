@@ -1,5 +1,5 @@
 // Generates the cross-language parity fixture from the TypeScript core.
-// Usage (from repo root): node core_py/tests/js_reference.mjs > core_py/tests/fixtures/reference.json
+// Usage (from repo root): node packages_py/core_py/tests/js_reference.mjs > packages_py/core_py/tests/fixtures/reference.json
 import {
   World,
   SeededRng,
@@ -14,6 +14,7 @@ import {
   applyCreative,
   ECreativeStatus,
   runOperation,
+  buildRoleStateReport,
   upgradeLegacyDefaults,
   presetNames,
   DEFAULT_NAME,
@@ -21,7 +22,7 @@ import {
   LEGACY_NARRATION_SYSTEM_PROMPT,
   DEFAULT_NARRATION_SYSTEM_PROMPT,
   SETTINGS_GROUPS,
-} from '../../packages/core/dist/src/index.js';
+} from '../../../packages/core/dist/src/index.js';
 
 const clone = (x) => JSON.parse(JSON.stringify(x));
 const out = {};
@@ -291,7 +292,7 @@ const out = {};
     // StoolToken merge vs Body static merge
     const left = new StoolToken({ mess: 100, fluidP: 70, skatole: 10, bristolStoolScale: 400, elapsed: 3 });
     const right = new StoolToken({ mess: 300, fluidP: 50, skatole: 30, bristolStoolScale: 600, elapsed: 5 });
-    out.tokenMerge = { merge: left.merge(right).toJSON(), static: (await import('../../packages/core/dist/src/index.js')).Body._mergeTokens([left, right]).toJSON() };
+    out.tokenMerge = { merge: left.merge(right).toJSON(), static: (await import('../../../packages/core/dist/src/index.js')).Body._mergeTokens([left, right]).toJSON() };
 
     // normalization of event timestamps after day change
     b5.day = 1;
@@ -299,6 +300,80 @@ const out = {};
     const ev = b5.recordEvent('text', '跨天事件');
     out.crossDayEvent = ev.toJSON();
     worldResetCheck(w5, b5);
+  }
+
+  // ------------------------------------------------------------ auto eat / flush
+  {
+    const wa = new World({ seed: 7 });
+    const ba = wa.ensureBody();
+    ba.saturation = 10;
+    ba.dayTick = 44999; // next tick is 12:30, a meal opportunity
+    wa.tick(1);
+    out.autoEatSnap = clone(wa.toJSON());
+    out.autoEatReport = buildRoleStateReport(wa, ba.id);
+    out.autoEatStatus = runOperation(wa, ba.id, 'status').text;
+    out.autoEatPresets = runOperation(wa, ba.id, 'presets').text;
+
+    const wf = new World({ seed: 8 });
+    const bf = wf.ensureBody();
+    bf.inToilet = true;
+    bf.toilet.addToStock(new StoolToken({ mess: 100, vol: 0, bristolStoolScale: 570, fluidP: 70, skatole: 5 }));
+    wf.tick(1);
+    out.autoFlushSnap = clone(wf.toJSON());
+    out.autoFlushStatus = runOperation(wf, bf.id, 'toilet').text;
+
+    // Disabled master switch must not auto-select.
+    const wd = new World({ seed: 7 });
+    const bd = wd.ensureBody();
+    wd.settings.autoEatEnabled = false;
+    bd.saturation = 10;
+    bd.dayTick = 44999;
+    wd.tick(1);
+    out.autoEatDisabledSnap = clone(wd.toJSON());
+    out.autoEatDisabledReport = buildRoleStateReport(wd, bd.id);
+  }
+
+  // ------------------------------------------------------------ catalog
+  {
+    const wc = new World({ seed: 21 });
+    const bc = wc.ensureBody();
+    const custom = {
+      displayName: '测试蜂蜜吐司',
+      nutrition: { carbohydrate: 30, protein: 6, fat: 4, vitaminD: 0, hydrogenoxide: 100, fiber: 2 },
+      defaultSlice: 10, takeInterval: 8, digestElapse: 20,
+      bristol: 5.5, gasPoss: 10, gasVol: 80, urineRatio: 0.3, autoSelect: true,
+    };
+    out.catalogSave = runOperation(wc, bc.id, 'save_custom_consumable', { custom });
+    out.catalogPresetSummary = getPresetSummaries(wc).at(-1);
+    out.catalogList = runOperation(wc, bc.id, 'presets').text;
+    out.catalogEat = runOperation(wc, bc.id, 'eat', { preset: '测试蜂蜜吐司', count: 2 });
+    out.catalogPreview = runOperation(wc, bc.id, 'preview_stool', { preset: '测试蜂蜜吐司' }).text;
+    out.catalogToggle = runOperation(wc, bc.id, 'set_auto_select', { name: '白米饭', enabled: false });
+    out.catalogToggle2 = runOperation(wc, bc.id, 'set_auto_select', { name: '测试蜂蜜吐司', enabled: false });
+    out.catalogSnap = clone(wc.toJSON());
+    out.catalogRoles = buildRoleStateReport(wc, bc.id);
+    out.catalogErrors = [
+      runOperation(wc, bc.id, 'save_custom_consumable', { custom: { displayName: '白米饭' } }),
+      runOperation(wc, bc.id, 'save_custom_consumable', { custom: { displayName: '测试蜂蜜吐司', nutrition: custom.nutrition } }),
+      runOperation(wc, bc.id, 'save_custom_consumable', { custom: { displayName: 'x', nutrition: { carbohydrate: 1 } } }),
+      runOperation(wc, bc.id, 'save_custom_consumable', { custom: { ...custom, displayName: '新名字', originalName: '不存在' } }),
+      runOperation(wc, bc.id, 'delete_custom_consumable', { name: '不存在' }),
+      runOperation(wc, bc.id, 'set_auto_select', { name: '不存在', enabled: true }),
+    ];
+    const wc2 = World.fromJSON(clone(wc.toJSON()));
+    out.catalogRestored = {
+      presets: getPresetSummaries(wc2).at(-1),
+      autoSelectPresets: Array.from(wc2.autoSelectPresets),
+      customCount: wc2.customConsumables.length,
+      eat: runOperation(wc2, bc.id, 'eat', { preset: '测试蜂蜜吐司' }).text,
+    };
+    const edited = runOperation(wc, bc.id, 'save_custom_consumable', {
+      custom: { ...custom, displayName: '测试蜂蜜吐司改', originalName: '测试蜂蜜吐司' },
+    });
+    out.catalogEdit = edited;
+    out.catalogAfterEdit = getPresetSummaries(wc).slice(-2);
+    out.catalogDelete = runOperation(wc, bc.id, 'delete_custom_consumable', { name: '测试蜂蜜吐司改' });
+    out.catalogAfterDelete = getPresetSummaries(wc).slice(-2);
   }
 
   out.mainOps = ops;

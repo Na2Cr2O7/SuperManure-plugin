@@ -6,6 +6,12 @@ import math
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any, Mapping
 
+from .catalog import (
+    create_consumables_for_world,
+    delete_custom_consumable,
+    save_custom_consumable,
+    set_consumable_auto_select,
+)
 from .commands import (
     e_append_to_dining_table,
     e_flush,
@@ -15,7 +21,7 @@ from .commands import (
     eat_preset,
 )
 from .creative import apply_creative, e_creative_status
-from .presets import create_preset, preview_stool
+from .presets import preview_stool
 from .status import (
     e_agent_status,
     e_preset_list,
@@ -46,6 +52,9 @@ OPERATION_NAMES = (
     "world_settings",
     "ticker",
     "creative",
+    "save_custom_consumable",
+    "delete_custom_consumable",
+    "set_auto_select",
 )
 
 
@@ -139,7 +148,7 @@ def run_operation(
             )
             return OperationResult(True, text)
         if operation == "presets":
-            return OperationResult(True, e_preset_list(world.settings))
+            return OperationResult(True, e_preset_list(world))
         if operation == "registry":
             return OperationResult(True, e_get_registry(world))
         if operation == "toilet":
@@ -172,7 +181,7 @@ def run_operation(
                 name = options.get("name")
             if not name:
                 return OperationResult(False, "缺少预设名（preset）。")
-            item = create_preset(name, 1, world.settings)[0]
+            item = create_consumables_for_world(world, name, 1)[0]
             token = preview_stool(item, world.settings)
             return OperationResult(
                 True,
@@ -189,6 +198,18 @@ def run_operation(
             if "creative" not in options:
                 return OperationResult(True, e_creative_status(world, body.id))
             result = apply_creative(world, body.id, options["creative"])
+            return OperationResult(result.ok, result.text, result.data)
+        if operation == "save_custom_consumable":
+            result = save_custom_consumable(world, options.get("custom"))
+            return OperationResult(result.ok, result.text, result.data)
+        if operation == "delete_custom_consumable":
+            result = delete_custom_consumable(world, options.get("name"))
+            return OperationResult(result.ok, result.text, result.data)
+        if operation == "set_auto_select":
+            name = options.get("name")
+            if name is None:
+                name = options.get("preset")
+            result = set_consumable_auto_select(world, name, options.get("enabled"))
             return OperationResult(result.ok, result.text, result.data)
         return OperationResult(
             False,

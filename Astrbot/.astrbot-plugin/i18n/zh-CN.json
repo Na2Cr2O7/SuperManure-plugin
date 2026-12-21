@@ -1,0 +1,65 @@
+{
+  "metadata": {
+    "display_name": "超级肥料插件",
+    "short_desc": "消化道与排泄模拟，支持时间线叙事、AstrBot 人格复用与独立设置页。",
+    "desc": "超级肥料插件（SuperManure）的 AstrBot 适配器：驱动消化道与排泄模拟，支持时间线叙事、复用 AstrBot 人格与独立设置页面。"
+  },
+  "config": {
+    "enabled": {
+      "description": "启用世界推进",
+      "hint": "关闭后停止自动 tick（查询、叙事与设置仍可使用），等同于暂停；默认开启。"
+    },
+    "narrationProviderId": {
+      "description": "叙事模型",
+      "hint": "仅用于在 SuperManure 设置页点击“生成叙事”时的后台文本生成，不影响 AstrBot 主对话。留空跟随 AstrBot 当前默认对话模型。"
+    },
+    "narrationPersonaId": {
+      "description": "叙事人格",
+      "hint": "生成叙事时会先把所选人格的提示词与叙事系统提示词组合后再请求模型。留空跟随 AstrBot 当前默认人格。"
+    },
+    "narrationMaxTokens": {
+      "description": "叙事最大输出（tokens）",
+      "hint": "每次叙事生成请求的最大输出 tokens，默认 1024（范围 64–32768）。若返回因 max-tokens 被截断，会自动提高上限重试（最多 3 次）；仍被截断则报错且不保存截断文本。"
+    },
+    "settingsPort": {
+      "description": "独立设置页端口",
+      "hint": "独立设置页面服务监听 127.0.0.1 的起始端口；被占用时会自动顺延。修改后需重载插件生效。"
+    },
+    "dataDir": {
+      "description": "数据目录（可选）",
+      "hint": "保存 world.json 与设置访问令牌的位置。留空使用 AstrBot 插件数据目录 data/plugin_data/supermanure；相对路径相对该目录解析。修改后需重载插件生效。"
+    }
+  },
+  "views": {
+    "panel": {
+      "title": "超级肥料插件",
+      "description": "查看模拟状态、获取独立设置页链接，并暂停/恢复/重置世界。",
+      "status_title": "模拟状态",
+      "refresh": "刷新",
+      "pause": "暂停",
+      "resume": "恢复",
+      "reset": "重置世界",
+      "reset_confirm": "确定要重置世界吗？当前身体状态、时间线与叙事都会被清空，且无法撤销。",
+      "save": "立即保存",
+      "actions_title": "操作",
+      "data_dir": "数据目录：",
+      "running": "运行中",
+      "paused": "已暂停",
+      "disabled": "已禁用推进",
+      "settings_title": "独立设置页面",
+      "open_hint": "独立设置页运行在本机 127.0.0.1，包含状态、设置、时间线（生成叙事）和预设等完整界面。受 AstrBot 插件页沙箱限制，本页无法直接打开新标签页：请复制下面的链接，在浏览器的新标签页中打开。",
+      "copy_link": "复制设置页链接",
+      "copied": "已复制链接",
+      "copy_failed": "复制失败，请手动选中链接复制",
+      "link_unavailable": "暂未取得设置页链接",
+      "narration_title": "叙事模型与人格",
+      "narration_hint": "叙事模型与人格在 AstrBot 的插件配置中选择；留空时跟随 AstrBot 当前默认对话模型与默认人格。",
+      "narration_provider": "叙事模型",
+      "narration_persona": "叙事人格",
+      "follow_default": "跟随 AstrBot 默认",
+      "link_token_note": "链接包含访问令牌，请勿分享给不可信的人。",
+      "error_prefix": "出错了：",
+      "loading": "加载中…"
+    }
+  }
+}

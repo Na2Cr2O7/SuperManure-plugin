@@ -94,6 +94,8 @@ core 不知道 DSH 的模型目录、设置服务端口或页面标签；适配�
 - `take()` 处理一口的进度、营养与饱腹度；`digest()` 在一口消化完时产生固体 token（可能产生气体 token）并增加尿量。两者共用 `tick`/`prevTick`，不要随意拆分。
 - `GlycerinSuppository`、`Lactulose`、`Montmorillonite` 是 `Consumable` 的子类，覆盖 `digest()` 并通过 `kind` 区分；新增子类时必须同时更新 `consumableFromJSON()`、`ConsumableJSON` 和测试。
 - `StoolToken` 的核心字段：`mess`（固体 g）、`vol`（气体 mL）、`isGas`、`fluidP`、`bristolStoolScale`（内部放大 100 倍，例如 570 表示 5.70）、`skatole`、`elapsed`、`dehydrationResistance`。肠内每 tick 脱水/增长粪臭素；气体和固体不能直接 `merge()`。
+- 布里斯托等级用 `describeBristolStoolScale(scale)` / `bristolStoolGrade(scale)` 转成 1–7 类型和简短质地说明（非整百值如 570 显示“接近 6 型”）；`formatDuration(seconds)` 把 tick 数格式化为“1小时50秒”这类自然中文时长。`Body.emit` 的事件文本、`stoolNarrationPrompt()` 和离开厕所汇总都要带上这些可读信息，不要只给等级数字或 `N tick`。
+- `StoolToken.defecateTicks()`：气体为 `ceil(vol / 200)`；固体以 7 级为 1 tick/g，其他等级沿用原相对尺度 `perGram = (700 / bristolStoolScale)^0.2`，再 `ceil(mess * perGram)`。不要再乘回原来的 10 倍基准。
 
 ### Toilet
 

@@ -137,6 +137,19 @@ export function formatHMS(seconds: number): string {
   return `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
 }
 
+/** Readable Chinese span, e.g. 3650 seconds -> "1小时50秒". */
+export function formatDuration(seconds: number): string {
+  const total = Math.max(0, Math.trunc(seconds));
+  const hours = Math.floor(total / 3600);
+  const minutes = Math.floor((total % 3600) / 60);
+  const secs = total % 60;
+  const parts: string[] = [];
+  if (hours > 0) parts.push(`${hours}小时`);
+  if (minutes > 0) parts.push(`${minutes}分钟`);
+  if (secs > 0 || parts.length === 0) parts.push(`${secs}秒`);
+  return parts.join('');
+}
+
 export type PathTarget = Record<string, unknown>;
 
 export function getByPath(target: unknown, path: string): unknown {

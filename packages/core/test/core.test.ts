@@ -15,8 +15,11 @@ import {
   World,
   applyCreative,
   applySettingsPatch,
+  bristolStoolGrade,
   buildRoleStateReport,
   createPreset,
+  describeBristolStoolScale,
+  formatDuration,
   getBodySummary,
   getPresetSummaries,
   getSettingsValues,
@@ -276,6 +279,20 @@ test('StoolToken ticks, merges by mass, and rejects mixed phases', () => {
   assert.throws(() => left.merge(new StoolToken({ isGas: true, mess: 0, vol: 50 })));
 });
 
+test('Bristol grades have readable explanations and duration formatting', () => {
+  assert.equal(formatDuration(0), '0秒');
+  assert.equal(formatDuration(60), '1分钟');
+  assert.equal(formatDuration(387), '6分钟27秒');
+  assert.equal(formatDuration(3600), '1小时');
+  assert.equal(formatDuration(3650), '1小时50秒');
+  assert.equal(bristolStoolGrade(700), 7);
+  assert.equal(bristolStoolGrade(570), 6);
+  assert.equal(describeBristolStoolScale(700), '7 型：水样，完全液体，不含固态物');
+  assert.equal(describeBristolStoolScale(570), '接近 6 型：蓬松的糊状，边缘不规则，无固定外形');
+  assert.equal(new StoolToken({ mess: 100, bristolStoolScale: 700 }).defecateTicks(), 100);
+  assert.equal(new StoolToken({ mess: 100, bristolStoolScale: 570 }).defecateTicks(), 105);
+});
+
 test('Toilet health, clogging, urine overflow, and unblock', () => {
   const light = new Toilet();
   light.addToStock(new StoolToken({ mess: 300, vol: 0, bristolStoolScale: 570 }));
@@ -425,8 +442,30 @@ test('Defecation reflex enters the toilet and emits per-token events', () => {
   world.tick(1);
   assert.equal(body.inToilet, false);
   assert.equal(body.toilet!.stock.length, 1);
+  const defecateEvent = body.timeline.events.find((event) => event.kind === 'defecate');
+  assert.ok(defecateEvent);
+  assert.ok(defecateEvent.text.includes('接近 6 型：'));
+  assert.ok(defecateEvent.text.includes('预计用时约'));
+  assert.ok(!defecateEvent.text.includes('365 tick'));
   assert.ok(body.timeline.events.some((event) => event.kind === 'defecate'));
   assert.ok(body.timeline.events.some((event) => event.text.includes('排出大便')));
+
+  assert.equal(world.requestNarrationForEvent(body.id, defecateEvent.id).ok, true);
+  const [defecateRequest] = world.takeNarrationRequests();
+  assert.ok(defecateRequest?.prompt.includes('接近 6 型：蓬松的糊状'));
+  assert.ok(defecateRequest?.prompt.includes('本次排出预计用时约'));
+  // Leaving-toilet prompts rebuild readable lines from data, even for old events.
+  defecateEvent.text = '排出大便 350.0g（布里斯托 5.70 级，含水率 70.0%，粪臭素 0.33），预计用时 365 tick';
+  const leave = body.timeline.events.find((event) => (
+    event.kind === 'toilet' && event.text === '离开厕所'
+  ));
+  assert.ok(leave);
+  assert.equal(world.requestNarrationForEvent(body.id, leave.id).ok, true);
+  const [visitRequest] = world.takeNarrationRequests();
+  assert.ok(visitRequest?.prompt.includes('接近 6 型：蓬松的糊状'));
+  assert.ok(visitRequest?.prompt.includes('预计用时约'));
+  assert.ok(!visitRequest?.prompt.includes('预计用时 365 tick'));
+  assert.ok(visitRequest?.prompt.includes('不要照抄 tick 或精确数字'));
 });
 
 test('Auto-flush clears the toilet after leaving and reports blocked attempts', () => {

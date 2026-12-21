@@ -6,8 +6,12 @@ import {
   urinateNarrationPrompt,
   urinaryIncontinenceNarrationPrompt,
 } from './prompts.js';
+import {
+  formatStoolEmission,
+  StoolToken,
+} from './stool.js';
 import type { TimelineEvent } from './timeline.js';
-import { formatHMS } from './util.js';
+import { formatDuration } from './util.js';
 
 type TimelineData = Record<string, unknown>;
 
@@ -40,7 +44,30 @@ function inToiletAt(body: Body, eventIndex: number, data: TimelineData): boolean
 
 function timeTextFromTicks(ticks: number | null): string {
   if (ticks === null || ticks <= 0) return '';
-  return `本次排出预计用时${ticks}tick（${formatHMS(ticks)}）。`;
+  return `本次排出预计用时约${formatDuration(ticks)}。`;
+}
+
+/** Rebuild a readable excretion line from structured data, including old events. */
+function visitEventText(item: TimelineEvent): string {
+  if (item.kind !== 'defecate') return item.text;
+  const data = item.data ?? {};
+  const mess = readNumber(data, 'mess');
+  const bristol = readNumber(data, 'bristolStoolScale');
+  if (mess === null || bristol === null) return item.text;
+  const stool = new StoolToken({
+    mess,
+    vol: 0,
+    isGas: false,
+    fluidP: readNumber(data, 'fluidP') ?? 0,
+    skatole: readNumber(data, 'skatole') ?? 0,
+    bristolStoolScale: bristol,
+    elapsed: readNumber(data, 'elapsed') ?? 0,
+  });
+  return formatStoolEmission(
+    stool,
+    readNumber(data, 'defecateTicks') ?? 0,
+    data.incontinent === true,
+  );
 }
 
 /**
@@ -60,10 +87,12 @@ function toiletVisitPrompt(body: Body, eventIndex: number): string | null {
   }
   if (startIndex < 0) return null;
   const visit = body.timeline.events.slice(startIndex, eventIndex + 1);
-  const actions = visit.map((item) => `- [${item.timestamp}] ${item.text}`).join('\n');
+  const actions = visit.map((item) => `- [${item.timestamp}] ${visitEventText(item)}`).join('\n');
   return (
     '你正在结束这次如厕，马上离开厕所。请把这次如厕期间发生的所有动作都纳入同一段叙事，'
-    + '按时间顺序连贯描述，不要遗漏，也不要写成逐条清单：\n'
+    + '按时间顺序连贯描述，不要遗漏，也不要写成逐条清单。'
+    + '事件记录中对布里斯托分级的说明请转化为形状、软硬等自然描述，预计用时请用自然语言表达，'
+    + '不要照抄 tick 或精确数字：\n'
     + actions
   );
 }

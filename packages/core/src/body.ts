@@ -12,7 +12,11 @@ import {
   type ConsumableJSON,
 } from './consumables.js';
 import { Nutrition, type NutritionData } from './nutrition.js';
-import { StoolToken, type StoolTokenData } from './stool.js';
+import {
+  formatStoolEmission,
+  StoolToken,
+  type StoolTokenData,
+} from './stool.js';
 import { Timeline, TimelineEvent, type TimelineEventJSON } from './timeline.js';
 import { Toilet, type ToiletData } from './toilet.js';
 import { Deque, fixed, pct } from './util.js';
@@ -615,18 +619,8 @@ export class Body {
   }
 
   emit(stool: StoolToken, defecateTicks = 0, incontinent = false): void {
-    let summary: string;
-    let kind: string;
-    if (stool.isGas) {
-      summary = `放屁 ${fixed(stool.vol, 1)}mL（粪臭素 ${fixed(stool.skatole, 2)}）`;
-      kind = 'flatulence';
-    } else {
-      summary = `排出大便 ${fixed(stool.mess, 1)}g（布里斯托 ${fixed(stool.bristolStoolScale / 100, 2)} 级，`
-        + `含水率 ${fixed(stool.fluidP, 1)}%，粪臭素 ${fixed(stool.skatole, 2)}）`;
-      kind = 'defecate';
-    }
-    if (defecateTicks > 0) summary += `，预计用时 ${defecateTicks} tick`;
-    if (incontinent) summary += '（失禁）';
+    const summary = formatStoolEmission(stool, defecateTicks, incontinent);
+    const kind = stool.isGas ? 'flatulence' : 'defecate';
     this.recordEvent(kind, summary, {
       isGas: stool.isGas,
       mess: stool.mess,

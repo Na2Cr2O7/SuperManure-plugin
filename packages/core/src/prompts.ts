@@ -6,6 +6,8 @@
  * Every template is deterministic except for the numbers supplied by callers.
  */
 
+import { describeBristolStoolScale } from './stool.js';
+
 /**
  * Shipped before narration was told to avoid parroting simulation numbers.
  * Kept only so untouched snapshots can be upgraded when loaded.
@@ -68,11 +70,12 @@ export function stoolNarrationPrompt(args: {
 }): string {
   return (
     `${args.name}要排出大便，质量${args.mess.toFixed(1)}g，`
-    + `布里斯托分类${(args.bristolStoolScale / 100).toFixed(2)}，`
+    + `布里斯托分类${(args.bristolStoolScale / 100).toFixed(2)}级（${describeBristolStoolScale(args.bristolStoolScale)}），`
     + `含水率${args.fluidP.toFixed(1)}%，粪臭素浓度${args.skatole.toFixed(2)}，`
     + `已在大肠停留${args.elapsed}tick。${args.timeText ?? ''}`
     + `当前在厕所:${args.inToilet}。是否失禁:${args.incontinent}。`
     + '正常一次排便质量约 200~500g。'
+    + '请把布里斯托分类写成质地、形状的自然描述，把预计用时写成自然语言，不要直接报出等级、tick 或单位。'
   );
 }
 

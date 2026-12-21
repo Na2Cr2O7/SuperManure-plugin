@@ -1,4 +1,47 @@
-import { Deque } from './util.js';
+import { Deque, fixed, formatDuration } from './util.js';
+
+export const BRISTOL_DESCRIPTIONS: readonly string[] = [
+  '',
+  '一颗颗硬球，像坚果，难以排出',
+  '香肠状，但表面凹凸不平，由硬块组成',
+  '香肠状，表面有裂纹',
+  '表面光滑、柔软的香蕉状',
+  '柔软的半固体小块，边缘较清晰',
+  '蓬松的糊状，边缘不规则，无固定外形',
+  '水样，完全液体，不含固态物',
+];
+
+/** Nearest Bristol grade (1–7) for the internal ×100 scale. */
+export function bristolStoolGrade(bristolStoolScale: number): number {
+  const value = Number.isFinite(bristolStoolScale) ? bristolStoolScale : 420;
+  return Math.min(7, Math.max(1, Math.round(value / 100)));
+}
+
+/** Short explanation for narration/status, carrying both grade and texture. */
+export function describeBristolStoolScale(bristolStoolScale: number): string {
+  const grade = bristolStoolGrade(bristolStoolScale);
+  const exact = Math.abs(bristolStoolScale - grade * 100) < 0.000001;
+  return `${exact ? '' : '接近 '}${grade} 型：${BRISTOL_DESCRIPTIONS[grade]}`;
+}
+
+/** Human-readable summary for one excretion event, shared by events and prompts. */
+export function formatStoolEmission(
+  stool: StoolToken,
+  defecateTicks = 0,
+  incontinent = false,
+): string {
+  let summary: string;
+  if (stool.isGas) {
+    summary = `放屁 ${fixed(stool.vol, 1)}mL（粪臭素 ${fixed(stool.skatole, 2)}）`;
+  } else {
+    summary = `排出大便 ${fixed(stool.mess, 1)}g（布里斯托 ${fixed(stool.bristolStoolScale / 100, 2)} 级，`
+      + `${describeBristolStoolScale(stool.bristolStoolScale)}，`
+      + `含水率 ${fixed(stool.fluidP, 1)}%，粪臭素 ${fixed(stool.skatole, 2)}）`;
+  }
+  if (defecateTicks > 0) summary += `，预计用时约${formatDuration(defecateTicks)}`;
+  if (incontinent) summary += '（失禁）';
+  return summary;
+}
 
 export interface StoolTokenData {
   fluidP: number;
@@ -124,7 +167,10 @@ export class StoolToken {
 
   defecateTicks(): number {
     if (this.isGas) return Math.ceil(this.vol / 200);
-    const perGram = 10 * Math.pow(700 / this.bristolStoolScale, 0.2);
+    // Type 7 (700) is the fastest: 1 tick per gram. Other grades keep the
+    // original relative scale via the 0.2 exponent.
+    const bristol = this.bristolStoolScale > 0 ? this.bristolStoolScale : 420;
+    const perGram = Math.pow(700 / bristol, 0.2);
     return Math.ceil(this.mess * perGram);
   }
 }

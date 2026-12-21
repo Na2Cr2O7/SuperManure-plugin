@@ -188,6 +188,7 @@ core 不知道 DSH 的模型目录、设置服务端口或页面标签；适配�
 - 队列项的 `key` 是稳定的内容元组（由 `summary.ts` 中 `diningTableItemKey`/`stomachItemKey`/`largeIntestineTokenKey` 计算，不是下标）。创造模式删除时会用 key 验证"读到的还是同一项"，避免队列变化后误删。改 key 计算方式会破坏前端防误删逻辑。
 - `PresetSummary` 也由 `summary.ts` 生成；预设在 `presets.ts` 中注册后应自动出现在列表里，但测试中的预设数量等断言也要更新。
 - `status.ts` 是给 Agent/文本命令的长文本渲染，`summary.ts` 是给 UI 的结构化数据；不要用一个的格式去改另一个。
+- `toilet.overflow` 是无界历史数组，`EToiletstatus` 必须只输出汇总量（各类数量/总量 + 最近 3 项），不要遍历并调用 `EStoolTokenstatus` 展开每项细节；否则一次 `status` 工具输出可达数万字符，挤爆模型上下文。
 
 ### 创造模式
 

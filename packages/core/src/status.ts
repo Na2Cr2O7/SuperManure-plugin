@@ -90,6 +90,42 @@ export function EStoolTokenstatus(token: StoolToken): string {
   ].join('\n');
 }
 
+function summarizeOverflow(toilet: Toilet): string {
+  if (toilet.overflow.length === 0) return '';
+  let solidCount = 0;
+  let solidMass = 0;
+  let gasCount = 0;
+  let gasVolume = 0;
+  let urineCount = 0;
+  let urineVolume = 0;
+  for (const item of toilet.overflow) {
+    if (item instanceof StoolToken) {
+      if (item.isGas) {
+        gasCount += 1;
+        gasVolume += item.vol;
+      } else {
+        solidCount += 1;
+        solidMass += item.mess;
+      }
+    } else {
+      urineCount += 1;
+      urineVolume += item;
+    }
+  }
+  const recent = toilet.overflow.slice(-3).map((item) => {
+    if (item instanceof StoolToken) {
+      return item.isGas
+        ? `气体 ${fixed(item.vol, 1)}mL`
+        : `固体 ${fixed(item.mess, 1)}g（${(item.bristolStoolScale / 100).toFixed(2)} 级）`;
+    }
+    return `尿液 ${fixed(item, 1)}mL`;
+  }).join('、');
+  return `溢出：共 ${toilet.overflow.length} 项（固体 ${solidCount} 个 / ${fixed(solidMass, 1)}g，`
+    + `尿液 ${urineCount} 次 / ${fixed(urineVolume, 1)}mL，`
+    + `气体 ${gasCount} 个 / ${fixed(gasVolume, 1)}mL）；`
+    + `最近 ${Math.min(3, toilet.overflow.length)} 项：${recent}`;
+}
+
 export function EToiletstatus(toilet: Toilet | null): string {
   if (toilet === null) return '厕所：无（已移除）';
   const state = toilet.locked ? '已堵塞' : '可用';
@@ -110,14 +146,7 @@ export function EToiletstatus(toilet: Toilet | null): string {
     (sum, item) => sum + (item instanceof StoolToken && item.isGas ? 1 : 0),
     0,
   );
-  let overflowStr = '';
-  if (toilet.overflow.length > 0) {
-    const parts = toilet.overflow.map((item) => {
-      if (item instanceof StoolToken) return EStoolTokenstatus(item);
-      return `尿液 ${fixed(item, 1)}mL`;
-    });
-    overflowStr = `溢出:[${parts.join(', ')}]`;
-  }
+  const overflowStr = summarizeOverflow(toilet);
   return (
     `厕所：${state}，健康值 ${fixed(toilet.health, 1)}/100，堵塞因子 ${toilet.DefaultCloggedFactor}，`
     + `水阀${toilet.CanFlush ? '可用' : '关闭（停水中）'}，`

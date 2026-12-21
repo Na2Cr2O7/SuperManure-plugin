@@ -333,6 +333,26 @@ test('Gas in the toilet is not counted toward capacity or stored-content count',
   assert.equal(summary.toilet?.gasVolume, 5000);
 });
 
+test('Status summarizes overflow instead of dumping every overflow token', () => {
+  const world = newWorld();
+  const body = newBody(world);
+  const toilet = body.toilet!;
+  toilet.MaxStockStool = 10;
+  for (let index = 0; index < 100; index += 1) {
+    toilet.addToStock(new StoolToken({ mess: 21, vol: 0, bristolStoolScale: 570 }));
+    toilet.addToStock(15);
+  }
+  assert.equal(toilet.overflow.length, 200);
+  const status = runOperation(world, body.id, 'status');
+  assert.equal(status.ok, true);
+  assert.ok(status.text.includes('溢出：共 200 项'));
+  assert.ok(status.text.includes('固体 100 个 / 2100.0g'));
+  assert.ok(status.text.includes('尿液 100 次 / 1490.0mL'));
+  assert.ok(status.text.includes('最近 3 项：'));
+  assert.ok(!status.text.includes('已停留'));
+  assert.ok(status.text.length < 3500, `status text is too long: ${status.text.length}`);
+});
+
 test('Consumable.digest applies Duplication and vitamin D excess', () => {
   const world = newWorld();
   world.settings.Duplication = 2;

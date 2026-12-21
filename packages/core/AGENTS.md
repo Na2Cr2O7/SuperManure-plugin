@@ -98,6 +98,7 @@ core 不知道 DSH 的模型目录、设置服务端口或页面标签；适配�
 ### Toilet
 
 - `health` 表示堵塞程度/健康值（到 0 通常意味着堵塞并上锁）；`locked` 可手动锁定，`CanFlush` 可停水；`stock` 存尿液或粪便，`overflow` 记录溢出的内容。
+- `MaxStockStool` 按两类分别检查：固体按 `mess`（g）、尿液按 mL；**气体 token 不计入厕所容量**，仅保留在 `stock` 中用于臭味与冲水展示。`Toilet.storedItemCount()` 和 `BodySummary.toilet.stockCount` 只数固体/尿液条目，气体另有 `gasCount`；不要因气体体积触发 overflow 或按它计算堵塞健康损失。
 - 冲水可能成功、因停水失败、或堵塞；`flush()` 返回 `FlushResult | null`。锁定/停水/堵塞均由独立逻辑处理，不要只看 `locked`。
 - `eventSink` 把马桶事件写到所属 Body 的 timeline。持久化和恢复时不要丢 `eventSink`（见 `Body.attachToilet`）。
 

@@ -145,30 +145,43 @@ export class Toilet {
       return;
     }
 
-    if (!load.isGas) {
-      let currentMass = 0;
-      for (const item of this.stock) {
-        if (item instanceof StoolToken && !item.isGas) currentMass += item.mess;
-      }
-      if (currentMass + load.mess > this.MaxStockStool) {
-        this.overflow.push(load);
-        this.reportEvent(
-          'overflow',
-          `马桶固体溢出：${fixed(load.mess, 1)}g 粪便（布里斯托 `
-            + `${(load.bristolStoolScale / 100).toFixed(2)} 级）落到地面，`
-            + `桶内已有 ${fixed(currentMass, 1)}g（容量 ${this.MaxStockStool}g）`,
-          {
-            material: 'solid',
-            mess: load.mess,
-            currentMass,
-            bristolStoolScale: load.bristolStoolScale,
-            capacity: this.MaxStockStool,
-          },
-        );
-        return;
-      }
+    if (load.isGas) {
+      // Gas is not stored volume: it never counts against MaxStockStool. Keep
+      // the token only so it can still contribute to odor and flush reporting.
+      this.stock.push(load);
+      return;
+    }
+    let currentMass = 0;
+    for (const item of this.stock) {
+      if (item instanceof StoolToken && !item.isGas) currentMass += item.mess;
+    }
+    if (currentMass + load.mess > this.MaxStockStool) {
+      this.overflow.push(load);
+      this.reportEvent(
+        'overflow',
+        `马桶固体溢出：${fixed(load.mess, 1)}g 粪便（布里斯托 `
+          + `${(load.bristolStoolScale / 100).toFixed(2)} 级）落到地面，`
+          + `桶内已有 ${fixed(currentMass, 1)}g（容量 ${this.MaxStockStool}g）`,
+        {
+          material: 'solid',
+          mess: load.mess,
+          currentMass,
+          bristolStoolScale: load.bristolStoolScale,
+          capacity: this.MaxStockStool,
+        },
+      );
+      return;
     }
     this.stock.push(load);
+  }
+
+  /** Flushable stored contents that occupy capacity; gas is excluded. */
+  storedItemCount(): number {
+    let count = 0;
+    for (const item of this.stock) {
+      if (!(item instanceof StoolToken && item.isGas)) count += 1;
+    }
+    return count;
   }
 
   flush(): FlushResult | null {

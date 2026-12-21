@@ -106,6 +106,10 @@ export function EToiletstatus(toilet: Toilet | null): string {
     (sum, item) => sum + (typeof item === 'number' ? item : 0),
     0,
   );
+  const gasCount = stock.reduce<number>(
+    (sum, item) => sum + (item instanceof StoolToken && item.isGas ? 1 : 0),
+    0,
+  );
   let overflowStr = '';
   if (toilet.overflow.length > 0) {
     const parts = toilet.overflow.map((item) => {
@@ -118,7 +122,8 @@ export function EToiletstatus(toilet: Toilet | null): string {
     `厕所：${state}，健康值 ${fixed(toilet.health, 1)}/100，堵塞因子 ${toilet.DefaultCloggedFactor}，`
     + `水阀${toilet.CanFlush ? '可用' : '关闭（停水中）'}，`
     + `臭味 ${fixed(toilet.stink, 1)}/${toilet.StinkMax.toFixed(0)}（${stinkDescription(toilet.stink)}），`
-    + `内容物 ${stock.length} 个（固体 ${fixed(solidMass, 1)}g / 气体 ${fixed(gasVolume, 1)}mL / 尿液 ${fixed(urineVolume, 1)}mL），`
+    + `储存内容 ${toilet.storedItemCount()} 件（固体 ${fixed(solidMass, 1)}g / 尿液 ${fixed(urineVolume, 1)}mL），`
+    + `气体 ${gasCount} 个 / ${fixed(gasVolume, 1)}mL（不计入厕所容量），`
     + `${overflowStr}`
   );
 }

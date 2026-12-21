@@ -44,26 +44,26 @@ export function Eflush(body: Body): string {
     );
     return [
       `冲厕所失败：厕所已堵塞（健康值 ${fixed(toilet.health, 1)}/100），需先用 unBlock() 疏通；`
-        + `桶内仍有 ${toilet.stock.length} 件内容物。`,
+        + `桶内仍有 ${toilet.storedItemCount()} 件内容物。`,
       EToiletstatus(toilet),
     ].join('\n');
   }
 
   if (!toilet.CanFlush) {
-    toilet.reportEvent(
-      'flush',
-      `冲水失败：厕所停水中（CanFlush=False），桶内 ${toilet.stock.length} 件内容物滞留，`
+      toilet.reportEvent(
+        'flush',
+        `冲水失败：厕所停水中（CanFlush=False），桶内 ${toilet.storedItemCount()} 件内容物滞留，`
         + `臭味 ${fixed(toilet.stink, 1)}/100`,
       {
         failed: true,
         reason: 'noWater',
-        stockCount: toilet.stock.length,
+        stockCount: toilet.storedItemCount(),
         stink: toilet.stink,
       },
     );
     return [
       `冲厕所失败：厕所停水中（CanFlush=False），无法冲水；`
-        + `桶内仍有 ${toilet.stock.length} 件内容物，臭味 ${fixed(toilet.stink, 1)}/100，`
+        + `桶内仍有 ${toilet.storedItemCount()} 件内容物，臭味 ${fixed(toilet.stink, 1)}/100，`
         + '只能等水阀恢复或等待溢出。',
       EToiletstatus(toilet),
     ].join('\n');

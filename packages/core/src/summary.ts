@@ -62,6 +62,7 @@ export interface BodySummary {
     stink: number;
     stinkMax: number;
     stockCount: number;
+    gasCount: number;
     solidMass: number;
     gasVolume: number;
     urineVolume: number;
@@ -208,10 +209,14 @@ export function getBodySummary(world: World, bodyId = 'default'): BodySummary {
   if (toilet) {
     let solidMass = 0;
     let gasVolumeInToilet = 0;
+    let gasCountInToilet = 0;
     let urineVolume = 0;
     for (const item of toilet.stock) {
       if (item instanceof StoolToken) {
-        if (item.isGas) gasVolumeInToilet += item.vol;
+        if (item.isGas) {
+          gasVolumeInToilet += item.vol;
+          gasCountInToilet += 1;
+        }
         else solidMass += item.mess;
       } else if (typeof item === 'number') {
         urineVolume += item;
@@ -224,7 +229,8 @@ export function getBodySummary(world: World, bodyId = 'default'): BodySummary {
       cloggedFactor: toilet.DefaultCloggedFactor,
       stink: toilet.stink,
       stinkMax: toilet.StinkMax,
-      stockCount: toilet.stock.length,
+      stockCount: toilet.storedItemCount(),
+      gasCount: gasCountInToilet,
       solidMass,
       gasVolume: gasVolumeInToilet,
       urineVolume,

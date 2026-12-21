@@ -305,6 +305,34 @@ test('Toilet health, clogging, urine overflow, and unblock', () => {
   assert.deepEqual(urine.overflow, [500]);
 });
 
+test('Gas in the toilet is not counted toward capacity or stored-content count', () => {
+  const toilet = new Toilet();
+  toilet.MaxStockStool = 1000;
+  toilet.addToStock(new StoolToken({ isGas: true, vol: 5000, skatole: 10 }));
+  assert.equal(toilet.overflow.length, 0);
+  assert.equal(toilet.storedItemCount(), 0);
+  toilet.addToStock(new StoolToken({ mess: 1000, vol: 0, bristolStoolScale: 570 }));
+  assert.equal(toilet.overflow.length, 0);
+  assert.equal(toilet.storedItemCount(), 1);
+  toilet.addToStock(new StoolToken({ mess: 1, vol: 0, bristolStoolScale: 570 }));
+  assert.equal(toilet.overflow.length, 1);
+  assert.equal(toilet.storedItemCount(), 1);
+  assert.ok(toilet.odorLoad() > 0);
+  const flushed = toilet.flush();
+  assert.ok(flushed);
+  assert.equal(flushed?.gasVolume, 5000);
+  assert.equal(flushed?.solidMass, 1000);
+
+  const world = newWorld();
+  const body = newBody(world);
+  body.toilet!.addToStock(new StoolToken({ isGas: true, vol: 5000, skatole: 10 }));
+  body.toilet!.addToStock(new StoolToken({ mess: 100, vol: 0, bristolStoolScale: 570 }));
+  const summary = getBodySummary(world, body.id);
+  assert.equal(summary.toilet?.stockCount, 1);
+  assert.equal(summary.toilet?.gasCount, 1);
+  assert.equal(summary.toilet?.gasVolume, 5000);
+});
+
 test('Consumable.digest applies Duplication and vitamin D excess', () => {
   const world = newWorld();
   world.settings.Duplication = 2;

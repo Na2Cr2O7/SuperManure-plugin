@@ -126,6 +126,7 @@ export const SETTINGS_GROUPS: readonly SettingsGroupDef[] = [
     fields: [
       number('toilet', 'MaxStockStool', '容量基准', {
         min: 0, step: 100, unit: 'g / mL',
+        description: '固体按 g、尿液按 mL 分别检查容量；气体不计入厕所容量，只影响臭味与冲水展示。',
       }),
       bool('toilet', 'CanFlush', '水阀可用（允许冲水）'),
       bool('toilet', 'locked', '锁定厕所（拒绝冲水）', {

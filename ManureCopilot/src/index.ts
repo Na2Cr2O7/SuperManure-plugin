@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { defaultConfigPath, loadConfig } from './config.js';
+import { defaultConfigPath, ensureConfigTemplate, loadConfig } from './config.js';
 import { createRuntime, type CopilotRuntimeOptions } from './runtime.js';
 import { createCopilotServer } from './server.js';
 
@@ -11,7 +11,7 @@ import { createCopilotServer } from './server.js';
 export { createRuntime } from './runtime.js';
 export { createCopilotServer } from './server.js';
 export { generateNarration } from './narration.js';
-export { loadConfig, publicConfig, updateConfigFields, seedConfig } from './config.js';
+export { loadConfig, publicConfig, updateConfigFields, seedConfig, defaultConfigPath, ensureConfigTemplate } from './config.js';
 export { streamChat } from './chat-client.js';
 export { SUPERMANURE_TOOL, executeTool } from './tools.js';
 export { runAgent, buildSystemPrompt, ROLE_STATE_GUIDANCE } from './agent.js';
@@ -71,9 +71,12 @@ export async function main(argv = process.argv.slice(2)): Promise<() => Promise<
       throw new Error(`资源缺失：${dir}；请先运行 copilot 构建脚本。`);
     }
   }
+  if (ensureConfigTemplate(options.configFile)) {
+    console.info(`[copilot] 已生成默认配置：${options.configFile}；请填写 endpoint / apiKey / model`);
+  }
   const loaded = loadConfig(options.configFile);
   if (!loaded.ok || !loaded.config) {
-    throw new Error(`配置无效：${loaded.error ?? '未知错误'}`);
+    console.warn(`[copilot] 配置尚未就绪：${loaded.error ?? '未知错误'}；WebUI 可先启动，填好 config.json 后自动热重载`);
   }
 
   const runtimeOptions: CopilotRuntimeOptions = {

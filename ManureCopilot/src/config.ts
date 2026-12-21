@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 /**
  * Copilot configuration, loaded from config.json and re-read before every
@@ -38,7 +39,31 @@ const VALID_EXTERNAL_MODES = new Set(['agent', 'readonly', 'off']);
 export function defaultConfigPath(): string {
   const env = process.env.SUPERMANURE_COPILOT_CONFIG;
   if (typeof env === 'string' && env.trim() !== '') return env;
+  // Resolve against the package root (dist/index.js -> ..), not process.cwd(),
+  // so `node ManureCopilot/dist/index.js` works from any directory.
+  const here = path.dirname(fileURLToPath(import.meta.url));
+  const packageRoot = path.resolve(here, '..');
+  const candidate = path.join(packageRoot, DEFAULT_CONFIG_FILE);
+  if (fs.existsSync(candidate) || fs.existsSync(path.join(packageRoot, 'config.example.json'))) {
+    return candidate;
+  }
   return path.resolve(process.cwd(), DEFAULT_CONFIG_FILE);
+}
+
+/** Create config.json from config.example.json on first run (never overwrites). */
+export function ensureConfigTemplate(file: string): boolean {
+  if (fs.existsSync(file)) return false;
+  const example = path.join(path.dirname(file), 'config.example.json');
+  const template: Record<string, unknown> = fs.existsSync(example)
+    ? JSON.parse(fs.readFileSync(example, 'utf8')) as Record<string, unknown>
+    : {};
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  fs.writeFileSync(file, `${JSON.stringify(template, null, 2)}\n`, {
+    encoding: 'utf8',
+    flag: 'wx',
+    mode: 0o600,
+  });
+  return true;
 }
 
 function isNonEmptyString(value: unknown): value is string {

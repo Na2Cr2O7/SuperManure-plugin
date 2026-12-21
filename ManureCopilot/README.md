@@ -13,11 +13,10 @@
 ## 使用
 
 1. `pnpm install`（根目录）
-2. `cp config.example.json config.json`，填写 `endpoint`、`apiKey`、`model`
-3. `node scripts/build.mjs`（或根目录 `pnpm run build:copilot`）
-4. `node dist/index.js`
+2. `node scripts/build.mjs`（或根目录 `pnpm run build:copilot`）
+3. `node ManureCopilot/dist/index.js`（在仓库根目录或任意目录均可启动）
 
-打开 `http://127.0.0.1:38500/`。
+首次启动会自动在 `ManureCopilot/config.json` 生成配置模板（从 `config.example.json` 复制，权限 0600，已 gitignore）。WebUI 可直接打开 `http://127.0.0.1:38500/`；填写 `endpoint`、`apiKey`、`model` 后无需重启，热重载生效。也可用 `--config <path>` 或环境变量 `SUPERMANURE_COPILOT_CONFIG` 指定配置文件。
 
 ## 对外端口配置
 

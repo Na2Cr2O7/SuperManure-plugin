@@ -45,17 +45,34 @@ export function CopilotThread() {
         <ThreadPrimitive.Messages components={{ Message: MessageView }} />
       </ThreadPrimitive.Viewport>
       <ComposerPrimitive.Root className="composer">
-        <ComposerPrimitive.Input
-          className="composer-input"
-          placeholder="输入消息…（Enter 发送，Shift+Enter 换行）"
-          autoFocus
-        />
-        <ThreadPrimitive.If running={false}>
-          <ComposerPrimitive.Send className="composer-button">发送</ComposerPrimitive.Send>
-        </ThreadPrimitive.If>
-        <ThreadPrimitive.If running={true}>
-          <ComposerPrimitive.Cancel className="composer-button">停止</ComposerPrimitive.Cancel>
-        </ThreadPrimitive.If>
+        <ComposerPrimitive.Attachments>
+          {({ attachment }) => {
+            const image = attachment.content?.find((part) => part.type === 'image');
+            return (
+              <span className="attachment">
+                {image && image.type === 'image'
+                  ? <img src={image.image} alt={attachment.name} />
+                  : attachment.name}
+              </span>
+            );
+          }}
+        </ComposerPrimitive.Attachments>
+        <div className="composer-row">
+          <ComposerPrimitive.AddAttachment className="composer-button composer-attach" title="添加图片">
+            图片
+          </ComposerPrimitive.AddAttachment>
+          <ComposerPrimitive.Input
+            className="composer-input"
+            placeholder="输入消息…（Enter 发送，Shift+Enter 换行）"
+            autoFocus
+          />
+          <ThreadPrimitive.If running={false}>
+            <ComposerPrimitive.Send className="composer-button">发送</ComposerPrimitive.Send>
+          </ThreadPrimitive.If>
+          <ThreadPrimitive.If running={true}>
+            <ComposerPrimitive.Cancel className="composer-button">停止</ComposerPrimitive.Cancel>
+          </ThreadPrimitive.If>
+        </div>
       </ComposerPrimitive.Root>
     </ThreadPrimitive.Root>
   );

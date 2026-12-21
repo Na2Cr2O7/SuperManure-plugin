@@ -1,12 +1,20 @@
 import { useState } from 'react';
-import { AssistantRuntimeProvider, useLocalRuntime } from '@assistant-ui/react';
+import {
+  AssistantRuntimeProvider,
+  SimpleImageAttachmentAdapter,
+  useLocalRuntime,
+} from '@assistant-ui/react';
 import { copilotAdapter } from './lib/chat-adapter';
 import { CopilotThread } from './components/CopilotThread';
 import { ModelSelector } from './components/ModelSelector';
 import './styles.css';
 
+const attachmentAdapter = new SimpleImageAttachmentAdapter();
+
 export default function App() {
-  const runtime = useLocalRuntime(copilotAdapter);
+  const runtime = useLocalRuntime(copilotAdapter, {
+    adapters: { attachments: attachmentAdapter },
+  });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 

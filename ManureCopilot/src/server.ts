@@ -1,11 +1,13 @@
 import fs from 'node:fs';
 import http, { type IncomingMessage, type ServerResponse } from 'node:http';
 import path from 'node:path';
+import { randomUUID, timingSafeEqual } from 'node:crypto';
 import type { AddressInfo } from 'node:net';
-import { loadConfig, updateConfigFields } from './config.js';
+import { loadConfig, publicConfig, updateConfigFields, type CopilotConfig } from './config.js';
 import { runAgent } from './agent.js';
 import { getSelectedModel, listModels } from './models.js';
 import type { ChatMessage } from './chat-client.js';
+import { normalizeToChatMessages, toCompletionChunk, toCompletionResponse, type OpenAICompatRequest } from './openai-compat.js';
 import type { CopilotRuntime } from './runtime.js';
 
 export interface CopilotServerOptions {
@@ -113,6 +115,62 @@ async function readJsonBody(req: IncomingMessage, maxBytes: number): Promise<unk
   }
 }
 
+function validateContent(content: unknown): void {
+  if (typeof content === 'string') return;
+  if (!Array.isArray(content)) throw new HttpError(400, 'message.content 必须是字符串或内容数组');
+  for (const part of content) {
+    if (part === null || typeof part !== 'object' || Array.isArray(part)) {
+      throw new HttpError(400, 'content part 必须是对象');
+    }
+    const item = part as Record<string, unknown>;
+    if (item.type === 'text') {
+      if (typeof item.text !== 'string') throw new HttpError(400, 'text part 缺少 text');
+    } else if (item.type === 'image_url') {
+      const image = item.image_url as { url?: unknown } | undefined;
+      const url = typeof image?.url === 'string' ? image.url : '';
+      const isDataImage = /^data:image\/[a-zA-Z0-9.+-]+;base64,[A-Za-z0-9+/=\s]+$/.test(url);
+      let isHttpImage = false;
+      if (!isDataImage) {
+        try {
+          const parsed = new URL(url);
+          isHttpImage = parsed.protocol === 'http:' || parsed.protocol === 'https:';
+        } catch {
+          isHttpImage = false;
+        }
+      }
+      if (!isDataImage && !isHttpImage) {
+        throw new HttpError(400, 'image_url.url 必须是 data:image/... 或 http(s) URL');
+      }
+    } else {
+      throw new HttpError(400, `不支持的 content part 类型：${String(item.type)}`);
+    }
+  }
+}
+
+function safeEqual(a: string, b: string): boolean {
+  const left = Buffer.from(a);
+  const right = Buffer.from(b);
+  return left.length === right.length && timingSafeEqual(left, right);
+}
+
+const LOOPBACK = new Set(['127.0.0.1', '::1', '::ffff:127.0.0.1']);
+
+function checkExternalAuth(req: IncomingMessage, config: CopilotConfig): void {
+  const token = config.serverToken.trim();
+  if (token !== '') {
+    const header = req.headers.authorization ?? '';
+    const provided = header.startsWith('Bearer ') ? header.slice(7) : '';
+    if (provided === '' || !safeEqual(provided, token)) {
+      throw new HttpError(401, '未授权：需要 Authorization: Bearer <serverToken>');
+    }
+    return;
+  }
+  const remote = req.socket.remoteAddress ?? '';
+  if (!LOOPBACK.has(remote)) {
+    throw new HttpError(403, '未配置 serverToken 时仅允许本机访问对外端口');
+  }
+}
+
 function normalizeChatMessages(raw: unknown): ChatMessage[] {
   if (!Array.isArray(raw)) throw new HttpError(400, 'messages 必须是数组');
   const roles = new Set(['system', 'user', 'assistant', 'tool']);
@@ -125,9 +183,7 @@ function normalizeChatMessages(raw: unknown): ChatMessage[] {
     const role = typeof message.role === 'string' ? message.role : '';
     if (!roles.has(role)) throw new HttpError(400, `不支持的 message.role：${role}`);
     if (role === 'system') continue;
-    if (typeof message.content !== 'string' && !Array.isArray(message.content)) {
-      throw new HttpError(400, 'message.content 必须是字符串或内容数组');
-    }
+    validateContent(message.content);
     out.push({
       role: role as ChatMessage['role'],
       content: message.content as ChatMessage['content'],
@@ -174,12 +230,14 @@ export async function createCopilotServer(
           return;
         }
         const handle = await options.runtime.ensureSettingsServer();
+        const loaded = loadConfig(options.runtime.configFile);
         sendJson(res, 200, {
           status: {
             elapsed: options.runtime.world.elapsed,
             paused: options.runtime.isPaused(),
           },
           settingsLinkUrl: handle.linkUrl,
+          config: loaded.ok && loaded.config ? publicConfig(loaded.config) : null,
         });
         return;
       }
@@ -275,6 +333,109 @@ export async function createCopilotServer(
         const result = updateConfigFields(options.runtime.configFile, { model: patch.model.trim() });
         if (!result.ok) throw new HttpError(400, result.error ?? '保存配置失败');
         sendJson(res, 200, { ok: true, model: result.config?.model });
+        return;
+      }
+      if (pathname === '/v1/models' || pathname === '/v1/chat/completions') {
+        const loaded = loadConfig(options.runtime.configFile);
+        if (!loaded.ok || !loaded.config) {
+          throw new HttpError(500, loaded.error ?? '配置无效');
+        }
+        const config = loaded.config;
+        checkExternalAuth(req, config);
+        if (config.externalMode === 'off') {
+          sendJson(res, 503, { error: { message: '对外 Agent 端口已关闭', type: 'service_unavailable' } });
+          return;
+        }
+        if (pathname === '/v1/models') {
+          if (req.method !== 'GET') {
+            sendJson(res, 405, { error: { message: 'Method not allowed', type: 'invalid_request_error' } });
+            return;
+          }
+          try {
+            const models = await listModels(config);
+            sendJson(res, 200, {
+              object: 'list',
+              data: models.map((model) => ({
+                id: model.id, object: 'model', created: 0, owned_by: 'supermanure',
+              })),
+            });
+          } catch (error) {
+            sendJson(res, 502, { error: { message: messageOf(error), type: 'upstream_error' } });
+          }
+          return;
+        }
+        if (req.method !== 'POST') {
+          sendJson(res, 405, { error: { message: 'Method not allowed', type: 'invalid_request_error' } });
+          return;
+        }
+        const body = await readJsonBody(req, config.maxBodyBytes);
+        if (body === null || typeof body !== 'object' || Array.isArray(body)) {
+          throw new HttpError(400, '请求体必须是 JSON 对象');
+        }
+        const ext = body as OpenAICompatRequest;
+        if (Array.isArray(ext.messages)) {
+          for (const message of ext.messages) validateContent(message?.content);
+        }
+        const messages = normalizeToChatMessages(ext);
+        const requestedModel = typeof ext.model === 'string' && ext.model.trim() !== ''
+          ? ext.model.trim()
+          : undefined;
+        let allowed: string[];
+        try {
+          allowed = (await listModels(config)).map((model) => model.id);
+        } catch {
+          allowed = [config.model];
+        }
+        if (requestedModel !== undefined && !allowed.includes(requestedModel)) {
+          throw new HttpError(400, `不可用模型：${requestedModel}`);
+        }
+        const model = requestedModel ?? config.model;
+        const id = `chatcmpl-${randomUUID()}`;
+        const agentOptions = {
+          configFile: options.runtime.configFile,
+          runtime: options.runtime,
+          messages,
+          allowTools: config.externalMode === 'agent',
+          model,
+          ...(typeof ext.max_tokens === 'number' ? { maxTokens: ext.max_tokens } : {}),
+        };
+        if (ext.stream === true) {
+          const abort = new AbortController();
+          let closed = false;
+          req.on('close', () => {
+            closed = true;
+            if (!res.writableEnded) abort.abort();
+          });
+          res.writeHead(200, {
+            'Content-Type': 'text/event-stream; charset=utf-8',
+            'Cache-Control': 'no-cache, no-transform',
+            Connection: 'keep-alive',
+            'X-Accel-Buffering': 'no',
+          });
+          res.flushHeaders?.();
+          try {
+            for await (const event of runAgent({ ...agentOptions, signal: abort.signal })) {
+              if (closed || res.writableEnded) break;
+              if (event.type === 'text-delta' || event.type === 'tool-call' || event.type === 'finish') {
+                res.write(`data: ${toCompletionChunk(event, id, model)}\n\n`);
+              }
+            }
+            if (!closed && !res.writableEnded) res.write('data: [DONE]\n\n');
+          } catch (error) {
+            if (!closed && !res.writableEnded) {
+              res.write(`data: ${JSON.stringify({ error: { message: messageOf(error), type: 'server_error' } })}\n\n`);
+              res.write('data: [DONE]\n\n');
+            }
+          } finally {
+            if (!res.writableEnded) res.end();
+          }
+          return;
+        }
+        let text = '';
+        for await (const event of runAgent(agentOptions)) {
+          if (event.type === 'text-delta') text += event.text;
+        }
+        sendJson(res, 200, toCompletionResponse(text, id, model));
         return;
       }
       if (pathname.startsWith('/copilot/')) {

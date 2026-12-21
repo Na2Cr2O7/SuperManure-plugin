@@ -16,6 +16,7 @@ export { streamChat } from './chat-client.js';
 export { SUPERMANURE_TOOL, executeTool } from './tools.js';
 export { runAgent, buildSystemPrompt, ROLE_STATE_GUIDANCE } from './agent.js';
 export { listModels, deriveModelsEndpoint, getSelectedModel, clearModelsCache } from './models.js';
+export { normalizeToChatMessages, toCompletionChunk, toCompletionResponse } from './openai-compat.js';
 
 export interface ServerOptions {
   dataDir: string;

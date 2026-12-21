@@ -84,11 +84,22 @@ body { margin: 0; }
 
 .composer {
   display: flex;
-  align-items: flex-end;
-  gap: 0.6rem;
+  flex-direction: column;
+  gap: 0.5rem;
   padding: 0.8rem 1.2rem;
   border-top: 1px solid #2d3138;
 }
+.composer-row { display: flex; align-items: flex-end; gap: 0.6rem; }
+.composer-attach { background: #3c414b; }
+.attachment {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.25rem;
+  border: 1px solid #3c414b;
+  border-radius: 6px;
+  font-size: 0.75rem;
+}
+.attachment img { max-height: 56px; max-width: 80px; border-radius: 4px; display: block; }
 .composer-input {
   flex: 1;
   resize: none;

@@ -23,6 +23,11 @@ export function makeEnv(label, endpoint = 'http://127.0.0.1:1/v1/chat/completion
   return { dir, uiDir, configFile, dataDir: path.join(dir, 'data') };
 }
 
+export function patchConfig(file, patch) {
+  const current = JSON.parse(fs.readFileSync(file, 'utf8'));
+  fs.writeFileSync(file, JSON.stringify({ ...current, ...patch }, null, 2), 'utf8');
+}
+
 export async function startStub(handler) {
   const server = http.createServer(handler);
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));

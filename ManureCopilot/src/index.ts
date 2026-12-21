@@ -12,6 +12,10 @@ export { createRuntime } from './runtime.js';
 export { createCopilotServer } from './server.js';
 export { generateNarration } from './narration.js';
 export { loadConfig, publicConfig, updateConfigFields, seedConfig } from './config.js';
+export { streamChat } from './chat-client.js';
+export { SUPERMANURE_TOOL, executeTool } from './tools.js';
+export { runAgent, buildSystemPrompt, ROLE_STATE_GUIDANCE } from './agent.js';
+export { listModels, deriveModelsEndpoint, getSelectedModel, clearModelsCache } from './models.js';
 
 export interface ServerOptions {
   dataDir: string;

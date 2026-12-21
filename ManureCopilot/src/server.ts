@@ -2,6 +2,10 @@ import fs from 'node:fs';
 import http, { type IncomingMessage, type ServerResponse } from 'node:http';
 import path from 'node:path';
 import type { AddressInfo } from 'node:net';
+import { loadConfig, updateConfigFields } from './config.js';
+import { runAgent } from './agent.js';
+import { getSelectedModel, listModels } from './models.js';
+import type { ChatMessage } from './chat-client.js';
 import type { CopilotRuntime } from './runtime.js';
 
 export interface CopilotServerOptions {
@@ -81,6 +85,59 @@ function serveStatic(
   }
 }
 
+function messageOf(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
+}
+
+class HttpError extends Error {
+  constructor(readonly status: number, message: string) {
+    super(message);
+  }
+}
+
+async function readJsonBody(req: IncomingMessage, maxBytes: number): Promise<unknown> {
+  const chunks: Buffer[] = [];
+  let size = 0;
+  for await (const chunk of req) {
+    const buffer = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk as string);
+    size += buffer.length;
+    if (size > maxBytes) throw new HttpError(413, '请求体过大');
+    chunks.push(buffer);
+  }
+  const text = Buffer.concat(chunks).toString('utf8');
+  if (text.trim() === '') return {};
+  try {
+    return JSON.parse(text) as unknown;
+  } catch {
+    throw new HttpError(400, '请求体不是合法 JSON');
+  }
+}
+
+function normalizeChatMessages(raw: unknown): ChatMessage[] {
+  if (!Array.isArray(raw)) throw new HttpError(400, 'messages 必须是数组');
+  const roles = new Set(['system', 'user', 'assistant', 'tool']);
+  const out: ChatMessage[] = [];
+  for (const item of raw) {
+    if (item === null || typeof item !== 'object' || Array.isArray(item)) {
+      throw new HttpError(400, 'messages 项必须是对象');
+    }
+    const message = item as Record<string, unknown>;
+    const role = typeof message.role === 'string' ? message.role : '';
+    if (!roles.has(role)) throw new HttpError(400, `不支持的 message.role：${role}`);
+    if (role === 'system') continue;
+    if (typeof message.content !== 'string' && !Array.isArray(message.content)) {
+      throw new HttpError(400, 'message.content 必须是字符串或内容数组');
+    }
+    out.push({
+      role: role as ChatMessage['role'],
+      content: message.content as ChatMessage['content'],
+      ...(typeof message.tool_call_id === 'string' ? { tool_call_id: message.tool_call_id } : {}),
+      ...(Array.isArray(message.tool_calls) ? { tool_calls: message.tool_calls as ChatMessage['tool_calls'] } : {}),
+    });
+  }
+  return out;
+}
+
 function listenOnce(server: http.Server, port: number, host: string): Promise<number> {
   return new Promise((resolve, reject) => {
     const onError = (error: NodeJS.ErrnoException) => {
@@ -134,6 +191,92 @@ export async function createCopilotServer(
         sendJson(res, 200, { ok: true, elapsed: options.runtime.world.elapsed });
         return;
       }
+      if (pathname === '/api/chat') {
+        if (req.method !== 'POST') {
+          sendJson(res, 405, { ok: false, error: 'Method not allowed' });
+          return;
+        }
+        const loaded = loadConfig(options.runtime.configFile);
+        const maxBytes = loaded.ok && loaded.config ? loaded.config.maxBodyBytes : 20 * 1024 * 1024;
+        const body = await readJsonBody(req, maxBytes);
+        if (body === null || typeof body !== 'object' || Array.isArray(body)) {
+          throw new HttpError(400, '请求体必须是 JSON 对象');
+        }
+        const messages = normalizeChatMessages((body as Record<string, unknown>).messages);
+        const abort = new AbortController();
+        let closed = false;
+        req.on('close', () => {
+          closed = true;
+          if (!res.writableEnded) abort.abort();
+        });
+        res.writeHead(200, {
+          'Content-Type': 'text/event-stream; charset=utf-8',
+          'Cache-Control': 'no-cache, no-transform',
+          Connection: 'keep-alive',
+          'X-Accel-Buffering': 'no',
+        });
+        res.flushHeaders?.();
+        try {
+          for await (const event of runAgent({
+            configFile: options.runtime.configFile,
+            messages,
+            runtime: options.runtime,
+            signal: abort.signal,
+          })) {
+            if (closed || res.writableEnded) break;
+            res.write(`data: ${JSON.stringify(event)}\n\n`);
+          }
+          if (!closed && !res.writableEnded) res.write('data: [DONE]\n\n');
+        } catch (error) {
+          if (!closed && !res.writableEnded) {
+            res.write(`data: ${JSON.stringify({ type: 'error', message: messageOf(error) })}\n\n`);
+            res.write('data: [DONE]\n\n');
+          }
+        } finally {
+          if (!res.writableEnded) res.end();
+        }
+        return;
+      }
+      if (pathname === '/api/models') {
+        if (req.method !== 'GET') {
+          sendJson(res, 405, { ok: false, error: 'Method not allowed' });
+          return;
+        }
+        const loaded = loadConfig(options.runtime.configFile);
+        if (!loaded.ok || !loaded.config) {
+          sendJson(res, 400, { models: [], selected: '', error: loaded.error });
+          return;
+        }
+        try {
+          const models = await listModels(loaded.config);
+          sendJson(res, 200, { models, selected: getSelectedModel(loaded.config) });
+        } catch (error) {
+          sendJson(res, 200, { models: [], selected: getSelectedModel(loaded.config), error: messageOf(error) });
+        }
+        return;
+      }
+      if (pathname === '/api/config') {
+        if (req.method !== 'PATCH') {
+          sendJson(res, 405, { ok: false, error: 'Method not allowed' });
+          return;
+        }
+        const body = await readJsonBody(req, 64 * 1024);
+        if (body === null || typeof body !== 'object' || Array.isArray(body)) {
+          throw new HttpError(400, '请求体必须是 JSON 对象');
+        }
+        const patch = body as Record<string, unknown>;
+        const keys = Object.keys(patch);
+        if (keys.length === 0 || keys.some((key) => key !== 'model')) {
+          throw new HttpError(400, '只允许修改 model 字段');
+        }
+        if (typeof patch.model !== 'string' || patch.model.trim() === '') {
+          throw new HttpError(400, 'model 必须是非空字符串');
+        }
+        const result = updateConfigFields(options.runtime.configFile, { model: patch.model.trim() });
+        if (!result.ok) throw new HttpError(400, result.error ?? '保存配置失败');
+        sendJson(res, 200, { ok: true, model: result.config?.model });
+        return;
+      }
       if (pathname.startsWith('/copilot/')) {
         sendJson(res, 404, { ok: false, error: 'Not found' });
         return;
@@ -144,11 +287,9 @@ export async function createCopilotServer(
       }
       sendText(res, 404, 'Not found', 'text/plain; charset=utf-8');
     } catch (error) {
-      logger.warn(`[copilot] request failed: ${error instanceof Error ? error.message : String(error)}`);
-      sendJson(res, 500, {
-        ok: false,
-        error: error instanceof Error ? error.message : String(error),
-      });
+      const status = error instanceof HttpError ? error.status : 500;
+      if (status === 500) logger.warn(`[copilot] request failed: ${messageOf(error)}`);
+      sendJson(res, status, { ok: false, error: messageOf(error) });
     }
   });
 

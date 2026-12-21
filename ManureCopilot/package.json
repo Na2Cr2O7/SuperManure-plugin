@@ -12,6 +12,7 @@
     "test": "node --test test/*.test.mjs"
   },
   "dependencies": {
+    "@assistant-ui/react": "^0.15.44",
     "@supermanure/core": "workspace:*",
     "@supermanure/settings-server": "workspace:*"
   },

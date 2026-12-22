@@ -56,9 +56,22 @@ export function formatStoolEmission(
 
 /**
  * Estimated solid defecation time in ticks. `x` is stool mass in grams and
- * `y` is the internal Bristol scale (100–700), matching the supplied model:
- * f(450, 100) = 7200, f(500, 700) = 250.
+ * `y` is the internal Bristol scale (100–700).
  */
+function estimateDefecationTicks2(internalBristolScale:number):number
+{
+ // (100,1),(300,10)
+  return (700-9*internalBristolScale)/(-200)
+
+  // if(internalBristolScale < 600)
+  // {
+    
+  //   //-9x+200y+700=0 x:internalBristolScale
+  //   //700-9x=-200y
+  //   return (700-9*internalBristolScale)/(-200)
+  // }
+  //   return 10;
+}
 export function estimateDefecationTicks(
   x: number,
   y: number,
@@ -68,14 +81,9 @@ export function estimateDefecationTicks(
 ): number {
   const u = Math.max(0, Math.min(1, (x - 450) / 50));
   const v = Math.max(0, Math.min(1, (y - 100) / 600));
-  let large=0;
-  if (x>800)
-  {
-    large=(x-800)*(10-(y/100))*(10-(y/100));
-  }
-  return 250
+  return (250
     + 6950 * (1 - Math.pow(v, a)) * Math.exp(-k * u)
-    + lam * v * (u - 1)+large;
+    + lam * v * (u - 1)) / estimateDefecationTicks2(y);
 }
 
 export interface StoolTokenData {

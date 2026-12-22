@@ -69,6 +69,24 @@ node dist/index.js --http --http-port 38470
 
 仓库根 `node scripts/test.mjs`，或单独 `pnpm --filter @supermanure/live-mcp test`。
 
+## HTTP 传输的连接模型
+
+MCP SDK 的 `Protocol`（含 `McpServer`）实例同一时间只能 `connect()` 一个 transport。若让所有 HTTP 会话共用一个 server 实例，客户端断开再开启时第二次 `connect()` 会报错：
+
+```
+Streamable HTTP error: Already connected to a transport. Call close() before connecting to a new transport...
+```
+
+因此 HTTP 模式采用**每个会话一个独立实例**的模型：
+
+- 每个连接各建一对 `McpServer` + `StreamableHTTPServerTransport`，`sessions` Map 按 session-id 保存二者；所有会话共享同一个 `runtime`/`World`，状态一致。
+- 会话关闭（`transport.onclose`）时同时调用 `server.close()`，成对释放。
+- 每次 `initialize` 请求强制新建会话，避免客户端带着失效的旧 session-id 重连时复用到已关闭的 transport。
+
+已有回归测试 `test/http-reconnect.test.mjs` 覆盖「连接 → 关闭 → 重新连接 → 调用工具」全流程。
+
+另注：Windows 下调试时若服务进程未退干净，38470/38472 可能被旧进程占用导致 `EADDRINUSE`；重启前可用 `netstat -ano | findstr 38470` 确认端口。
+
 ## 说明
 
 核心逻辑全部来自 `@supermanure/core` 与 `@supermanure/settings-server`，本包只写宿主胶水：tick 定时器、`world.json` 持久化（tmp+rename、5 秒脏保存、损坏备份）、叙事泵（队列上限 64、generation 失效）、设置页与优雅退出。

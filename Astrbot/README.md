@@ -64,6 +64,8 @@ cp AstrBot/main.py AstrBot/runtime.py AstrBot/metadata.yaml AstrBot/config.schem
 cp -r AstrBot/.astrbot-plugin AstrBot/views "$DST/"
 ```
 
+也可以直接使用已打好的自包含发行包 `AstrBot/supermanure-astrbot.zip`（顶层目录为 `supermanure/`，已内置 `packages_py/core_py` 与 `packages_py/settings_server_py`）：解压后把 `supermanure/` 整个目录放到 AstrBot 的 `data/plugins/` 下即可，无需再配置 `SUPERMANURE_PACKAGES_PY`。该 zip 由 `Self-Compression-Executable/SCX.exe` 按清单 `supermanure-astrbot.SCX` 生成；生成的 `supermanure-astrbot.exe` 与清单 `supermanure-astrbot.SCX` 同 zip 一起保留在 `AstrBot/` 目录。需要重新打包时，在 `AstrBot/` 目录下运行 `supermanure-astrbot.exe` 即可（按清单中的相对路径读取插件文件与 `../packages_py/...` 并写出 zip）；修改清单后可用 `../Self-Compression-Executable/SCX.exe supermanure-astrbot.SCX` 重新生成 exe。
+
 安装后启动 AstrBot（`D:/SuperManure/ProjectPython/python.exe AstrBot/AstrBot/main.py`，工作目录 `AstrBot/AstrBot`），插件默认启用。WebUI 在 `http://127.0.0.1:6185`，日志中会出现：
 
 ```text

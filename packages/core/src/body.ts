@@ -3,7 +3,11 @@ import {
   AUTO_EAT_HUNGER_THRESHOLD,
   AUTO_EAT_MEAL_TARGET,
   DAY_TICKS,
+  INCONTINENCE_TIME_TICKS,
   MEAL_TICKS,
+  TOILET_FIRST_EXCRETION_TICKS,
+  TOILET_POST_FLUSH_TICKS,
+  TOILET_PRE_FLUSH_TICKS,
 } from './constants.js';
 import { autoSelectCandidates } from './catalog.js';
 import {
@@ -139,6 +143,15 @@ export class Body {
 
   _absoluteTick(): number {
     return this.day * DAY_TICKS + this.dayTick;
+  }
+
+  /** Advance only the clock (no digestion, hunger, or other tick effects). */
+  advanceClockSilently(ticks: number): void {
+    const delta = Math.max(0, Math.trunc(ticks));
+    if (delta === 0) return;
+    const total = this._absoluteTick() + delta;
+    this.day = Math.floor(total / DAY_TICKS);
+    this.dayTick = total % DAY_TICKS;
   }
 
   addConsumablesToDiningTable(consumables: Consumable | Consumable[]): void {
@@ -559,7 +572,8 @@ export class Body {
       if (!stillNeedDefecate && !stillNeedUrinate) {
         this._autoFlushToilet();
         this.inToilet = false;
-        this.recordEvent('toilet', '离开厕所', { phase: 'leave' });
+        const leave = this.recordEvent('toilet', '离开厕所', { phase: 'leave' });
+        this._applyToiletVisitTiming(leave);
       }
       return;
     }
@@ -626,6 +640,72 @@ export class Body {
     }
   }
 
+  /**
+   * A toilet visit is simulated in one instant. Once it is over, rewrite the
+   * visit's event ticks as if the individual actions had taken real time and
+   * jump the world/body clocks forward once by the missing amount.
+   *
+   * Time budget: 60 ticks from entering to the first excretion, each
+   * defecate/flatulence event's stored defecateTicks after that, 120 ticks
+   * immediately before each flush, and 30 ticks immediately after it.
+   */
+  private _applyToiletVisitTiming(leave: TimelineEvent): void {
+    const events = this.timeline.events;
+    const leaveIndex = events.indexOf(leave);
+    if (leaveIndex < 0) return;
+    let enterIndex = -1;
+    for (let index = leaveIndex - 1; index >= 0; index -= 1) {
+      const event = events[index]!;
+      if (event.kind === 'toilet' && (event.data.phase === 'enter' || event.text.startsWith('前往厕所'))) {
+        enterIndex = index;
+        break;
+      }
+      if (event.kind === 'toilet' && (event.data.phase === 'leave' || event.text.startsWith('离开厕所'))) {
+        break;
+      }
+    }
+    if (enterIndex < 0) return;
+
+    const isExcretion = (event: TimelineEvent): boolean => (
+      event.kind === 'defecate'
+      || event.kind === 'flatulence'
+      || event.kind === 'urinate'
+      || event.kind === 'overflow'
+    );
+    let cursor = events[enterIndex]!.tick;
+    let firstExcretionSeen = false;
+    for (let index = enterIndex + 1; index <= leaveIndex; index += 1) {
+      const event = events[index]!;
+      if (event.kind === 'flush') {
+        cursor += TOILET_PRE_FLUSH_TICKS;
+        event.tick = cursor;
+        cursor += TOILET_POST_FLUSH_TICKS;
+        continue;
+      }
+      if (index === leaveIndex) {
+        // Never move the leaving event backwards; unusual short visits keep
+        // the already elapsed world ticks as the minimum.
+        event.tick = Math.max(cursor, this._absoluteTick());
+        cursor = event.tick;
+        break;
+      }
+      if (!firstExcretionSeen && isExcretion(event)) {
+        cursor += TOILET_FIRST_EXCRETION_TICKS;
+        firstExcretionSeen = true;
+      }
+      event.tick = cursor;
+      if (event.kind === 'defecate' || event.kind === 'flatulence') {
+        const raw = event.data.defecateTicks;
+        if (typeof raw === 'number' && Number.isFinite(raw) && raw > 0) {
+          cursor += Math.trunc(raw);
+        }
+      }
+    }
+
+    const delta = cursor - this._absoluteTick();
+    if (delta > 0) this.world.advanceClockSilently(delta);
+  }
+
   emit(stool: StoolToken, defecateTicks = 0, incontinent = false): void {
     const summary = formatStoolEmission(stool, defecateTicks, incontinent);
     const kind = stool.isGas ? 'flatulence' : 'defecate';
@@ -681,6 +761,7 @@ export class Body {
       const stool = this.largeIntestine.pop()!;
       this.emit(stool, stool.defecateTicks(), true);
     }
+    this.world.advanceClockSilently(INCONTINENCE_TIME_TICKS);
   }
 
   incontinentUrine(): void {
@@ -691,6 +772,7 @@ export class Body {
       `尿失禁：排出 ${fixed(volume, 1)}mL 尿液`,
       { volume, inToilet: this.inToilet },
     );
+    this.world.advanceClockSilently(INCONTINENCE_TIME_TICKS);
   }
 
   toJSON(): BodyData {

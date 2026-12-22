@@ -71,7 +71,7 @@ core 不知道 DSH 的模型目录、设置服务端口或页面标签；适配�
 - `customConsumables: Consumable[]`：用户创建的食物模板（仅普通 `Consumable`），名称唯一且不能与内置预设同名。它们不是 `world.registry`，重置世界时保留。
 - `pendingNarrations` 是私有队列；只能通过 `requestNarrationForEvent`、`takeNarrationRequests` 等公开方法操作。
 - `createBody(id, name?, description?)` / `ensureBody(...)`：省略名字和描述时使用 `DEFAULT_NAME` / `DEFAULT_DESCRIPTION`；显式传入则尊重调用者。默认 id 是 `default`。
-- `tick(n)`：循环 `elapsed += 1`，再对每个身体调用 `body.tick()`。
+- `tick(n)`：循环 `elapsed += 1`，再对每个身体调用 `body.tick()`。如厕/失禁的时间成本会在 `body.tick()` 内调用 `advanceClockSilently()` 一次性跳表，因此一次 `tick(1)` 后 `elapsed` 可能增大远超过 1；不要假设 `world.elapsed` 每轮只加 1。
 - `recordEvent(body, kind, text, data)`：分配事件 ID 并写入该身体的 timeline；`body.recordEvent()` 是它的便捷包装。
 
 ### Body
@@ -126,12 +126,14 @@ core 不知道 DSH 的模型目录、设置服务端口或页面标签；适配�
 6. `_tickDigest()`：只处理 `stomach` 队首；`digest()` 完成时出队并把 token 放入大肠（通常使用 `unshift`）。
 7. `_enterocinesia()`：大肠内每个 StoolToken 各 `tick()` 一次。
 8. `_largeIntestineTrim()`：按布里斯托等级**整合**固体（同级合并后按目标质量切块，既合并小碎片也拆分大块）、把气体移到后面并合并，达到 `MinGasRelief` 可能自动排气。
-9. `_checkManure()`：处理"在厕所内排便/排尿/离开"或"肠外失禁/如厕反射"。
+9. `_checkManure()`：处理"在厕所内排便/排尿/离开"或"肠外失禁/如厕反射"；离开厕所或失禁时追加相应时间并重排事件时间。
 10. 若 `toilet !== null`，最后 `toilet.tick()` 更新马桶臭味等。
 
 相关事实：
 
 - 自动入厕要求触发相应反射、`autoGotoToilet` 为真且厕所可用（存在且未锁定）。进入/离开厕所都记录 `kind: 'toilet'` 的事件；入厕事件 `data.phase = 'enter'`，离厕事件 `data.phase = 'leave'`。
+- 如厕本身仍在瞬间完成，但离厕时 `_applyToiletVisitTiming()` 会按 `constants.ts` 的常量重写本次访问的事件 `tick`，再调用 `world.advanceClockSilently()` 让 `elapsed` 和所有身体时钟（`day`/`dayTick`）一起跳到新时刻；跳过的时间不执行消化、饥饿、每日结算或其它 tick 副作用。时间预算：进入厕所到首次排泄（`defecate`/`flatulence`/`urinate`/`overflow`）前加 60；此后每个 `defecate`/`flatulence` 事件按它的 `data.defecateTicks` 推迟后续事件；每个 `flush` 事件前加 120、后加 30；`leave` 时刻包含以上全部。没有 `flush` 事件（如关闭自动冲水）时不加冲水的 120/30。`advanceClockSilently()` 只改时钟，不调用 `DayReset()`。
+- `incontinent()`（大便）和 `incontinentUrine()`（尿）在记录完本次失禁事件及其 token 事件后，各调用一次 `world.advanceClockSilently(INCONTINENCE_TIME_TICKS)`（600 tick）；每次失禁只加一次 600，不按 token 重复。`deflate(incontinent)` 目前没有自动调用方，不追加时间。
 - `autoFlushToilet`（设置 `body.autoFlushToilet`，默认 `true`）开启时，`_checkManure()` 在角色决定离开厕所、记录 `leave` 之前调用 `_autoFlushToilet()`：有内容就 `toilet.flush(true)`，成功事件带 `data.auto = true`；停水或被锁定则记录 `kind: 'flush'` 的失败事件（`data.failed = true`、`data.reason`、`data.auto = true`）并保留内容，然后照常离开。马桶为空时不产生空冲水。该字段需出现在 `BodyData`、`toJSON()`、`fromJSON()` 与设置 schema 中；旧快照缺失时按 `true` 处理。
 - 在厕所内达到反射阈值会排便/排尿，直到两者都不再需要才离开；在厕所外先检查失禁阈值，再检查自动如厕反射。
 - `Duplication` 在多个环节（消化产 stool、产气、尿量等）生效；不要只在一处应用。`vitaminD` 过量会改变便量/含水率/布里斯托等级；看 `Consumable.digest()` 和 `Body.getVitaminDExcessRatio()`。

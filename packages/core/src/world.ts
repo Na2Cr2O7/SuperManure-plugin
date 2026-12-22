@@ -156,6 +156,18 @@ export class World {
   }
 
   /**
+   * Jump the shared clock without running any per-tick simulation (used for
+   * toilet visit and incontinence time costs). Every body clock is advanced
+   * by the same amount so their absolute ticks stay aligned with elapsed.
+   */
+  advanceClockSilently(ticks: number): void {
+    const delta = Math.max(0, Math.trunc(ticks));
+    if (delta === 0) return;
+    this.elapsed += delta;
+    for (const body of this.bodies.values()) body.advanceClockSilently(delta);
+  }
+
+  /**
    * Lazy narration: only an explicit request for one timeline event queues an
    * LLM call. The user prompt is rebuilt from stored event data at request time.
    */

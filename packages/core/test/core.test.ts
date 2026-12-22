@@ -549,6 +549,108 @@ test('Auto-flush clears the toilet after leaving and reports blocked attempts', 
   assert.ok(failed[0]!.text.startsWith('自动冲水失败：'));
 });
 
+test('Toilet visit time is applied after leaving and visit events are retimed', () => {
+  const world = newWorld();
+  const body = newBody(world);
+  body.urination = 0;
+  for (let index = 0; index < 2; index += 1) {
+    body.largeIntestine.push(new StoolToken({
+      mess: 150, vol: 0, bristolStoolScale: 700,
+    }));
+  }
+  world.tick(1);
+  assert.equal(world.elapsed, 1);
+  assert.equal(body.inToilet, true);
+  world.tick(1);
+  const events = body.timeline.events;
+  assert.deepEqual(events.map((event) => event.kind), [
+    'toilet', 'defecate', 'defecate', 'flush', 'toilet',
+  ]);
+  assert.deepEqual(events.map((event) => event.tick), [1, 61, 261, 581, 611]);
+  assert.deepEqual(events.slice(1, 3).map((event) => event.data.defecateTicks), [200, 200]);
+  assert.ok(events[2]!.timestamp.endsWith('00:04:21'));
+  assert.equal(world.elapsed, 611);
+  assert.equal(body.dayTick, 611);
+  assert.equal(body._absoluteTick(), 611);
+  world.tick(1);
+  assert.equal(world.elapsed, 612);
+  assert.equal(body.dayTick, 612);
+});
+
+test('Toilet timing includes the supplied defecation duration before the flush wait', () => {
+  const world = newWorld();
+  const body = newBody(world);
+  body.urination = 0;
+  body.largeIntestine.push(new StoolToken({
+    mess: 450, vol: 0, bristolStoolScale: 100,
+  }));
+  world.tick(2);
+  assert.deepEqual(body.timeline.events.map((event) => [event.kind, event.tick]), [
+    ['toilet', 1],
+    ['defecate', 61],
+    ['flush', 7381],
+    ['toilet', 7411],
+  ]);
+  assert.equal(world.elapsed, 7411);
+  assert.equal(body.dayTick, 7411);
+});
+
+test('Urination-only visits take entry time and only add flush time when a flush occurs', () => {
+  const autoWorld = newWorld();
+  const autoBody = newBody(autoWorld);
+  autoBody.UrinaryBladderReflact = 100;
+  autoBody.urination = 150;
+  autoWorld.tick(2);
+  assert.deepEqual(autoBody.timeline.events.map((event) => [event.kind, event.tick]), [
+    ['toilet', 1],
+    ['urinate', 61],
+    ['flush', 181],
+    ['toilet', 211],
+  ]);
+  assert.equal(autoWorld.elapsed, 211);
+
+  const manualWorld = newWorld();
+  const manualBody = newBody(manualWorld);
+  manualBody.autoFlushToilet = false;
+  manualBody.UrinaryBladderReflact = 100;
+  manualBody.urination = 150;
+  manualWorld.tick(2);
+  assert.deepEqual(manualBody.timeline.events.map((event) => [event.kind, event.tick]), [
+    ['toilet', 1],
+    ['urinate', 61],
+    ['toilet', 61],
+  ]);
+  assert.equal(manualWorld.elapsed, 61);
+});
+
+test('Fecal and urinary incontinence each jump the clock by 600 ticks after the episode', () => {
+  const fecalWorld = newWorld();
+  const fecalBody = newBody(fecalWorld);
+  fecalBody.urination = 0;
+  fecalBody.largeIntestine.push(new StoolToken({
+    mess: 900, vol: 0, bristolStoolScale: 700,
+  }));
+  fecalWorld.tick(1);
+  assert.equal(fecalWorld.elapsed, 601);
+  assert.equal(fecalBody.dayTick, 601);
+  assert.deepEqual(fecalBody.timeline.events.map((event) => [event.kind, event.tick]), [
+    ['incontinence', 1],
+    ['defecate', 1],
+  ]);
+  fecalWorld.tick(1);
+  assert.equal(fecalWorld.elapsed, 602);
+
+  const urineWorld = newWorld();
+  const urineBody = newBody(urineWorld);
+  urineBody.urination = 900;
+  urineWorld.tick(1);
+  assert.equal(urineWorld.elapsed, 601);
+  assert.equal(urineBody.dayTick, 601);
+  assert.deepEqual(urineBody.timeline.events.map((event) => [event.kind, event.tick]), [
+    ['incontinence', 1],
+  ]);
+});
+
 test('Large-intestine trimming preserves mass', () => {
   const world = newWorld();
   const body = newBody(world);

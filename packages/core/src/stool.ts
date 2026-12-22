@@ -68,9 +68,14 @@ export function estimateDefecationTicks(
 ): number {
   const u = Math.max(0, Math.min(1, (x - 450) / 50));
   const v = Math.max(0, Math.min(1, (y - 100) / 600));
+  let large=0;
+  if (x>800)
+  {
+    large=(x-800)*(10-(y/100))*(10-(y/100));
+  }
   return 250
     + 6950 * (1 - Math.pow(v, a)) * Math.exp(-k * u)
-    + lam * v * (u - 1);
+    + lam * v * (u - 1)+large;
 }
 
 export interface StoolTokenData {

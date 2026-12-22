@@ -89,7 +89,7 @@ for request in world.take_narration_requests():
 6. **叙事只在显式请求后发生**，core 只构造提示词与队列，不调用模型；离开厕所事件会汇总从"前往厕所"到"离开厕所"的整趟事件，并从结构化数据重建可读的布里斯托说明与预计用时。
 7. **改字段要成对处理**：`to_json()`、`from_json()`、`clone`、构造默认值、`schema`、摘要与测试；新增事件 kind 要补 `TIMELINE_KIND_LABELS` 与 `narration`/`prompts`，并更新 parity fixture。
 8. **布里斯托为营养推导属性**：`Consumable.bristolStoolScale` 是只读属性，自定义食物/预设不接受 `bristol` 配置，旧快照字段被忽略；`StoolToken`/事件仍保留该字段以便快照与文案兼容。
-9. **如厕/失禁时间跳表**：`Body._apply_toilet_visit_timing()` 与 `World.advance_clock_silently()` 只推进 `elapsed`/`day`/`dayTick`，不执行消化、饥饿或每日结算；整数布里斯托的 `Math.pow` 末位有兼容修正表以保持与 TS 快照逐字一致。
+9. **如厕/失禁时间跳表**：`Body._apply_toilet_visit_timing()` 与 `World.advance_clock_silently()` 推进 `elapsed`/`day`/`dayTick`，不执行消化或饥饿；每跨过一个午夜会调用 `day_reset()` 结算营养、记录 `day` 事件并按 `tick` 稳定排序时间线。目标块质量（`1000 × (20/1000)^((bristol/100−1)/6)`，7 级=20g）在整数布里斯托上对 `Math.pow` 末位有兼容修正，以保持与 TS 快照逐字一致。
 
 ## 测试
 

@@ -156,9 +156,10 @@ export class World {
   }
 
   /**
-   * Jump the shared clock without running any per-tick simulation (used for
-   * toilet visit and incontinence time costs). Every body clock is advanced
-   * by the same amount so their absolute ticks stay aligned with elapsed.
+   * Jump the shared clock without running ordinary per-tick simulation (used
+   * for toilet visit and incontinence time costs). Every body clock is
+   * advanced by the same amount; crossed midnights still call DayReset for
+   * nutrition settlement and day-event recording.
    */
   advanceClockSilently(ticks: number): void {
     const delta = Math.max(0, Math.trunc(ticks));

@@ -145,13 +145,31 @@ export class Body {
     return this.day * DAY_TICKS + this.dayTick;
   }
 
-  /** Advance only the clock (no digestion, hunger, or other tick effects). */
+  /**
+   * Advance only the clock. Day boundaries still run DayReset (nutrition
+   * settlement and a day event), but no other per-tick effect is simulated.
+   */
   advanceClockSilently(ticks: number): void {
-    const delta = Math.max(0, Math.trunc(ticks));
-    if (delta === 0) return;
-    const total = this._absoluteTick() + delta;
-    this.day = Math.floor(total / DAY_TICKS);
-    this.dayTick = total % DAY_TICKS;
+    let remaining = Math.max(0, Math.trunc(ticks));
+    if (remaining === 0) return;
+    let crossedDay = false;
+    while (remaining > 0) {
+      const untilMidnight = Math.max(0, DAY_TICKS - this.dayTick);
+      if (remaining < untilMidnight) {
+        this.dayTick += remaining;
+        remaining = 0;
+      } else {
+        remaining -= untilMidnight;
+        this.dayTick = DAY_TICKS;
+        this.DayReset();
+        crossedDay = true;
+      }
+    }
+    if (crossedDay) {
+      // Day events are recorded after the already-retimed leave/incontinence
+      // events. Keep the timeline chronologically ordered by derived tick.
+      this.timeline.events.sort((left, right) => left.tick - right.tick);
+    }
   }
 
   addConsumablesToDiningTable(consumables: Consumable | Consumable[]): void {
@@ -420,9 +438,9 @@ export class Body {
 
   static getStoolTokenSplitMess(bristolStoolScale: number): number {
     // Target chunk mass decreases geometrically with Bristol grade:
-    // grade 1 (100) -> 1000g, grade 7 (700) -> 1g.
+    // grade 1 (100) -> 1000g, grade 7 (700) -> 20g.
     const grade = Math.max(1, Math.min(7, bristolStoolScale / 100));
-    return 1000 * Math.pow(10, -0.5 * (grade - 1));
+    return 1000 * Math.pow(20 / 1000, (grade - 1) / 6);
   }
 
   private _largeIntestineTrim(): void {

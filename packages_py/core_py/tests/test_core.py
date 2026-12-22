@@ -477,9 +477,55 @@ class BodyTickTest(unittest.TestCase):
             [("incontinence", 1)],
         )
 
+    def test_toilet_time_crossing_midnight_triggers_nutrition_settlement_and_day_insertion(self) -> None:
+        world = new_world()
+        body = new_body(world)
+        world.elapsed = 86380
+        body.dayTick = 86380
+        body.nutrition = core.Nutrition(
+            carbohydrate=400,
+            protein=100,
+            fat=50,
+            vitaminD=20,
+            hydrogenoxide=2000,
+            fiber=40,
+        )
+        body.urination = 0
+        body.largeIntestine.push(
+            core.StoolToken({"mess": 450, "vol": 0, "bristolStoolScale": 100})
+        )
+        world.tick(2)
+        self.assertEqual(
+            [(event.kind, event.tick) for event in body.timeline.events[:5]],
+            [
+                ("toilet", 86381),
+                ("day", 86400),
+                ("defecate", 86441),
+                ("flush", 93761),
+                ("toilet", 93791),
+            ],
+        )
+        self.assertEqual(body.timeline.events[1].timestamp, "第2天 00:00:00")
+        self.assertEqual(
+            sum(1 for event in body.timeline.events if event.kind == "day"), 1
+        )
+        self.assertEqual(world.elapsed, 93791)
+        self.assertEqual(body.day, 1)
+        self.assertEqual(body.dayTick, 7391)
+        need = world.settings.oneDayNutrition
+        for field, before in (
+            ("carbohydrate", 400),
+            ("protein", 100),
+            ("fat", 50),
+            ("vitaminD", 20),
+            ("hydrogenoxide", 2000),
+            ("fiber", 40),
+        ):
+            self.assertEqual(getattr(body.nutrition, field), max(0, before - getattr(need, field)))
+
     def test_large_intestine_trim_merges_and_splits_solids_by_bristol_grade(self) -> None:
         self.assertEqual(core.Body.get_stool_token_split_mess(100), 1000)
-        self.assertEqual(core.Body.get_stool_token_split_mess(700), 1)
+        self.assertAlmostEqual(core.Body.get_stool_token_split_mess(700), 20, places=9)
 
         firm_world = new_world()
         firm_body = new_body(firm_world)
@@ -501,15 +547,15 @@ class BodyTickTest(unittest.TestCase):
         loose_body.urination = 0
         for _ in range(2):
             loose_body.largeIntestine.push(
-                core.StoolToken({"mess": 2.5, "vol": 0, "bristolStoolScale": 700})
+                core.StoolToken({"mess": 30, "vol": 0, "bristolStoolScale": 700})
             )
         loose_world.tick(1)
         loose_tokens = loose_body.largeIntestine.to_array()
-        self.assertEqual(len(loose_tokens), 5)
-        self.assertTrue(all(abs(token.mess - 1) < 1e-9 for token in loose_tokens))
+        self.assertEqual(len(loose_tokens), 3)
+        self.assertTrue(all(abs(token.mess - 20) < 1e-9 for token in loose_tokens))
         self.assertTrue(all(token.bristolStoolScale == 700 for token in loose_tokens))
         self.assertAlmostEqual(
-            sum(token.mess for token in loose_tokens), 5, places=9
+            sum(token.mess for token in loose_tokens), 60, places=9
         )
 
     def test_large_intestine_trimming_preserves_mass(self) -> None:
@@ -518,11 +564,11 @@ class BodyTickTest(unittest.TestCase):
         body.DefualtTrimTime = 1
         body.urination = 0
         body.largeIntestine.push(
-            core.StoolToken({"mess": 20, "vol": 0, "bristolStoolScale": 570})
+            core.StoolToken({"mess": 200, "vol": 0, "bristolStoolScale": 570})
         )
         world.tick(1)
         tokens = body.largeIntestine.to_array()
-        self.assertAlmostEqual(sum(token.mess for token in tokens), 20, places=9)
+        self.assertAlmostEqual(sum(token.mess for token in tokens), 200, places=9)
         self.assertGreaterEqual(len(tokens), 3)
 
     def test_saturation_decay_and_intestine_defense_recovery_match_calibrations(self) -> None:

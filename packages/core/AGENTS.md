@@ -96,8 +96,8 @@ core 不知道 DSH 的模型目录、设置服务端口或页面标签；适配�
 - `GlycerinSuppository`、`Lactulose`、`Montmorillonite` 是 `Consumable` 的子类，覆盖 `digest()` 并通过 `kind` 区分；新增子类时必须同时更新 `consumableFromJSON()`、`ConsumableJSON` 和测试。
 - `StoolToken` 的核心字段：`mess`（固体 g）、`vol`（气体 mL）、`isGas`、`fluidP`、`bristolStoolScale`（内部放大 100 倍，例如 570 表示 5.70）、`skatole`、`elapsed`、`dehydrationResistance`。肠内每 tick 脱水/增长粪臭素；气体和固体不能直接 `merge()`。
 - 布里斯托等级用 `describeBristolStoolScale(scale)` / `bristolStoolGrade(scale)` 转成 1–7 类型和简短质地说明（非整百值如 570 显示“接近 6 型”）；`formatDuration(seconds)` 把 tick 数格式化为“1小时50秒”这类自然中文时长。`Body.emit` 的事件文本、`stoolNarrationPrompt()` 和离开厕所汇总都要带上这些可读信息，不要只给等级数字或 `N tick`。
-- 大肠整理的目标质量由布里斯托决定：`Body.getStoolTokenSplitMess(bristol)` 返回 `1000 * 10^(-0.5 * (bristol/100 - 1))`（按 1–7 级几何递减：`100→1000g`、`200→316.2g`、`300→100g`、`400→31.6g`、`500→10g`、`600→3.16g`、`700→1g`）。`_largeIntestineTrim()` 不是只拆分：先按 `bristolStoolGrade` 把同级的固体 token 聚合，再将合并后的总量按目标质量重新切块（余量保留为最后一块，受 `MaxStoolTokensPerSplit` 限制，总质量不变）；气体仍移到末尾并合并。
-- `StoolToken.defecateTicks()`：气体为 `ceil(vol / 200)`；固体为 `Math.ceil(estimateDefecationTicks(mess, bristolStoolScale))`。`estimateDefecationTicks(x, y, a=0.5, k=0.2, lam=50)` 是给定的预计用时模型：`u=clamp((x-450)/50,0,1)`、`v=clamp((y-100)/600,0,1)`、`z=250+6950*(1-v^a)*exp(-k*u)+lam*v*(u-1)`；`x` 是质量（g），`y` 是内部 ×100 的布里斯托标度（100–700，例如 `f(450,100)=7200`、`f(500,700)=250`），不是 1–7 级。不要再使用旧的每克倍率公式。
+- 大肠整理的目标质量由布里斯托决定：`Body.getStoolTokenSplitMess(bristol)` 返回 `1000 * (20/1000)^((bristol/100 - 1)/6)`（按 1–7 级几何递减：`100→1000g`、`200→521g`、`300→271.4g`、`400→141.4g`、`500→73.7g`、`600→38.4g`、`700→20g`）。`_largeIntestineTrim()` 不是只拆分：先按 `bristolStoolGrade` 把同级的固体 token 聚合，再将合并后的总量按目标质量重新切块（余量保留为最后一块，受 `MaxStoolTokensPerSplit` 限制，总质量不变）；气体仍移到末尾并合并。
+- `StoolToken.defecateTicks()`：气体为 `ceil(vol / 200)`；固体为 `Math.ceil(estimateDefecationTicks(mess, bristolStoolScale))`。`estimateDefecationTicks(x, y, a=0.5, k=0.2, lam=50)` 是当前给定的预计用时模型：`u=clamp((x-450)/50,0,1)`、`v=clamp((y-100)/600,0,1)`、`z=250+6950*(1-v^a)*exp(-k*u)+lam*v*(u-1)`，再除以 `(700-9*y)/(-200)`；`x` 是质量（g），`y` 是内部 ×100 的布里斯托标度（100–700，例如 `f(450,100)=7200`、`f(500,700)=250/28≈8.93`、`f(450,400)≈155.90`），不是 1–7 级。不要再使用旧的每克倍率或无除数版本。
 
 ### Toilet
 
@@ -132,7 +132,7 @@ core 不知道 DSH 的模型目录、设置服务端口或页面标签；适配�
 相关事实：
 
 - 自动入厕要求触发相应反射、`autoGotoToilet` 为真且厕所可用（存在且未锁定）。进入/离开厕所都记录 `kind: 'toilet'` 的事件；入厕事件 `data.phase = 'enter'`，离厕事件 `data.phase = 'leave'`。
-- 如厕本身仍在瞬间完成，但离厕时 `_applyToiletVisitTiming()` 会按 `constants.ts` 的常量重写本次访问的事件 `tick`，再调用 `world.advanceClockSilently()` 让 `elapsed` 和所有身体时钟（`day`/`dayTick`）一起跳到新时刻；跳过的时间不执行消化、饥饿、每日结算或其它 tick 副作用。时间预算：进入厕所到首次排泄（`defecate`/`flatulence`/`urinate`/`overflow`）前加 60；此后每个 `defecate`/`flatulence` 事件按它的 `data.defecateTicks` 推迟后续事件；每个 `flush` 事件前加 120、后加 30；`leave` 时刻包含以上全部。没有 `flush` 事件（如关闭自动冲水）时不加冲水的 120/30。`advanceClockSilently()` 只改时钟，不调用 `DayReset()`。
+- 如厕本身仍在瞬间完成，但离厕时 `_applyToiletVisitTiming()` 会按 `constants.ts` 的常量重写本次访问的事件 `tick`，再调用 `world.advanceClockSilently()` 让 `elapsed` 和所有身体时钟（`day`/`dayTick`）一起跳到新时刻；跳过的时间不执行消化、饥饿等普通 tick 副作用，但每跨过一个午夜会调用 `DayReset()` 做营养结算并记录 `day` 事件，随后按 `tick` 稳定排序时间线（使 `day` 事件落在本次访问内正确的时刻）。时间预算：进入厕所到首次排泄（`defecate`/`flatulence`/`urinate`/`overflow`）前加 60；此后每个 `defecate`/`flatulence` 事件按它的 `data.defecateTicks` 推迟后续事件；每个 `flush` 事件前加 120、后加 30；`leave` 时刻包含以上全部。没有 `flush` 事件（如关闭自动冲水）时不加冲水的 120/30。失禁的 600 tick 跳表同样触发跨日结算。
 - `incontinent()`（大便）和 `incontinentUrine()`（尿）在记录完本次失禁事件及其 token 事件后，各调用一次 `world.advanceClockSilently(INCONTINENCE_TIME_TICKS)`（600 tick）；每次失禁只加一次 600，不按 token 重复。`deflate(incontinent)` 目前没有自动调用方，不追加时间。
 - `autoFlushToilet`（设置 `body.autoFlushToilet`，默认 `true`）开启时，`_checkManure()` 在角色决定离开厕所、记录 `leave` 之前调用 `_autoFlushToilet()`：有内容就 `toilet.flush(true)`，成功事件带 `data.auto = true`；停水或被锁定则记录 `kind: 'flush'` 的失败事件（`data.failed = true`、`data.reason`、`data.auto = true`）并保留内容，然后照常离开。马桶为空时不产生空冲水。该字段需出现在 `BodyData`、`toJSON()`、`fromJSON()` 与设置 schema 中；旧快照缺失时按 `true` 处理。
 - 在厕所内达到反射阈值会排便/排尿，直到两者都不再需要才离开；在厕所外先检查失禁阈值，再检查自动如厕反射。

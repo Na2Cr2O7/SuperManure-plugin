@@ -32,16 +32,8 @@ if TYPE_CHECKING:  # pragma: no cover
     from .world import World
 
 
-_POW10_ULP_DELTAS = {
-    115: 1, 119: 1, 123: 1, 137: -1, 140: -1, 147: -1, 181: 1, 188: -1,
-    190: 1, 193: -1, 194: 1, 207: -1, 226: -1, 237: -1, 248: -1, 250: -1,
-    251: -1, 258: 1, 260: -1, 303: 1, 314: 1, 317: -1, 318: 1, 350: -1,
-    357: 1, 360: 1, 364: 1, 368: 1, 370: 1, 372: 1, 407: -1, 419: 1,
-    425: -1, 429: 1, 432: -1, 433: 1, 436: 1, 484: -1, 488: -1, 544: 1,
-    559: -1, 565: 1, 568: -1, 574: -1, 596: 1, 608: 1, 632: -1, 656: 1,
-    658: 1, 659: -1, 670: 1, 673: -1, 674: 1, 676: -1, 677: 1, 679: 1,
-    682: -1,
-}
+# Node/V8 Math.pow differs from libm by one ULP for this integer grade.
+_TARGET_ULP_DELTAS = {667: 1}
 
 
 class Body:
@@ -118,13 +110,25 @@ class Body:
         return self.day * DAY_TICKS + self.dayTick
 
     def advance_clock_silently(self, ticks: float) -> None:
-        """Advance only the clock (no digestion, hunger, or other tick effects)."""
-        delta = max(0, int(math.trunc(ticks))) if is_finite_number(ticks) else 0
-        if delta == 0:
+        """Advance only the clock; crossed midnights still run day_reset()
+        for nutrition settlement and a day event, then stably sort the
+        timeline by tick."""
+        remaining = max(0, int(math.trunc(ticks))) if is_finite_number(ticks) else 0
+        if remaining == 0:
             return
-        total = self._absolute_tick() + delta
-        self.day = total // DAY_TICKS
-        self.dayTick = total % DAY_TICKS
+        crossed_day = False
+        while remaining > 0:
+            until_midnight = max(0, DAY_TICKS - self.dayTick)
+            if remaining < until_midnight:
+                self.dayTick += remaining
+                remaining = 0
+            else:
+                remaining -= until_midnight
+                self.dayTick = DAY_TICKS
+                self.day_reset()
+                crossed_day = True
+        if crossed_day:
+            self.timeline.events.sort(key=lambda event: event.tick)
 
     def add_consumables_to_dining_table(
         self,
@@ -397,17 +401,16 @@ class Body:
     @staticmethod
     def get_stool_token_split_mess(bristol_stool_scale: float) -> float:
         # Target chunk mass decreases geometrically with Bristol grade:
-        # grade 1 (100) -> 1000g, grade 7 (700) -> 1g.
+        # grade 1 (100) -> 1000g, grade 7 (700) -> 20g.
         grade = max(1, min(7, bristol_stool_scale / 100))
-        value = 1000 * math.pow(10, -0.5 * (grade - 1))
-        # Node/V8 Math.pow rounds a few fractional powers of 10 one ULP away
-        # from libm; keep snapshot parity with the TS reference for integer
-        # Bristol values (all simulation-generated tokens use integers).
+        value = 1000 * math.pow(20 / 1000, (grade - 1) / 6)
+        # Keep snapshot parity with the TS reference for integer Bristol
+        # values (all simulation-generated tokens use integers).
         if (
             is_finite_number(bristol_stool_scale)
             and float(bristol_stool_scale).is_integer()
         ):
-            delta = _POW10_ULP_DELTAS.get(int(bristol_stool_scale), 0)
+            delta = _TARGET_ULP_DELTAS.get(int(bristol_stool_scale), 0)
             if delta:
                 value = math.nextafter(value, math.inf if delta > 0 else -math.inf)
         return value

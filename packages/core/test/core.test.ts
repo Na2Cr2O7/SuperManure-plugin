@@ -321,14 +321,13 @@ test('Bristol grades have readable explanations and duration formatting', () => 
   assert.equal(describeBristolStoolScale(700), '7 型：水样，完全液体，不含固态物');
   assert.equal(describeBristolStoolScale(570), '接近 6 型：蓬松的糊状，边缘不规则，无固定外形');
   assert.equal(estimateDefecationTicks(450, 100), 7200);
-  assert.equal(estimateDefecationTicks(500, 700), 250);
-  assert.equal(
-    estimateDefecationTicks(450, 400),
-    250 + 6950 * (1 - Math.sqrt(0.5)) - 25,
-  );
+  assert.ok(Math.abs(estimateDefecationTicks(500, 700) - 250 / 28) < 1e-9);
+  assert.ok(Math.abs(
+    estimateDefecationTicks(450, 400) - (250 + 6950 * (1 - Math.sqrt(0.5)) - 25) / 14.5,
+  ) < 1e-9);
   assert.equal(new StoolToken({ mess: 450, bristolStoolScale: 100 }).defecateTicks(), 7200);
-  assert.equal(new StoolToken({ mess: 500, bristolStoolScale: 700 }).defecateTicks(), 250);
-  assert.equal(new StoolToken({ mess: 100, bristolStoolScale: 700 }).defecateTicks(), 200);
+  assert.equal(new StoolToken({ mess: 500, bristolStoolScale: 700 }).defecateTicks(), 9);
+  assert.equal(new StoolToken({ mess: 100, bristolStoolScale: 700 }).defecateTicks(), 8);
 });
 
 test('Toilet health, clogging, urine overflow, and unblock', () => {
@@ -566,15 +565,15 @@ test('Toilet visit time is applied after leaving and visit events are retimed', 
   assert.deepEqual(events.map((event) => event.kind), [
     'toilet', 'defecate', 'defecate', 'flush', 'toilet',
   ]);
-  assert.deepEqual(events.map((event) => event.tick), [1, 61, 261, 581, 611]);
-  assert.deepEqual(events.slice(1, 3).map((event) => event.data.defecateTicks), [200, 200]);
-  assert.ok(events[2]!.timestamp.endsWith('00:04:21'));
-  assert.equal(world.elapsed, 611);
-  assert.equal(body.dayTick, 611);
-  assert.equal(body._absoluteTick(), 611);
+  assert.deepEqual(events.map((event) => event.tick), [1, 61, 69, 197, 227]);
+  assert.deepEqual(events.slice(1, 3).map((event) => event.data.defecateTicks), [8, 8]);
+  assert.ok(events[2]!.timestamp.endsWith('00:01:09'));
+  assert.equal(world.elapsed, 227);
+  assert.equal(body.dayTick, 227);
+  assert.equal(body._absoluteTick(), 227);
   world.tick(1);
-  assert.equal(world.elapsed, 612);
-  assert.equal(body.dayTick, 612);
+  assert.equal(world.elapsed, 228);
+  assert.equal(body.dayTick, 228);
 });
 
 test('Toilet timing includes the supplied defecation duration before the flush wait', () => {
@@ -651,24 +650,63 @@ test('Fecal and urinary incontinence each jump the clock by 600 ticks after the 
   ]);
 });
 
+test('Toilet time crossing midnight triggers nutrition settlement and day insertion', () => {
+  const world = newWorld();
+  const body = newBody(world);
+  world.elapsed = 86380;
+  body.dayTick = 86380;
+  body.nutrition = new Nutrition({
+    carbohydrate: 400,
+    protein: 100,
+    fat: 50,
+    vitaminD: 20,
+    hydrogenoxide: 2000,
+    fiber: 40,
+  });
+  body.urination = 0;
+  body.largeIntestine.push(new StoolToken({
+    mess: 450, vol: 0, bristolStoolScale: 100,
+  }));
+  world.tick(2);
+  assert.deepEqual(body.timeline.events.slice(0, 5).map((event) => [event.kind, event.tick]), [
+    ['toilet', 86381],
+    ['day', 86400],
+    ['defecate', 86441],
+    ['flush', 93761],
+    ['toilet', 93791],
+  ]);
+  assert.equal(body.timeline.events[1]!.timestamp, '第2天 00:00:00');
+  assert.equal(body.timeline.events.filter((event) => event.kind === 'day').length, 1);
+  assert.equal(world.elapsed, 93791);
+  assert.equal(body.day, 1);
+  assert.equal(body.dayTick, 7391);
+  const need = world.settings.oneDayNutrition;
+  assert.equal(body.nutrition.carbohydrate, Math.max(0, 400 - need.carbohydrate));
+  assert.equal(body.nutrition.protein, Math.max(0, 100 - need.protein));
+  assert.equal(body.nutrition.fat, Math.max(0, 50 - need.fat));
+  assert.equal(body.nutrition.vitaminD, Math.max(0, 20 - need.vitaminD));
+  assert.equal(body.nutrition.hydrogenoxide, Math.max(0, 2000 - need.hydrogenoxide));
+  assert.equal(body.nutrition.fiber, Math.max(0, 40 - need.fiber));
+});
+
 test('Large-intestine trimming preserves mass', () => {
   const world = newWorld();
   const body = newBody(world);
   body.DefualtTrimTime = 1;
   body.urination = 0;
   body.largeIntestine.push(new StoolToken({
-    mess: 20, vol: 0, bristolStoolScale: 570,
+    mess: 200, vol: 0, bristolStoolScale: 570,
   }));
   world.tick(1);
   const tokens = body.largeIntestine.toArray();
   const total = tokens.reduce((sum, token) => sum + token.mess, 0);
-  assert.ok(Math.abs(total - 20) < 1e-9);
+  assert.ok(Math.abs(total - 200) < 1e-9);
   assert.ok(tokens.length >= 3);
 });
 
 test('Large-intestine trim merges and splits solids to Bristol-dependent chunk masses', () => {
   assert.equal(Body.getStoolTokenSplitMess(100), 1000);
-  assert.equal(Body.getStoolTokenSplitMess(700), 1);
+  assert.ok(Math.abs(Body.getStoolTokenSplitMess(700) - 20) < 1e-9);
 
   const firmWorld = newWorld();
   const firmBody = newBody(firmWorld);
@@ -691,15 +729,15 @@ test('Large-intestine trim merges and splits solids to Bristol-dependent chunk m
   looseBody.urination = 0;
   for (let index = 0; index < 2; index += 1) {
     looseBody.largeIntestine.push(new StoolToken({
-      mess: 2.5, vol: 0, bristolStoolScale: 700,
+      mess: 30, vol: 0, bristolStoolScale: 700,
     }));
   }
   looseWorld.tick(1);
   const looseTokens = looseBody.largeIntestine.toArray();
-  assert.equal(looseTokens.length, 5);
-  assert.ok(looseTokens.every((token) => Math.abs(token.mess - 1) < 1e-9));
+  assert.equal(looseTokens.length, 3);
+  assert.ok(looseTokens.every((token) => Math.abs(token.mess - 20) < 1e-9));
   assert.ok(looseTokens.every((token) => token.bristolStoolScale === 700));
-  assert.ok(Math.abs(looseTokens.reduce((sum, token) => sum + token.mess, 0) - 5) < 1e-9);
+  assert.ok(Math.abs(looseTokens.reduce((sum, token) => sum + token.mess, 0) - 60) < 1e-9);
 });
 
 test('Saturation decay and intestine-defense recovery match the calibrations', () => {

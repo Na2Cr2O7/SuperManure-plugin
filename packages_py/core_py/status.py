@@ -114,6 +114,46 @@ def e_stool_token_status(token: StoolToken) -> str:
     )
 
 
+def _summarize_overflow(toilet: Toilet) -> str:
+    if not toilet.overflow:
+        return ""
+    solid_count = 0
+    solid_mass = 0.0
+    gas_count = 0
+    gas_volume = 0.0
+    urine_count = 0
+    urine_volume = 0.0
+    for item in toilet.overflow:
+        if isinstance(item, StoolToken):
+            if item.isGas:
+                gas_count += 1
+                gas_volume += item.vol
+            else:
+                solid_count += 1
+                solid_mass += item.mess
+        else:
+            urine_count += 1
+            urine_volume += item
+    recent_parts: list[str] = []
+    for item in toilet.overflow[-3:]:
+        if isinstance(item, StoolToken):
+            if item.isGas:
+                recent_parts.append(f"气体 {fixed(item.vol, 1)}mL")
+            else:
+                recent_parts.append(
+                    f"固体 {fixed(item.mess, 1)}g（{fixed(item.bristolStoolScale / 100, 2)} 级）"
+                )
+        else:
+            recent_parts.append(f"尿液 {fixed(item, 1)}mL")
+    recent = "、".join(recent_parts)
+    return (
+        f"溢出：共 {len(toilet.overflow)} 项（固体 {solid_count} 个 / {fixed(solid_mass, 1)}g，"
+        f"尿液 {urine_count} 次 / {fixed(urine_volume, 1)}mL，"
+        f"气体 {gas_count} 个 / {fixed(gas_volume, 1)}mL）；"
+        f"最近 {min(3, len(toilet.overflow))} 项：{recent}"
+    )
+
+
 def e_toilet_status(toilet: Toilet | None) -> str:
     if toilet is None:
         return "厕所：无（已移除）"
@@ -129,15 +169,7 @@ def e_toilet_status(toilet: Toilet | None) -> str:
     urine_volume = sum(
         item for item in stock if not isinstance(item, StoolToken) and isinstance(item, (int, float))
     )
-    overflow_str = ""
-    if toilet.overflow:
-        parts: list[str] = []
-        for item in toilet.overflow:
-            if isinstance(item, StoolToken):
-                parts.append(e_stool_token_status(item))
-            else:
-                parts.append(f"尿液 {fixed(item, 1)}mL")
-        overflow_str = f"溢出:[{', '.join(parts)}]"
+    overflow_str = _summarize_overflow(toilet)
     can_flush_text = "可用" if toilet.CanFlush else "关闭（停水中）"
     return (
         f"厕所：{state}，健康值 {fixed(toilet.health, 1)}/100，"

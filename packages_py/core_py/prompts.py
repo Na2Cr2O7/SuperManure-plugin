@@ -7,6 +7,7 @@ from __future__ import annotations
 
 from typing import Any, Mapping
 
+from .stool import describe_bristol_stool_scale
 from .util import fixed, js_bool
 
 # Shipped before narration was told to avoid parroting simulation numbers.
@@ -46,12 +47,15 @@ def gas_narration_prompt(args: Mapping[str, Any]) -> str:
 def stool_narration_prompt(args: Mapping[str, Any]) -> str:
     return (
         f"{args['name']}要排出大便，质量{fixed(args['mess'], 1)}g，"
-        f"布里斯托分类{fixed(args['bristolStoolScale'] / 100, 2)}，"
+        f"布里斯托分类{fixed(args['bristolStoolScale'] / 100, 2)}级"
+        f"（{describe_bristol_stool_scale(args['bristolStoolScale'])}），"
         f"含水率{fixed(args['fluidP'], 1)}%，粪臭素浓度{fixed(args['skatole'], 2)}，"
         f"已在大肠停留{args['elapsed']}tick。{args.get('timeText') or ''}"
         f"当前在厕所:{js_bool(bool(args['inToilet']))}。"
         f"是否失禁:{js_bool(bool(args['incontinent']))}。"
         "正常一次排便质量约 200~500g。"
+        "请把布里斯托分类写成质地、形状的自然描述，把预计用时写成自然语言，"
+        "不要直接报出等级、tick 或单位。"
     )
 
 

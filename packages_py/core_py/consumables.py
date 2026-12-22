@@ -5,8 +5,8 @@ from __future__ import annotations
 import math
 from typing import TYPE_CHECKING, Any, Mapping
 
-from .nutrition import Nutrition
-from .stool import StoolToken
+from .nutrition import Nutrition, estimate_bristol_stool_scale
+from .stool import StoolToken, bristol_water_percent
 
 if TYPE_CHECKING:  # pragma: no cover
     from .body import Body
@@ -39,7 +39,6 @@ class Consumable:
         self.DefectateMess = 50 * self.nutrition.stool_mess_factor()
         self.GasPoss = 25.0
         self.GasVol = 200.0
-        self.bristolStoolScale = 570
         self.UrineRatio = 0.25
         self.urination = (
             self.nutrition.hydrogenoxide * self.UrineRatio if urination is None else urination
@@ -48,6 +47,11 @@ class Consumable:
         self.saturation = self.nutrition.saturation_factor()
         #: Whether automatic hunger/meal selection may choose this consumable.
         self.autoSelect = True
+
+    @property
+    def bristolStoolScale(self) -> float:
+        """Computed from nutrition; never restored from a snapshot or set by config."""
+        return estimate_bristol_stool_scale(self.nutrition)
 
     def take(self, agent: "Body") -> bool:
         self.tick += 1
@@ -77,6 +81,7 @@ class Consumable:
         stool_token = StoolToken()
         mess = (self.DefectateMess / div) * agent.DefaultManureFactor * settings.Duplication
         bristol = self.bristolStoolScale
+        stool_token.fluidP = bristol_water_percent(bristol)
         vitamin_d_excess = agent.get_vitamin_d_excess_ratio()
         if vitamin_d_excess > 0:
             if agent.DefaultManureFactor >= 1.0:
@@ -171,7 +176,6 @@ def consumable_from_json(raw: Mapping[str, Any] | None) -> Consumable:
     item.DefectateMess = _coalesce(raw.get("DefectateMess"), item.DefectateMess)
     item.GasPoss = _coalesce(raw.get("GasPoss"), item.GasPoss)
     item.GasVol = _coalesce(raw.get("GasVol"), item.GasVol)
-    item.bristolStoolScale = _coalesce(raw.get("bristolStoolScale"), item.bristolStoolScale)
     item.UrineRatio = _coalesce(raw.get("UrineRatio"), item.UrineRatio)
     item.urination = _coalesce(raw.get("urination"), item.urination)
     item.lastBiteTaken = _coalesce(raw.get("lastBiteTaken"), item.lastBiteTaken)

@@ -185,6 +185,18 @@ class World:
             for body in list(self.bodies.values()):
                 body.tick()
 
+    def advance_clock_silently(self, ticks: float) -> None:
+        """Jump the shared clock without running any per-tick simulation (used
+        for toilet visit and incontinence time costs). Every body clock is
+        advanced by the same amount so their absolute ticks stay aligned with
+        elapsed."""
+        delta = max(0, js_trunc(ticks))
+        if delta == 0:
+            return
+        self.elapsed += delta
+        for body in self.bodies.values():
+            body.advance_clock_silently(delta)
+
     def request_narration_for_event(
         self,
         body_id: str,

@@ -147,7 +147,7 @@
           </div>
           <details id="custom-food-details" class="custom-food-details">
             <summary>添加自定义食物</summary>
-            <p class="hint">自定义项只添加普通食物，不包含药品效果。每份的饱腹度和固体便量由营养六项自动折算；关闭“允许自动选择”后仍可手动加入餐桌。</p>
+            <p class="hint">自定义项只添加普通食物，不包含药品效果。每份的饱腹度、固体便量和布里斯托分类由营养六项自动折算；布里斯托不再手动填写，保存后会显示在下方预设列表的详情中。关闭“允许自动选择”后仍可手动加入餐桌。</p>
             <div class="field-grid creative-stat-grid">
               <div class="form-field">
                 <label class="field-label" for="custom-food-name">名称（唯一，不能与内置预设同名）</label>
@@ -191,10 +191,6 @@
               <div class="form-field">
                 <label class="field-label" for="custom-food-digest-elapse">每口消化耗时（tick）</label>
                 <input type="number" id="custom-food-digest-elapse" min="1" step="1" value="30">
-              </div>
-              <div class="form-field">
-                <label class="field-label" for="custom-food-bristol">布里斯托等级（1–7）</label>
-                <input type="number" id="custom-food-bristol" min="1" max="7" step="0.01" value="5.7">
               </div>
               <div class="form-field">
                 <label class="field-label" for="custom-food-gas-poss">产气概率（%/份）</label>
@@ -255,6 +251,35 @@
               <div class="form-field">
                 <label class="field-label" for="creative-toilet-health">厕所健康（0–100）</label>
                 <input type="number" id="creative-toilet-health" data-creative-field="toiletHealth" min="0" max="100" step="0.1">
+              </div>
+            </div>
+            <div class="creative-subgroup">
+              <h3>营养素（当前体内累计量）</h3>
+              <div class="field-grid creative-stat-grid">
+                <div class="form-field">
+                  <label class="field-label" for="creative-carbohydrate">碳水化合物（g）</label>
+                  <input type="number" id="creative-carbohydrate" data-creative-field="carbohydrate" min="0" step="1">
+                </div>
+                <div class="form-field">
+                  <label class="field-label" for="creative-protein">蛋白质（g）</label>
+                  <input type="number" id="creative-protein" data-creative-field="protein" min="0" step="1">
+                </div>
+                <div class="form-field">
+                  <label class="field-label" for="creative-fat">脂肪（g）</label>
+                  <input type="number" id="creative-fat" data-creative-field="fat" min="0" step="1">
+                </div>
+                <div class="form-field">
+                  <label class="field-label" for="creative-vitamin-d">维生素D（μg）</label>
+                  <input type="number" id="creative-vitamin-d" data-creative-field="vitaminD" min="0" step="0.1">
+                </div>
+                <div class="form-field">
+                  <label class="field-label" for="creative-water">水（mL）</label>
+                  <input type="number" id="creative-water" data-creative-field="hydrogenoxide" min="0" step="1">
+                </div>
+                <div class="form-field">
+                  <label class="field-label" for="creative-fiber">膳食纤维（g）</label>
+                  <input type="number" id="creative-fiber" data-creative-field="fiber" min="0" step="1">
+                </div>
               </div>
             </div>
             <div class="actions creative-actions">

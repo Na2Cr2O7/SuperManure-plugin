@@ -186,10 +186,18 @@ def build_reference() -> dict[str, Any]:
                 "antiBowelSyndrome": 42,
                 "intestineDefense": 12.5,
                 "toiletHealth": 88,
+                "carbohydrate": 123.5,
+                "protein": 45.6,
+                "fat": 12.3,
+                "vitaminD": 7.8,
+                "hydrogenoxide": 900,
+                "fiber": 21.2,
             },
         }
     )
-    do_creative({"type": "set", "values": {"saturation": -1, "antiBowelSyndrome": 200}})
+    do_creative(
+        {"type": "set", "values": {"saturation": -1, "antiBowelSyndrome": 200, "protein": 99}}
+    )
     do_creative({"type": "set", "values": {}})
     do_creative({"type": "set", "values": {"unknownStat": 1}})
     do_creative({"type": "add", "target": "diningTable", "preset": "白米饭", "count": 2})
@@ -349,6 +357,7 @@ def build_reference() -> dict[str, Any]:
     )
     b3.toilet.add_to_stock(5000)
     out["snapToiletOverflow"] = _clone(w3.to_json())
+    note("statusOverflowClog", core.run_operation(w3, b3.id, "status").text)
     note("flushClog", core.run_operation(w3, b3.id, "flush").text)
     note("toiletLocked", core.run_operation(w3, b3.id, "toilet").text)
     out["snapClog"] = _clone(w3.to_json())

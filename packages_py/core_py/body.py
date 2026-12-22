@@ -10,17 +10,38 @@ from .constants import (
     AUTO_EAT_HUNGER_THRESHOLD,
     AUTO_EAT_MEAL_TARGET,
     DAY_TICKS,
+    INCONTINENCE_TIME_TICKS,
     MEAL_TICKS,
+    TOILET_FIRST_EXCRETION_TICKS,
+    TOILET_POST_FLUSH_TICKS,
+    TOILET_PRE_FLUSH_TICKS,
 )
 from .consumables import Consumable, consumable_from_json
 from .nutrition import Nutrition
-from .stool import StoolToken
+from .stool import (
+    StoolToken,
+    bristol_stool_grade,
+    format_stool_emission,
+    merge_stool_tokens,
+)
 from .timeline import Timeline, TimelineEvent
 from .toilet import Toilet
 from .util import Deque, fixed, is_finite_number, js_num, js_round
 
 if TYPE_CHECKING:  # pragma: no cover
     from .world import World
+
+
+_POW10_ULP_DELTAS = {
+    115: 1, 119: 1, 123: 1, 137: -1, 140: -1, 147: -1, 181: 1, 188: -1,
+    190: 1, 193: -1, 194: 1, 207: -1, 226: -1, 237: -1, 248: -1, 250: -1,
+    251: -1, 258: 1, 260: -1, 303: 1, 314: 1, 317: -1, 318: 1, 350: -1,
+    357: 1, 360: 1, 364: 1, 368: 1, 370: 1, 372: 1, 407: -1, 419: 1,
+    425: -1, 429: 1, 432: -1, 433: 1, 436: 1, 484: -1, 488: -1, 544: 1,
+    559: -1, 565: 1, 568: -1, 574: -1, 596: 1, 608: 1, 632: -1, 656: 1,
+    658: 1, 659: -1, 670: 1, 673: -1, 674: 1, 676: -1, 677: 1, 679: 1,
+    682: -1,
+}
 
 
 class Body:
@@ -95,6 +116,15 @@ class Body:
 
     def _absolute_tick(self) -> int:
         return self.day * DAY_TICKS + self.dayTick
+
+    def advance_clock_silently(self, ticks: float) -> None:
+        """Advance only the clock (no digestion, hunger, or other tick effects)."""
+        delta = max(0, int(math.trunc(ticks))) if is_finite_number(ticks) else 0
+        if delta == 0:
+            return
+        total = self._absolute_tick() + delta
+        self.day = total // DAY_TICKS
+        self.dayTick = total % DAY_TICKS
 
     def add_consumables_to_dining_table(
         self,
@@ -366,19 +396,21 @@ class Body:
 
     @staticmethod
     def get_stool_token_split_mess(bristol_stool_scale: float) -> float:
-        if bristol_stool_scale <= 300:
-            return math.inf
-        if bristol_stool_scale <= 600:
-            value = abs(
-                20
-                - bristol_stool_scale / 60
-                - (bristol_stool_scale ** 2) / 18000
-            )
-            return max(1.0, value)
-        if bristol_stool_scale <= 700:
-            value = abs(10 - 0.02 * bristol_stool_scale - 0.0007 * bristol_stool_scale)
-            return max(1.0, value)
-        return 1.0
+        # Target chunk mass decreases geometrically with Bristol grade:
+        # grade 1 (100) -> 1000g, grade 7 (700) -> 1g.
+        grade = max(1, min(7, bristol_stool_scale / 100))
+        value = 1000 * math.pow(10, -0.5 * (grade - 1))
+        # Node/V8 Math.pow rounds a few fractional powers of 10 one ULP away
+        # from libm; keep snapshot parity with the TS reference for integer
+        # Bristol values (all simulation-generated tokens use integers).
+        if (
+            is_finite_number(bristol_stool_scale)
+            and float(bristol_stool_scale).is_integer()
+        ):
+            delta = _POW10_ULP_DELTAS.get(int(bristol_stool_scale), 0)
+            if delta:
+                value = math.nextafter(value, math.inf if delta > 0 else -math.inf)
+        return value
 
     def _large_intestine_trim(self) -> None:
         self.trimTick += 1
@@ -399,25 +431,41 @@ class Body:
             if not swapped:
                 break
 
+        # Consolidate solid tokens of each nearest Bristol grade into chunks of
+        # the grade-dependent target mass. This both merges small pieces and
+        # splits large ones, instead of only splitting.
+        solids_by_grade: dict[int, list[StoolToken]] = {}
+        for token in tokens:
+            if token.isGas:
+                continue
+            grade = bristol_stool_grade(token.bristolStoolScale)
+            bucket = solids_by_grade.get(grade)
+            if bucket is not None:
+                bucket.append(token)
+            else:
+                solids_by_grade[grade] = [token]
+
         next_tokens: list[StoolToken] = []
+        for bucket in solids_by_grade.values():
+            merged = merge_stool_tokens(bucket)
+            assert merged is not None
+            target_mess = Body.get_stool_token_split_mess(merged.bristolStoolScale)
+            total_mess = merged.mess
+            count = 0
+            while (
+                total_mess - target_mess > 1e-9
+                and count < self.world.settings.MaxStoolTokensPerSplit
+            ):
+                piece = merged.clone()
+                piece.mess = target_mess
+                next_tokens.append(piece)
+                total_mess -= target_mess
+                count += 1
+            merged.mess = total_mess
+            next_tokens.append(merged)
         for token in tokens:
             if token.isGas:
                 next_tokens.append(token)
-                continue
-            split_mess = Body.get_stool_token_split_mess(token.bristolStoolScale)
-            total_mess = token.mess
-            count = 0
-            while (
-                total_mess - split_mess > 0
-                and count < self.world.settings.MaxStoolTokensPerSplit
-            ):
-                piece = token.clone()
-                piece.mess = split_mess
-                next_tokens.append(piece)
-                total_mess -= split_mess
-                count += 1
-            token.mess = total_mess
-            next_tokens.append(token)
         self.largeIntestine.replace_all(next_tokens)
 
         gas_token = StoolToken()
@@ -519,7 +567,8 @@ class Body:
             if not still_need_defecate and not still_need_urinate:
                 self._auto_flush_toilet()
                 self.inToilet = False
-                self.record_event("toilet", "离开厕所", {"phase": "leave"})
+                leave = self.record_event("toilet", "离开厕所", {"phase": "leave"})
+                self._apply_toilet_visit_timing(leave)
             return
 
         if solid_mass > self.IncontinenceDefecation:
@@ -585,21 +634,68 @@ class Body:
                 {"failed": True, "reason": "unknown", "auto": True},
             )
 
+    def _apply_toilet_visit_timing(self, leave: TimelineEvent) -> None:
+        """A toilet visit is simulated in one instant. Once it is over, rewrite
+        the visit's event ticks as if the individual actions had taken real time
+        and jump the world/body clocks forward once by the missing amount.
+
+        Time budget: 60 ticks from entering to the first excretion, each
+        defecate/flatulence event's stored defecateTicks after that, 120 ticks
+        immediately before each flush, and 30 ticks immediately after it.
+        """
+        events = self.timeline.events
+        leave_index = next(
+            (index for index, event in enumerate(events) if event is leave), -1
+        )
+        if leave_index < 0:
+            return
+        enter_index = -1
+        for index in range(leave_index - 1, -1, -1):
+            event = events[index]
+            if event.kind == "toilet" and (
+                event.data.get("phase") == "enter" or event.text.startswith("前往厕所")
+            ):
+                enter_index = index
+                break
+            if event.kind == "toilet" and (
+                event.data.get("phase") == "leave" or event.text.startswith("离开厕所")
+            ):
+                break
+        if enter_index < 0:
+            return
+
+        excretion_kinds = ("defecate", "flatulence", "urinate", "overflow")
+        cursor = events[enter_index].tick
+        first_excretion_seen = False
+        for index in range(enter_index + 1, leave_index + 1):
+            event = events[index]
+            if event.kind == "flush":
+                cursor += TOILET_PRE_FLUSH_TICKS
+                event.tick = cursor
+                cursor += TOILET_POST_FLUSH_TICKS
+                continue
+            if index == leave_index:
+                # Never move the leaving event backwards; unusual short visits
+                # keep the already elapsed world ticks as the minimum.
+                event.tick = max(cursor, self._absolute_tick())
+                cursor = event.tick
+                break
+            if not first_excretion_seen and event.kind in excretion_kinds:
+                cursor += TOILET_FIRST_EXCRETION_TICKS
+                first_excretion_seen = True
+            event.tick = cursor
+            if event.kind in ("defecate", "flatulence"):
+                raw = event.data.get("defecateTicks")
+                if is_finite_number(raw) and raw > 0:
+                    cursor += int(math.trunc(raw))
+
+        delta = cursor - self._absolute_tick()
+        if delta > 0:
+            self.world.advance_clock_silently(delta)
+
     def emit(self, stool: StoolToken, defecate_ticks: float = 0, incontinent: bool = False) -> None:
-        if stool.isGas:
-            summary = f"放屁 {fixed(stool.vol, 1)}mL（粪臭素 {fixed(stool.skatole, 2)}）"
-            kind = "flatulence"
-        else:
-            summary = (
-                f"排出大便 {fixed(stool.mess, 1)}g（布里斯托 "
-                f"{fixed(stool.bristolStoolScale / 100, 2)} 级，"
-                f"含水率 {fixed(stool.fluidP, 1)}%，粪臭素 {fixed(stool.skatole, 2)}）"
-            )
-            kind = "defecate"
-        if defecate_ticks > 0:
-            summary += f"，预计用时 {defecate_ticks} tick"
-        if incontinent:
-            summary += "（失禁）"
+        summary = format_stool_emission(stool, defecate_ticks, incontinent)
+        kind = "flatulence" if stool.isGas else "defecate"
         self.record_event(
             kind,
             summary,
@@ -672,6 +768,7 @@ class Body:
             stool = self.largeIntestine.pop()
             assert stool is not None
             self.emit(stool, stool.defecate_ticks(), True)
+        self.world.advance_clock_silently(INCONTINENCE_TIME_TICKS)
 
     def incontinent_urine(self) -> None:
         volume = self.urination
@@ -681,6 +778,7 @@ class Body:
             f"尿失禁：排出 {fixed(volume, 1)}mL 尿液",
             {"volume": volume, "inToilet": self.inToilet},
         )
+        self.world.advance_clock_silently(INCONTINENCE_TIME_TICKS)
 
     def to_json(self) -> dict[str, Any]:
         return {

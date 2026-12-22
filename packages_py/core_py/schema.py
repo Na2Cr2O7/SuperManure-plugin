@@ -57,7 +57,7 @@ SETTINGS_GROUPS: list[dict[str, Any]] = [
         "title": "世界与时间",
         "description": "全局运行参数。修改 TPS 会立即调整推进频率。",
         "fields": [
-            _number("world", "tps", "每秒 tick 数（TPS）", min=1, max=120, step=1, unit="tick/s"),
+            _number("world", "tps", "每秒 tick 数（TPS）", min=1, max=3000, step=1, unit="tick/s"),
             _bool(
                 "world",
                 "autoEatEnabled",

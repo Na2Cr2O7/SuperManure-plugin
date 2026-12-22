@@ -354,14 +354,22 @@ class SettingsServerFlowTest(unittest.TestCase):
             body={
                 "action": "creative",
                 "type": "set",
-                "values": {"saturation": 42, "bladderCapacity": 700},
+                "values": {
+                    "saturation": 42,
+                    "bladderCapacity": 700,
+                    "protein": 77.5,
+                    "fiber": 18,
+                },
             },
         )
         self.assertEqual(status, 200)
         self.assertIs(creative["ok"], True)
         self.assertEqual(world.get_body("default").saturation, 42)
         self.assertEqual(world.get_body("default").UrinaryBladderReflact, 700)
+        self.assertEqual(world.get_body("default").nutrition.protein, 77.5)
+        self.assertEqual(world.get_body("default").nutrition.fiber, 18)
         self.assertEqual(creative["status"]["body"]["saturation"], 42)
+        self.assertEqual(creative["status"]["body"]["nutrition"]["protein"], 77.5)
         self.assertIsInstance(creative["status"]["body"]["diningTable"], list)
         self.assertIsInstance(creative["status"]["body"]["largeIntestine"], list)
 

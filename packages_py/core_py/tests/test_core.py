@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import copy
 import json
+import math
 import unittest
 
 import core_py as core
@@ -75,6 +76,93 @@ class NutritionAndTokenTest(unittest.TestCase):
         )
         self.assertEqual(test_food.stool_mess_factor(), 0.2826)
         self.assertAlmostEqual(test_food.saturation_factor(), 91.6, places=9)
+
+    def test_bristol_classification_is_computed_from_nutrition(self) -> None:
+        base = {
+            "carbohydrate": 20,
+            "protein": 5,
+            "fat": 3,
+            "vitaminD": 0,
+            "hydrogenoxide": 80,
+            "fiber": 2,
+        }
+        self.assertEqual(core.estimate_bristol_stool_scale(core.Nutrition(base)), 444)
+        waterier = {**base, "hydrogenoxide": 280}
+        self.assertGreater(
+            core.estimate_bristol_stool_scale(core.Nutrition(waterier)),
+            core.estimate_bristol_stool_scale(core.Nutrition(base)),
+        )
+        fattier = {**base, "protein": 35, "fat": 40}
+        self.assertLess(
+            core.estimate_bristol_stool_scale(core.Nutrition(fattier)),
+            core.estimate_bristol_stool_scale(core.Nutrition(base)),
+        )
+        dry_fiber = {
+            "carbohydrate": 0,
+            "protein": 0,
+            "fat": 0,
+            "vitaminD": 0,
+            "hydrogenoxide": 0,
+            "fiber": 30,
+        }
+        supported_fiber = {**dry_fiber, "hydrogenoxide": 1500, "fat": 20}
+        self.assertGreater(
+            core.estimate_bristol_stool_scale(core.Nutrition(supported_fiber)),
+            core.estimate_bristol_stool_scale(core.Nutrition(dry_fiber)),
+        )
+        self.assertEqual(core.bristol_water_percent(100), 55)
+        self.assertEqual(core.bristol_water_percent(400), 75)
+        self.assertEqual(core.bristol_water_percent(700), 92)
+
+        food = core.Consumable("营养计算测试", core.Nutrition(base))
+        self.assertEqual(food.bristolStoolScale, 444)
+        food.nutrition.hydrogenoxide = 280
+        self.assertEqual(
+            food.bristolStoolScale,
+            core.estimate_bristol_stool_scale(core.Nutrition(waterier)),
+        )
+        restored = core.consumable_from_json({**food.to_json(), "bristolStoolScale": 700})
+        self.assertEqual(restored.bristolStoolScale, food.bristolStoolScale)
+
+    def test_bristol_grades_have_readable_explanations_and_duration_formatting(self) -> None:
+        self.assertEqual(core.format_duration(0), "0秒")
+        self.assertEqual(core.format_duration(60), "1分钟")
+        self.assertEqual(core.format_duration(387), "6分钟27秒")
+        self.assertEqual(core.format_duration(3600), "1小时")
+        self.assertEqual(core.format_duration(3650), "1小时50秒")
+        self.assertEqual(core.bristol_stool_grade(700), 7)
+        self.assertEqual(core.bristol_stool_grade(570), 6)
+        self.assertEqual(
+            core.describe_bristol_stool_scale(700),
+            "7 型：水样，完全液体，不含固态物",
+        )
+        self.assertEqual(
+            core.describe_bristol_stool_scale(570),
+            "接近 6 型：蓬松的糊状，边缘不规则，无固定外形",
+        )
+        self.assertAlmostEqual(core.estimate_defecation_ticks(450, 100), 7200, places=9)
+        # Current core formula divides the model by (700 - 9*y) / -200.
+        self.assertAlmostEqual(
+            core.estimate_defecation_ticks(500, 700), 250 / 28, places=12
+        )
+        expected_400 = (
+            250 + 6950 * (1 - math.sqrt(0.5)) - 25
+        ) / ((700 - 9 * 400) / -200)
+        self.assertAlmostEqual(
+            core.estimate_defecation_ticks(450, 400), expected_400, places=12
+        )
+        self.assertEqual(
+            core.StoolToken({"mess": 450, "bristolStoolScale": 100}).defecate_ticks(),
+            7200,
+        )
+        self.assertEqual(
+            core.StoolToken({"mess": 500, "bristolStoolScale": 700}).defecate_ticks(),
+            9,
+        )
+        self.assertEqual(
+            core.StoolToken({"mess": 100, "bristolStoolScale": 700}).defecate_ticks(),
+            8,
+        )
 
     def test_stool_token_ticks_merges_by_mass_and_rejects_mixed_phases(self) -> None:
         token = core.StoolToken()
@@ -153,6 +241,8 @@ class ConsumableTest(unittest.TestCase):
         self.assertEqual(len(body.largeIntestine), 1)
         solid = body.largeIntestine.at(0)
         assert solid is not None
+        self.assertEqual(solid.bristolStoolScale, food.bristolStoolScale)
+        self.assertEqual(solid.fluidP, core.bristol_water_percent(food.bristolStoolScale))
         self.assertAlmostEqual(solid.mess, (food.DefectateMess / 20) * 2, places=9)
         self.assertAlmostEqual(body.urination, (50 / 20) * 2 + 50, places=9)
 
@@ -166,8 +256,10 @@ class ConsumableTest(unittest.TestCase):
         loose = loose_body.largeIntestine.at(0)
         assert loose is not None
         self.assertAlmostEqual(loose.mess, (loose_food.DefectateMess / 20) * 1.5, places=9)
-        self.assertEqual(loose.fluidP, 90)
-        self.assertEqual(loose.bristolStoolScale, 700)
+        self.assertEqual(loose.fluidP, 95)
+        self.assertEqual(
+            loose.bristolStoolScale, min(700, food.bristolStoolScale + 130)
+        )
 
         firm_world = new_world()
         firm_body = new_body(firm_world)
@@ -180,8 +272,13 @@ class ConsumableTest(unittest.TestCase):
         firm = firm_body.largeIntestine.at(0)
         assert firm is not None
         self.assertAlmostEqual(firm.mess, (firm_food.DefectateMess / 20) * 0.25, places=9)
-        self.assertEqual(firm.fluidP, 50)
-        self.assertEqual(firm.bristolStoolScale, 270)
+        self.assertEqual(
+            firm.fluidP,
+            max(40, core.bristol_water_percent(food.bristolStoolScale) - 20),
+        )
+        self.assertEqual(
+            firm.bristolStoolScale, max(100, food.bristolStoolScale - 300)
+        )
 
     def test_eating_full_preset_accrues_nutrition_and_clears_stomach(self) -> None:
         world = new_world()
@@ -203,6 +300,7 @@ class BodyTickTest(unittest.TestCase):
     def test_defecation_reflex_enters_toilet_and_emits_per_token_events(self) -> None:
         world = new_world()
         body = new_body(world)
+        body.autoFlushToilet = False
         body.urination = 0
         body.largeIntestine.push(
             core.StoolToken({"mess": 350, "vol": 0, "fluidP": 70, "bristolStoolScale": 570})
@@ -213,17 +311,36 @@ class BodyTickTest(unittest.TestCase):
         world.tick(1)
         self.assertFalse(body.inToilet)
         assert body.toilet is not None
-        # Leaving the toilet auto-flushes by default.
-        self.assertEqual(len(body.toilet.stock), 0)
-        self.assertEqual(body.toilet.stored_item_count(), 0)
+        self.assertEqual(len(body.toilet.stock), 1)
+        defecate_event = next(
+            event for event in body.timeline.events if event.kind == "defecate"
+        )
+        self.assertIn("接近 6 型：", defecate_event.text)
+        self.assertIn("预计用时约", defecate_event.text)
+        self.assertNotIn("365 tick", defecate_event.text)
         self.assertTrue(any(event.kind == "defecate" for event in body.timeline.events))
         self.assertTrue(any("排出大便" in event.text for event in body.timeline.events))
-        self.assertTrue(
-            any(
-                event.kind == "flush" and event.text.startswith("自动冲水")
-                for event in body.timeline.events
-            )
+
+        self.assertTrue(world.request_narration_for_event(body.id, defecate_event.id).ok)
+        defecate_request = world.take_narration_requests()[0]
+        self.assertIn("接近 6 型：蓬松的糊状", defecate_request.prompt)
+        self.assertIn("本次排出预计用时约", defecate_request.prompt)
+        # Leaving-toilet prompts rebuild readable lines from data, even for old events.
+        defecate_event.text = (
+            "排出大便 350.0g（布里斯托 5.70 级，含水率 70.0%，粪臭素 0.33），"
+            "预计用时 365 tick"
         )
+        leave = next(
+            event
+            for event in body.timeline.events
+            if event.kind == "toilet" and event.text == "离开厕所"
+        )
+        self.assertTrue(world.request_narration_for_event(body.id, leave.id).ok)
+        visit_request = world.take_narration_requests()[0]
+        self.assertIn("接近 6 型：蓬松的糊状", visit_request.prompt)
+        self.assertIn("预计用时约", visit_request.prompt)
+        self.assertNotIn("预计用时 365 tick", visit_request.prompt)
+        self.assertIn("不要照抄 tick 或精确数字", visit_request.prompt)
 
     def test_auto_flush_can_be_disabled(self) -> None:
         world = new_world()
@@ -240,6 +357,159 @@ class BodyTickTest(unittest.TestCase):
         self.assertEqual(len(body.toilet.stock), 1)
         self.assertFalse(
             any(event.kind == "flush" for event in body.timeline.events)
+        )
+
+    def test_status_summarizes_overflow_instead_of_dumping_every_token(self) -> None:
+        world = new_world()
+        body = new_body(world)
+        toilet = body.toilet
+        assert toilet is not None
+        toilet.MaxStockStool = 10
+        for _ in range(100):
+            toilet.add_to_stock(
+                core.StoolToken({"mess": 21, "vol": 0, "bristolStoolScale": 570})
+            )
+            toilet.add_to_stock(15)
+        self.assertEqual(len(toilet.overflow), 200)
+        status = core.run_operation(world, body.id, "status")
+        self.assertTrue(status.ok)
+        self.assertIn("溢出：共 200 项", status.text)
+        self.assertIn("固体 100 个 / 2100.0g", status.text)
+        self.assertIn("尿液 100 次 / 1490.0mL", status.text)
+        self.assertIn("最近 3 项：", status.text)
+        self.assertNotIn("已停留", status.text)
+        self.assertLess(len(status.text), 3500)
+
+    def test_toilet_visit_time_is_applied_after_leaving_and_events_are_retimed(self) -> None:
+        world = new_world()
+        body = new_body(world)
+        body.urination = 0
+        for _ in range(2):
+            body.largeIntestine.push(
+                core.StoolToken({"mess": 150, "vol": 0, "bristolStoolScale": 700})
+            )
+        world.tick(1)
+        self.assertEqual(world.elapsed, 1)
+        self.assertTrue(body.inToilet)
+        world.tick(1)
+        events = body.timeline.events
+        self.assertEqual(
+            [event.kind for event in events],
+            ["toilet", "defecate", "defecate", "flush", "toilet"],
+        )
+        # This build's defecation formula yields 8 ticks for 150g at grade 7.
+        self.assertEqual([event.tick for event in events], [1, 61, 69, 197, 227])
+        self.assertEqual(
+            [event.data.get("defecateTicks") for event in events[1:3]], [8, 8]
+        )
+        self.assertTrue(events[2].timestamp.endswith("00:01:09"))
+        self.assertEqual(world.elapsed, 227)
+        self.assertEqual(body.dayTick, 227)
+        self.assertEqual(body._absolute_tick(), 227)
+        world.tick(1)
+        self.assertEqual(world.elapsed, 228)
+        self.assertEqual(body.dayTick, 228)
+
+    def test_toilet_timing_includes_supplied_defecation_duration_before_flush_wait(self) -> None:
+        world = new_world()
+        body = new_body(world)
+        body.urination = 0
+        body.largeIntestine.push(
+            core.StoolToken({"mess": 450, "vol": 0, "bristolStoolScale": 100})
+        )
+        world.tick(2)
+        self.assertEqual(
+            [(event.kind, event.tick) for event in body.timeline.events],
+            [("toilet", 1), ("defecate", 61), ("flush", 7381), ("toilet", 7411)],
+        )
+        self.assertEqual(world.elapsed, 7411)
+        self.assertEqual(body.dayTick, 7411)
+
+    def test_urination_only_visits_take_entry_time_and_only_add_flush_time_when_flushed(self) -> None:
+        auto_world = new_world()
+        auto_body = new_body(auto_world)
+        auto_body.UrinaryBladderReflact = 100
+        auto_body.urination = 150
+        auto_world.tick(2)
+        self.assertEqual(
+            [(event.kind, event.tick) for event in auto_body.timeline.events],
+            [("toilet", 1), ("urinate", 61), ("flush", 181), ("toilet", 211)],
+        )
+        self.assertEqual(auto_world.elapsed, 211)
+
+        manual_world = new_world()
+        manual_body = new_body(manual_world)
+        manual_body.autoFlushToilet = False
+        manual_body.UrinaryBladderReflact = 100
+        manual_body.urination = 150
+        manual_world.tick(2)
+        self.assertEqual(
+            [(event.kind, event.tick) for event in manual_body.timeline.events],
+            [("toilet", 1), ("urinate", 61), ("toilet", 61)],
+        )
+        self.assertEqual(manual_world.elapsed, 61)
+
+    def test_fecal_and_urinary_incontinence_each_jump_the_clock_by_600_ticks(self) -> None:
+        fecal_world = new_world()
+        fecal_body = new_body(fecal_world)
+        fecal_body.urination = 0
+        fecal_body.largeIntestine.push(
+            core.StoolToken({"mess": 900, "vol": 0, "bristolStoolScale": 700})
+        )
+        fecal_world.tick(1)
+        self.assertEqual(fecal_world.elapsed, 601)
+        self.assertEqual(fecal_body.dayTick, 601)
+        self.assertEqual(
+            [(event.kind, event.tick) for event in fecal_body.timeline.events],
+            [("incontinence", 1), ("defecate", 1)],
+        )
+        fecal_world.tick(1)
+        self.assertEqual(fecal_world.elapsed, 602)
+
+        urine_world = new_world()
+        urine_body = new_body(urine_world)
+        urine_body.urination = 900
+        urine_world.tick(1)
+        self.assertEqual(urine_world.elapsed, 601)
+        self.assertEqual(urine_body.dayTick, 601)
+        self.assertEqual(
+            [(event.kind, event.tick) for event in urine_body.timeline.events],
+            [("incontinence", 1)],
+        )
+
+    def test_large_intestine_trim_merges_and_splits_solids_by_bristol_grade(self) -> None:
+        self.assertEqual(core.Body.get_stool_token_split_mess(100), 1000)
+        self.assertEqual(core.Body.get_stool_token_split_mess(700), 1)
+
+        firm_world = new_world()
+        firm_body = new_body(firm_world)
+        firm_body.DefualtTrimTime = 1
+        firm_body.urination = 0
+        for _ in range(4):
+            firm_body.largeIntestine.push(
+                core.StoolToken({"mess": 200, "vol": 0, "bristolStoolScale": 100})
+            )
+        firm_world.tick(1)
+        firm_tokens = firm_body.largeIntestine.to_array()
+        self.assertEqual(len(firm_tokens), 1)
+        self.assertEqual(firm_tokens[0].mess, 800)
+        self.assertEqual(firm_tokens[0].bristolStoolScale, 100)
+
+        loose_world = new_world()
+        loose_body = new_body(loose_world)
+        loose_body.DefualtTrimTime = 1
+        loose_body.urination = 0
+        for _ in range(2):
+            loose_body.largeIntestine.push(
+                core.StoolToken({"mess": 2.5, "vol": 0, "bristolStoolScale": 700})
+            )
+        loose_world.tick(1)
+        loose_tokens = loose_body.largeIntestine.to_array()
+        self.assertEqual(len(loose_tokens), 5)
+        self.assertTrue(all(abs(token.mess - 1) < 1e-9 for token in loose_tokens))
+        self.assertTrue(all(token.bristolStoolScale == 700 for token in loose_tokens))
+        self.assertAlmostEqual(
+            sum(token.mess for token in loose_tokens), 5, places=9
         )
 
     def test_large_intestine_trimming_preserves_mass(self) -> None:
@@ -484,25 +754,43 @@ class SummaryCreativeOpsTest(unittest.TestCase):
                     "antiBowelSyndrome": 42,
                     "intestineDefense": 12.5,
                     "toiletHealth": 88,
+                    "carbohydrate": 123.5,
+                    "protein": 45.6,
+                    "fat": 12.3,
+                    "vitaminD": 7.8,
+                    "hydrogenoxide": 900,
+                    "fiber": 21.2,
                 },
             },
         )
         self.assertTrue(result.ok)
+        self.assertIn("碳水化合物=123.5 g", result.text)
+        self.assertIn("水=900.0 mL", result.text)
         self.assertEqual(body.saturation, 33)
         self.assertEqual(body.UrinaryBladderReflact, 750)
         self.assertEqual(body.antiBowelSyndrome, 42)
         self.assertEqual(body.IntestineDefense, 12.5)
         assert body.toilet is not None
         self.assertEqual(body.toilet.health, 88)
+        self.assertEqual(body.nutrition.carbohydrate, 123.5)
+        self.assertEqual(body.nutrition.protein, 45.6)
+        self.assertEqual(body.nutrition.fat, 12.3)
+        self.assertEqual(body.nutrition.vitaminD, 7.8)
+        self.assertEqual(body.nutrition.hydrogenoxide, 900)
+        self.assertEqual(body.nutrition.fiber, 21.2)
 
         invalid = core.apply_creative(
             world,
             body.id,
-            {"type": "set", "values": {"saturation": -1, "antiBowelSyndrome": 200}},
+            {
+                "type": "set",
+                "values": {"saturation": -1, "antiBowelSyndrome": 200, "protein": 99},
+            },
         )
         self.assertFalse(invalid.ok)
         self.assertEqual(body.saturation, 33)
         self.assertEqual(body.antiBowelSyndrome, 42)
+        self.assertEqual(body.nutrition.protein, 45.6)
 
         self.assertTrue(
             core.apply_creative(
@@ -607,6 +895,7 @@ class SummaryCreativeOpsTest(unittest.TestCase):
         state = core.run_operation(world, body.id, "creative")
         self.assertTrue(state.ok)
         self.assertIn("创造模式", state.text)
+        self.assertIn("营养素：碳水化合物 123.5g", state.text)
 
     def test_operations_eat_preview_append_flush_and_registry_are_coordinated(self) -> None:
         world = new_world()
@@ -696,7 +985,8 @@ class CatalogAndAutoEatTest(unittest.TestCase):
         added = next(p for p in summaries if p["name"] == "测试饭团")
         self.assertEqual(added["source"], "custom")
         self.assertTrue(added["autoSelect"])
-        self.assertEqual(added["bristolStoolScale"], 450)
+        # A legacy bristol input is ignored; Bristol is derived from nutrition.
+        self.assertEqual(added["bristolStoolScale"], 444)
         self.assertEqual(added["slice"], 4)
         self.assertEqual(added["takeInterval"], 5)
         self.assertEqual(added["digestElapse"], 7)

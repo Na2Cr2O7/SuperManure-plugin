@@ -155,6 +155,22 @@ def format_hms(seconds: float) -> str:
     return f"{hours:02d}:{minutes:02d}:{secs:02d}"
 
 
+def format_duration(seconds: float) -> str:
+    """Readable Chinese span, e.g. 3650 seconds -> ``"1小时50秒"``."""
+    total = max(0, js_trunc(seconds))
+    hours = total // 3600
+    minutes = (total % 3600) // 60
+    secs = total % 60
+    parts: list[str] = []
+    if hours > 0:
+        parts.append(f"{hours}小时")
+    if minutes > 0:
+        parts.append(f"{minutes}分钟")
+    if secs > 0 or not parts:
+        parts.append(f"{secs}秒")
+    return "".join(parts)
+
+
 def js_bool(value: bool) -> str:
     """JavaScript boolean stringification (``true`` / ``false``)."""
     return "true" if value else "false"

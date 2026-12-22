@@ -36,22 +36,22 @@ for request in world.take_narration_requests():
 
 | Python 模块 | 对应 TS 模块 | 职责 |
 |---|---|---|
-| `constants.py` | `constants.ts` | `DAY_TICKS = 86400`、`SNAPSHOT_VERSION = 1`、正餐时刻（`MEAL_TICKS`）与自动进餐阈值 |
+| `constants.py` | `constants.ts` | `DAY_TICKS = 86400`、`SNAPSHOT_VERSION = 1`、正餐时刻（`MEAL_TICKS`）与自动进餐阈值、如厕/失禁时间常量 |
 | `catalog.py` | `catalog.ts` | 自定义消耗物 CRUD、内置/自定义候选项、逐项自动选择开关、`create_consumables_for_world` |
-| `util.py` | `util.ts` | `Deque`、`fixed`（JS `toFixed` 语义）、`round_to`、`format_hms`、路径读写、JS 数字/布尔字符串化 |
+| `util.py` | `util.ts` | `Deque`、`fixed`（JS `toFixed` 语义）、`round_to`、`format_hms`、`format_duration`、路径读写、JS 数字/布尔字符串化 |
 | `rng.py` | `rng.ts` | `SeededRng`（mulberry32 位级一致，状态可入快照） |
-| `nutrition.py` | `nutrition.ts` | 营养字段、便量系数、饱腹系数 |
+| `nutrition.py` | `nutrition.ts` | 营养字段、便量系数、饱腹系数、`estimate_bristol_stool_scale`（营养推算布里斯托分级） |
 | `defaults.py` | `defaults.ts` | 默认人设常量与旧默认标记 |
 | `prompts.py` | `prompts.ts` | 默认/旧版 system 提示词、占位符渲染、专用 user 提示词模板 |
-| `narration.py` | `narration.ts` | 按事件构造 user 提示词、离开厕所时汇总整趟如厕事件 |
+| `narration.py` | `narration.ts` | 按事件构造 user 提示词、离开厕所时汇总整趟如厕事件并从数据重建可读行 |
 | `settings.py` | `settings.ts` | `WorldSettings` 与默认值 |
-| `stool.py` | `stool.ts` | `StoolToken` 脱水/粪臭素/合并/排出耗时 |
+| `stool.py` | `stool.ts` | `StoolToken` 脱水/粪臭素/合并/预计排出耗时、布里斯托等级说明与含水率、`format_stool_emission` |
 | `timeline.py` | `timeline.ts` | `TimelineEvent`、有上限的 `Timeline` |
 | `toilet.py` | `toilet.ts` | 马桶存留、溢出、冲水、堵塞、健康值、臭味 |
-| `consumables.py` | `consumables.ts` | `Consumable`、三种药品子类、`ConsumableRegistry` |
+| `consumables.py` | `consumables.ts` | `Consumable`（布里斯托由营养计算且只读）、三种药品子类、`ConsumableRegistry` |
 | `presets.py` | `presets.ts` | 27 种预设工厂、`PRESET_FACTORIES`、`preview_stool` |
-| `body.py` | `body.ts` | 单个身体状态与 `tick()` 流程、反射、排泄事件 |
-| `world.py` | `world.ts` | 身体集合、时钟、RNG、事件 ID、叙事请求队列、快照、`upgrade_legacy_defaults` |
+| `body.py` | `body.ts` | 单个身体状态与 `tick()` 流程、反射、排泄事件、如厕时间重排与大肠合并切块 |
+| `world.py` | `world.ts` | 身体集合、时钟（含 `advance_clock_silently`）、RNG、事件 ID、叙事请求队列、快照、`upgrade_legacy_defaults` |
 | `schema.py` | `schema.ts` | `SETTINGS_GROUPS`、`get_settings_values`、`apply_settings_patch`（全有或全无校验） |
 | `status.py` | `status.ts` | 长文本状态渲染、时间线文本、`TIMELINE_KIND_LABELS` |
 | `commands.py` | `commands.ts` | 文本命令操作（`e_flush`、`eat_preset` 等） |
@@ -86,16 +86,18 @@ for request in world.take_narration_requests():
 3. **RNG 消耗顺序一致**：`Consumable.digest()` 即使 `GasPoss == 0` 也会调用一次 `rng.random()`，与 TS 版保持相同随机序列。
 4. **文本数值格式按 JS 语义**：`fixed()` 复现 `Number.prototype.toFixed`（正数半值远离零、按精确二进制值），`js_num()` / `js_bool()` 用于模板插值，保证状态/时间线/命令文本与 JS 输出逐字一致。
 5. **设置补丁全有或全无**：`apply_settings_patch` 先校验所有键（未知键、类型、有限性、整数、min/max、字符串长度），全部通过才写入。
-6. **叙事只在显式请求后发生**，core 只构造提示词与队列，不调用模型；离开厕所事件会汇总从"前往厕所"到"离开厕所"的整趟事件。
+6. **叙事只在显式请求后发生**，core 只构造提示词与队列，不调用模型；离开厕所事件会汇总从"前往厕所"到"离开厕所"的整趟事件，并从结构化数据重建可读的布里斯托说明与预计用时。
 7. **改字段要成对处理**：`to_json()`、`from_json()`、`clone`、构造默认值、`schema`、摘要与测试；新增事件 kind 要补 `TIMELINE_KIND_LABELS` 与 `narration`/`prompts`，并更新 parity fixture。
+8. **布里斯托为营养推导属性**：`Consumable.bristolStoolScale` 是只读属性，自定义食物/预设不接受 `bristol` 配置，旧快照字段被忽略；`StoolToken`/事件仍保留该字段以便快照与文案兼容。
+9. **如厕/失禁时间跳表**：`Body._apply_toilet_visit_timing()` 与 `World.advance_clock_silently()` 只推进 `elapsed`/`day`/`dayTick`，不执行消化、饥饿或每日结算；整数布里斯托的 `Math.pow` 末位有兼容修正表以保持与 TS 快照逐字一致。
 
 ## 测试
 
 在仓库根目录执行（本仓库自带解释器为 `ProjectPython/python.exe`）：
 
 ```bash
-# 单元测试 + 跨语言 parity 测试（共 27 项）
-ProjectPython/python.exe -m unittest discover -s core_py/tests -t . -v
+# 单元测试 + 跨语言 parity 测试（共 35 项）
+ProjectPython/python.exe -m unittest discover -s core_py/tests -t .
 ```
 
 - `tests/test_core.py`：移植自 `packages/core/test/core.test.ts` 的数值、反射、失禁、马桶、时间线、惰性叙事、快照、设置、摘要、创造模式与操作入口测试。

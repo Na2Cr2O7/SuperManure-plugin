@@ -1035,11 +1035,18 @@ class PluginTests(unittest.IsolatedAsyncioTestCase):
             creative_write = await tool.call(
                 None,
                 action="creative",
-                creative={"type": "set", "values": {"saturation": 42}},
+                creative={
+                    "type": "set",
+                    "values": {"saturation": 42, "protein": 77.5, "fiber": 18},
+                },
             )
             self.assertNotIn("error:", creative_write.lower()[:7])
             summary = plugin.runtime.summary_payload()
             self.assertAlmostEqual(summary["body"]["saturation"], 42.0, places=3)
+            creative_state = await tool.call(None, action="creative")
+            self.assertIn("营养素：碳水化合物", creative_state)
+            self.assertIn("蛋白质 77.5g", creative_state)
+            self.assertIn("膳食纤维 18.0g", creative_state)
 
             # New core catalog operations through the tool.
             saved = await tool.call(

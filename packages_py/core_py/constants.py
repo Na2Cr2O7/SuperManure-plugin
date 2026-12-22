@@ -14,3 +14,10 @@ MEAL_TICKS = (
 AUTO_EAT_HUNGER_THRESHOLD = 20
 AUTO_EAT_HUNGER_TARGET = 30
 AUTO_EAT_MEAL_TARGET = 90
+
+#: Toilet-visit time additions, in world ticks (1 tick = 1 game second).
+TOILET_FIRST_EXCRETION_TICKS = 60
+TOILET_PRE_FLUSH_TICKS = 120
+TOILET_POST_FLUSH_TICKS = 30
+#: Additional time consumed after an incontinence episode.
+INCONTINENCE_TIME_TICKS = 600

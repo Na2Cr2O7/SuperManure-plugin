@@ -11,7 +11,8 @@ from .prompts import (
     urinate_narration_prompt,
     urinary_incontinence_narration_prompt,
 )
-from .util import format_hms, is_finite_number
+from .stool import StoolToken, format_stool_emission
+from .util import format_duration, is_finite_number
 
 if TYPE_CHECKING:  # pragma: no cover
     from .body import Body
@@ -54,7 +55,38 @@ def _in_toilet_at(body: "Body", event_index: int, data: Mapping[str, Any]) -> bo
 def _time_text_from_ticks(ticks: float | None) -> str:
     if ticks is None or ticks <= 0:
         return ""
-    return f"本次排出预计用时{ticks}tick（{format_hms(ticks)}）。"
+    return f"本次排出预计用时约{format_duration(ticks)}。"
+
+
+def _visit_event_text(item: "TimelineEvent") -> str:
+    """Rebuild a readable excretion line from structured data, including old events."""
+    if item.kind != "defecate":
+        return item.text
+    data = item.data or {}
+    mess = _read_number(data, "mess")
+    bristol = _read_number(data, "bristolStoolScale")
+    if mess is None or bristol is None:
+        return item.text
+    fluid_p = _read_number(data, "fluidP")
+    skatole = _read_number(data, "skatole")
+    elapsed = _read_number(data, "elapsed")
+    stool = StoolToken(
+        {
+            "mess": mess,
+            "vol": 0,
+            "isGas": False,
+            "fluidP": 0 if fluid_p is None else fluid_p,
+            "skatole": 0 if skatole is None else skatole,
+            "bristolStoolScale": bristol,
+            "elapsed": 0 if elapsed is None else elapsed,
+        }
+    )
+    ticks = _read_number(data, "defecateTicks")
+    return format_stool_emission(
+        stool,
+        0 if ticks is None else ticks,
+        data.get("incontinent") is True,
+    )
 
 
 def _toilet_visit_prompt(body: "Body", event_index: int) -> str | None:
@@ -72,10 +104,12 @@ def _toilet_visit_prompt(body: "Body", event_index: int) -> str | None:
     if start_index < 0:
         return None
     visit = body.timeline.events[start_index : event_index + 1]
-    actions = "\n".join(f"- [{item.timestamp}] {item.text}" for item in visit)
+    actions = "\n".join(f"- [{item.timestamp}] {_visit_event_text(item)}" for item in visit)
     return (
         "你正在结束这次如厕，马上离开厕所。请把这次如厕期间发生的所有动作都纳入同一段叙事，"
-        "按时间顺序连贯描述，不要遗漏，也不要写成逐条清单：\n"
+        "按时间顺序连贯描述，不要遗漏，也不要写成逐条清单。"
+        "事件记录中对布里斯托分级的说明请转化为形状、软硬等自然描述，预计用时请用自然语言表达，"
+        "不要照抄 tick 或精确数字：\n"
         + actions
     )
 

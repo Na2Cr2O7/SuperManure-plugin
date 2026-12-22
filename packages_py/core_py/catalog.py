@@ -11,7 +11,7 @@ from typing import TYPE_CHECKING, Any, Mapping
 from .consumables import Consumable
 from .nutrition import Nutrition
 from .presets import PRESET_FACTORIES
-from .util import is_finite_number, js_round, js_trunc
+from .util import is_finite_number, js_trunc
 
 if TYPE_CHECKING:  # pragma: no cover
     from .settings import WorldSettings
@@ -263,7 +263,6 @@ def save_custom_consumable(world: "World", raw_input: Any) -> CatalogMutationRes
         digest_elapse = _read_integer(
             input_record, "digestElapse", "每口消化耗时", 1, MAX_TICKS, 30
         )
-        bristol = _read_number(input_record, "bristol", "布里斯托等级", 1, 7, 5.7)
         gas_poss = _read_number(input_record, "gasPoss", "产气概率", 0, 100, 25)
         gas_vol = _read_number(
             input_record, "gasVol", "产气量", 0, MAX_NUTRIENT_VALUE, 200
@@ -280,7 +279,6 @@ def save_custom_consumable(world: "World", raw_input: Any) -> CatalogMutationRes
         item.DigestElapse = digest_elapse
         item.GasPoss = gas_poss
         item.GasVol = gas_vol
-        item.bristolStoolScale = js_round(bristol * 100)
         item.UrineRatio = urine_ratio
         item.urination = nutrition["hydrogenoxide"] * urine_ratio
         item.autoSelect = auto_select

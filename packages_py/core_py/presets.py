@@ -14,7 +14,7 @@ from .consumables import (
 )
 from .nutrition import Nutrition
 from .settings import WorldSettings, create_default_world_settings
-from .stool import StoolToken
+from .stool import StoolToken, bristol_water_percent
 from .util import js_trunc, is_number
 
 BRISTOL_FIRM = 300
@@ -33,7 +33,6 @@ def _make(
     DigestElapse: int | None = None,
     GasPoss: float | None = None,
     GasVol: float | None = None,
-    bristolStoolScale: float | None = None,
     UrineRatio: float | None = None,
     urination: float | None = None,
     autoSelect: bool | None = None,
@@ -45,7 +44,6 @@ def _make(
     c.DigestElapse = 30 if DigestElapse is None else DigestElapse
     c.GasPoss = 25.0 if GasPoss is None else GasPoss
     c.GasVol = 200.0 if GasVol is None else GasVol
-    c.bristolStoolScale = 570 if bristolStoolScale is None else bristolStoolScale
     c.UrineRatio = 0.25 if UrineRatio is None else UrineRatio
     c.autoSelect = True if autoSelect is None else autoSelect
     if urination is None:
@@ -108,7 +106,6 @@ def sweet_potato(settings: WorldSettings | None = None) -> Consumable:
         ),
         GasPoss=50,
         GasVol=350,
-        bristolStoolScale=600,
     )
 
 
@@ -148,7 +145,6 @@ def egg(settings: WorldSettings | None = None) -> Consumable:
         ),
         GasPoss=8,
         GasVol=100,
-        bristolStoolScale=420,
     )
 
 
@@ -167,7 +163,6 @@ def chicken_breast(settings: WorldSettings | None = None) -> Consumable:
         ),
         GasPoss=8,
         GasVol=100,
-        bristolStoolScale=400,
     )
 
 
@@ -187,7 +182,6 @@ def braised_pork(settings: WorldSettings | None = None) -> Consumable:
         DigestElapse=45,
         GasPoss=15,
         GasVol=180,
-        bristolStoolScale=BRISTOL_LOOSE - 30,
     )
 
 
@@ -208,7 +202,6 @@ def cabbage(settings: WorldSettings | None = None) -> Consumable:
         TakeInterval=8,
         GasPoss=35,
         GasVol=250,
-        bristolStoolScale=520,
     )
 
 
@@ -227,7 +220,6 @@ def apple(settings: WorldSettings | None = None) -> Consumable:
         ),
         GasPoss=20,
         GasVol=180,
-        bristolStoolScale=550,
     )
 
 
@@ -246,7 +238,6 @@ def banana(settings: WorldSettings | None = None) -> Consumable:
         ),
         GasPoss=12,
         GasVol=120,
-        bristolStoolScale=350,
     )
 
 
@@ -265,7 +256,6 @@ def dragon_fruit(settings: WorldSettings | None = None) -> Consumable:
         ),
         GasPoss=28,
         GasVol=220,
-        bristolStoolScale=BRISTOL_LOOSE,
     )
 
 
@@ -287,7 +277,6 @@ def soy_milk(settings: WorldSettings | None = None) -> Consumable:
         DigestElapse=20,
         GasPoss=45,
         GasVol=300,
-        bristolStoolScale=540,
     )
 
 
@@ -308,7 +297,6 @@ def milk(settings: WorldSettings | None = None) -> Consumable:
         DigestElapse=20,
         GasPoss=18,
         GasVol=160,
-        bristolStoolScale=550,
     )
 
 
@@ -350,7 +338,6 @@ def spicy_strips(settings: WorldSettings | None = None) -> Consumable:
         DigestElapse=40,
         GasPoss=35,
         GasVol=260,
-        bristolStoolScale=BRISTOL_LOOSE - 30,
     )
 
 
@@ -372,7 +359,6 @@ def cod_liver_oil(settings: WorldSettings | None = None) -> Consumable:
         DigestElapse=20,
         GasPoss=0,
         GasVol=0,
-        bristolStoolScale=BRISTOL_TOKEN_DEFAULT,
     )
 
 
@@ -452,7 +438,6 @@ def nuclear_cod_liver_oil(settings: WorldSettings | None = None) -> Consumable:
         DigestElapse=20,
         GasPoss=0,
         GasVol=0,
-        bristolStoolScale=BRISTOL_TOKEN_DEFAULT,
         autoSelect=False,
     )
 
@@ -472,7 +457,6 @@ def bomb_fired_chicken(settings: WorldSettings | None = None) -> Consumable:
         ),
         GasPoss=8,
         GasVol=100,
-        bristolStoolScale=400,
         autoSelect=False,
     )
 
@@ -492,7 +476,6 @@ def energetic_protein(settings: WorldSettings | None = None) -> Consumable:
         ),
         GasPoss=8,
         GasVol=100,
-        bristolStoolScale=400,
         autoSelect=False,
     )
 
@@ -636,6 +619,7 @@ def preview_stool(
     token.mess = consumable.DefectateMess * active.Duplication
     token.vol = 0.0
     token.bristolStoolScale = consumable.bristolStoolScale
+    token.fluidP = bristol_water_percent(token.bristolStoolScale)
     return token
 
 

@@ -52,7 +52,69 @@ STAT_SPECS = (
         "digits": 2,
     },
     {"key": "toiletHealth", "label": "厕所健康", "min": 0, "max": 100, "digits": 1},
+    {
+        "key": "carbohydrate",
+        "label": "碳水化合物",
+        "min": 0,
+        "max": 1_000_000_000_000_000,
+        "digits": 1,
+    },
+    {
+        "key": "protein",
+        "label": "蛋白质",
+        "min": 0,
+        "max": 1_000_000_000_000_000,
+        "digits": 1,
+    },
+    {
+        "key": "fat",
+        "label": "脂肪",
+        "min": 0,
+        "max": 1_000_000_000_000_000,
+        "digits": 1,
+    },
+    {
+        "key": "vitaminD",
+        "label": "维生素D",
+        "min": 0,
+        "max": 1_000_000_000_000_000,
+        "digits": 1,
+    },
+    {
+        "key": "hydrogenoxide",
+        "label": "水",
+        "min": 0,
+        "max": 1_000_000_000_000_000,
+        "digits": 1,
+    },
+    {
+        "key": "fiber",
+        "label": "膳食纤维",
+        "min": 0,
+        "max": 1_000_000_000_000_000,
+        "digits": 1,
+    },
 )
+
+NUTRIENT_KEYS = (
+    "carbohydrate",
+    "protein",
+    "fat",
+    "vitaminD",
+    "hydrogenoxide",
+    "fiber",
+)
+
+STAT_UNITS = {
+    "bladderCapacity": " mL",
+    "toiletHealth": "/100",
+    "carbohydrate": " g",
+    "protein": " g",
+    "fat": " g",
+    "vitaminD": " μg",
+    "hydrogenoxide": " mL",
+    "fiber": " g",
+}
 
 
 def _message_of(error: BaseException) -> str:
@@ -118,6 +180,14 @@ def _creative_status(world: "World", body: "Body") -> str:
         f"膀胱容量（尿意阈值）：{_format_number(summary['urinaryBladderReflact'])} mL",
         f"抗肠易激：{_format_number(summary['antiBowelSyndrome'])}/100",
         f"肠防御：{_format_number(summary['intestineDefense'], 2)}",
+        (
+            f"营养素：碳水化合物 {_format_number(summary['nutrition']['carbohydrate'])}g，"
+            f"蛋白质 {_format_number(summary['nutrition']['protein'])}g，"
+            f"脂肪 {_format_number(summary['nutrition']['fat'])}g，"
+            f"维生素D {_format_number(summary['nutrition']['vitaminD'])}μg，"
+            f"水 {_format_number(summary['nutrition']['hydrogenoxide'])}mL，"
+            f"膳食纤维 {_format_number(summary['nutrition']['fiber'])}g"
+        ),
         (
             f"厕所健康：{_format_number(toilet['health'])}/100，"
             f"{'已锁定' if toilet['locked'] else '未锁定'}"
@@ -217,15 +287,14 @@ def apply_creative(world: "World", body_id: str, input_value: Any) -> CreativeRe
                 body.lastDefenseChangeTick = body.day * DAY_TICKS + body.dayTick
             if "toiletHealth" in next_values and body.toilet is not None:
                 body.toilet.health = next_values["toiletHealth"]
+            for key in NUTRIENT_KEYS:
+                if key in next_values:
+                    setattr(body.nutrition, key, next_values[key])
             parts: list[str] = []
             for spec in STAT_SPECS:
                 if spec["key"] not in next_values:
                     continue
-                suffix = ""
-                if spec["key"] == "bladderCapacity":
-                    suffix = " mL"
-                elif spec["key"] == "toiletHealth":
-                    suffix = "/100"
+                suffix = STAT_UNITS.get(spec["key"], "")
                 parts.append(
                     f"{spec['label']}={_format_number(next_values[spec['key']], spec['digits'])}"
                     f"{suffix}"

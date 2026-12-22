@@ -50,8 +50,12 @@ from .constants import (
     AUTO_EAT_HUNGER_THRESHOLD,
     AUTO_EAT_MEAL_TARGET,
     DAY_TICKS,
+    INCONTINENCE_TIME_TICKS,
     MEAL_TICKS,
     SNAPSHOT_VERSION,
+    TOILET_FIRST_EXCRETION_TICKS,
+    TOILET_POST_FLUSH_TICKS,
+    TOILET_PRE_FLUSH_TICKS,
 )
 from .consumables import (
     Consumable,
@@ -75,7 +79,11 @@ from .defaults import (
     LEGACY_DEFAULT_NAME,
 )
 from .narration import build_narration_user_prompt
-from .nutrition import NUTRITION_FIELDS, Nutrition
+from .nutrition import (
+    NUTRITION_FIELDS,
+    Nutrition,
+    estimate_bristol_stool_scale,
+)
 from .operations import OPERATION_NAMES, OperationResult, run_operation
 from .presets import (
     BRISTOL_FIRM,
@@ -154,7 +162,13 @@ from .status import (
     e_world_setting_status,
 )
 from .stool import (
+    BRISTOL_DESCRIPTIONS,
     StoolToken,
+    bristol_stool_grade,
+    bristol_water_percent,
+    describe_bristol_stool_scale,
+    estimate_defecation_ticks,
+    format_stool_emission,
     merge_stool_tokens,
     token_deque_from_array,
     token_deque_to_array,
@@ -173,6 +187,7 @@ from .util import (
     Deque,
     clamp,
     fixed,
+    format_duration,
     format_hms,
     get_by_path,
     is_plain_object,
@@ -199,12 +214,17 @@ __all__ = [
     "AUTO_EAT_HUNGER_THRESHOLD",
     "AUTO_EAT_HUNGER_TARGET",
     "AUTO_EAT_MEAL_TARGET",
+    "TOILET_FIRST_EXCRETION_TICKS",
+    "TOILET_PRE_FLUSH_TICKS",
+    "TOILET_POST_FLUSH_TICKS",
+    "INCONTINENCE_TIME_TICKS",
     "Deque",
     "round_to",
     "clamp",
     "fixed",
     "pct",
     "format_hms",
+    "format_duration",
     "get_by_path",
     "set_by_path",
     "is_plain_object",
@@ -215,6 +235,7 @@ __all__ = [
     # nutrition / settings / defaults / prompts
     "Nutrition",
     "NUTRITION_FIELDS",
+    "estimate_bristol_stool_scale",
     "WorldSettings",
     "create_default_world_settings",
     "DEFAULT_NAME",
@@ -232,6 +253,12 @@ __all__ = [
     "build_narration_user_prompt",
     # domain
     "StoolToken",
+    "BRISTOL_DESCRIPTIONS",
+    "bristol_stool_grade",
+    "describe_bristol_stool_scale",
+    "bristol_water_percent",
+    "format_stool_emission",
+    "estimate_defecation_ticks",
     "merge_stool_tokens",
     "token_deque_to_array",
     "token_deque_from_array",
@@ -382,6 +409,13 @@ mergeStoolTokens = merge_stool_tokens
 tokenDequeToArray = token_deque_to_array
 tokenDequeFromArray = token_deque_from_array
 formatHMS = format_hms
+formatDuration = format_duration
+estimateBristolStoolScale = estimate_bristol_stool_scale
+bristolStoolGrade = bristol_stool_grade
+describeBristolStoolScale = describe_bristol_stool_scale
+bristolWaterPercent = bristol_water_percent
+formatStoolEmission = format_stool_emission
+estimateDefecationTicks = estimate_defecation_ticks
 roundTo = round_to
 getByPath = get_by_path
 setByPath = set_by_path
@@ -434,6 +468,7 @@ _CLASS_ALIASES: dict[type, dict[str, str]] = {
         "ensure_body": "ensureBody",
         "get_body": "getBody",
         "record_event": "recordEvent",
+        "advance_clock_silently": "advanceClockSilently",
         "request_narration_for_event": "requestNarrationForEvent",
         "take_narration_requests": "takeNarrationRequests",
         "complete_narration": "completeNarration",
@@ -446,6 +481,7 @@ _CLASS_ALIASES: dict[type, dict[str, str]] = {
     Body: {
         "record_event": "recordEvent",
         "_absolute_tick": "_absoluteTick",
+        "advance_clock_silently": "advanceClockSilently",
         "add_consumables_to_dining_table": "addConsumablesToDiningTable",
         "add_consumables_to_menu": "addConsumablesToMenu",
         "day_reset": "DayReset",

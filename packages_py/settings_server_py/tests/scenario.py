@@ -141,6 +141,8 @@ def build_reference() -> dict[str, Any]:
                     "antiBowelSyndrome": 50,
                     "intestineDefense": 12.5,
                     "toiletHealth": 88,
+                    "protein": 77.5,
+                    "fiber": 18,
                 },
             },
         )

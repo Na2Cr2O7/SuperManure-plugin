@@ -110,7 +110,7 @@ def build_tool_parameters(operations: tuple[str, ...] | list[str]) -> dict[str, 
                     '"protein":number,"fat":number,"vitaminD":number,'
                     '"hydrogenoxide":number,"fiber":number},'
                     '"defaultSlice"?:integer,"takeInterval"?:integer,'
-                    '"digestElapse"?:integer,"bristol"?:1-7,"gasPoss"?:0-100,'
+                    '"digestElapse"?:integer,"gasPoss"?:0-100,'
                     '"gasVol"?:number,"urineRatio"?:number,"autoSelect"?:boolean}. '
                     "Set originalName to the current name when editing an existing custom "
                     "food. Built-in names cannot be reused."
@@ -159,7 +159,9 @@ def build_tool_parameters(operations: tuple[str, ...] | list[str]) -> dict[str, 
                     "current editable state and list indices. "
                     'Requests: {"type":"set","values":{"saturation"?:number,'
                     '"bladderCapacity"?:number,"antiBowelSyndrome"?:number,'
-                    '"intestineDefense"?:number,"toiletHealth"?:number}}; '
+                    '"intestineDefense"?:number,"toiletHealth"?:number,'
+                    '"carbohydrate"?:number,"protein"?:number,"fat"?:number,'
+                    '"vitaminD"?:number,"hydrogenoxide"?:number,"fiber"?:number}}; '
                     '{"type":"add","target":"diningTable"|"stomach","preset":string,'
                     '"count"?:integer}; '
                     '{"type":"addToken","kind":"solid"|"gas","mass"?:number,'

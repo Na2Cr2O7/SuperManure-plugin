@@ -2,9 +2,10 @@
 
 from __future__ import annotations
 
+import math
 from typing import Any, Mapping
 
-from .util import js_num, round_to
+from .util import js_num, js_round, round_to
 
 NUTRITION_FIELDS = (
     "carbohydrate",
@@ -106,3 +107,29 @@ class Nutrition:
         """Estimated satiety for one whole serving (1 kcal ≈ 0.4 satiety)."""
         kcal = self.carbohydrate * 4 + self.protein * 4 + self.fat * 9 + self.fiber * 2
         return kcal * 0.4
+
+
+def estimate_bristol_stool_scale(nutrition: Any) -> float:
+    """Heuristic Bristol estimate (internal ×100 scale) for one serving.
+
+    Water and fiber soften stool when fiber has enough water/fat to bind it;
+    excess unsupported fiber forms hard pellets, while high fat/protein pushes
+    toward harder types. Carbs have only a small effect here because most of
+    their contribution already shows up in stool mass (stoolMessFactor).
+    Vitamin D is deliberately not included: its excess adjustment stays in
+    Consumable.digest().
+    """
+    water = max(0, nutrition.hydrogenoxide)
+    fiber = max(0, nutrition.fiber)
+    fat = max(0, nutrition.fat)
+    protein = max(0, nutrition.protein)
+    carbohydrate = max(0, nutrition.carbohydrate)
+
+    score = 4.2
+    score += 0.65 * math.tanh(water / 300)
+    supported_fiber = 3 + water / 50 + fat * 0.25
+    score += 0.45 * math.tanh(fiber / 5)
+    score -= 0.12 * max(0, fiber - supported_fiber)
+    score += 0.0007 * min(carbohydrate, 300)
+    score -= 0.012 * protein + 0.018 * fat
+    return js_round(min(7, max(1, score)) * 100)

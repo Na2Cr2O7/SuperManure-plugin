@@ -135,8 +135,11 @@ const out = {};
     creativeResults.push({ req, result });
     return result;
   };
-  doCreative({ type: 'set', values: { saturation: 33, bladderCapacity: 750, antiBowelSyndrome: 42, intestineDefense: 12.5, toiletHealth: 88 } });
-  doCreative({ type: 'set', values: { saturation: -1, antiBowelSyndrome: 200 } });
+  doCreative({ type: 'set', values: {
+    saturation: 33, bladderCapacity: 750, antiBowelSyndrome: 42, intestineDefense: 12.5, toiletHealth: 88,
+    carbohydrate: 123.5, protein: 45.6, fat: 12.3, vitaminD: 7.8, hydrogenoxide: 900, fiber: 21.2,
+  } });
+  doCreative({ type: 'set', values: { saturation: -1, antiBowelSyndrome: 200, protein: 99 } });
   doCreative({ type: 'set', values: {} });
   doCreative({ type: 'set', values: { unknownStat: 1 } });
   doCreative({ type: 'add', target: 'diningTable', preset: '白米饭', count: 2 });
@@ -222,6 +225,7 @@ const out = {};
     b3.toilet.addToStock(new StoolToken({ mess: 4000, vol: 0, fluidP: 70, bristolStoolScale: 300, skatole: 1 }));
     b3.toilet.addToStock(5000);
     out.snapToiletOverflow = clone(w3.toJSON());
+    note('statusOverflowClog', runOperation(w3, b3.id, 'status').text);
     note('flushClog', runOperation(w3, b3.id, 'flush').text);
     note('toiletLocked', runOperation(w3, b3.id, 'toilet').text);
     out.snapClog = clone(w3.toJSON());

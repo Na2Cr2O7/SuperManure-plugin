@@ -24,6 +24,17 @@ export function describeBristolStoolScale(bristolStoolScale: number): string {
   return `${exact ? '' : '接近 '}${grade} 型：${BRISTOL_DESCRIPTIONS[grade]}`;
 }
 
+/**
+ * Typical faecal water percentage for an internal Bristol score:
+ * type 1 ~55%, type 4 ~75%, type 7 ~92%, interpolated linearly.
+ */
+export function bristolWaterPercent(bristolStoolScale: number): number {
+  const value = Number.isFinite(bristolStoolScale) ? bristolStoolScale : 420;
+  const scale = Math.max(100, Math.min(700, value));
+  if (scale <= 400) return 55 + (scale - 100) * (20 / 300);
+  return 75 + (scale - 400) * (17 / 300);
+}
+
 /** Human-readable summary for one excretion event, shared by events and prompts. */
 export function formatStoolEmission(
   stool: StoolToken,

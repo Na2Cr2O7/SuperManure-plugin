@@ -77,3 +77,30 @@ export class Nutrition implements NutritionData {
     return kcal * 0.4;
   }
 }
+
+/**
+ * Heuristic Bristol estimate (internal ×100 scale) for one serving.
+ *
+ * Water and fiber soften stool when fiber has enough water/fat to bind it;
+ * excess unsupported fiber forms hard pellets, while high fat/protein pushes
+ * toward harder types. Carbs have only a small effect here because most of
+ * their contribution already shows up in stool mass (stoolMessFactor).
+ * Vitamin D is deliberately not included: its excess adjustment stays in
+ * Consumable.digest().
+ */
+export function estimateBristolStoolScale(nutrition: NutritionData): number {
+  const water = Math.max(0, nutrition.hydrogenoxide);
+  const fiber = Math.max(0, nutrition.fiber);
+  const fat = Math.max(0, nutrition.fat);
+  const protein = Math.max(0, nutrition.protein);
+  const carbohydrate = Math.max(0, nutrition.carbohydrate);
+
+  let score = 4.2;
+  score += 0.65 * Math.tanh(water / 300);
+  const supportedFiber = 3 + water / 50 + fat * 0.25;
+  score += 0.45 * Math.tanh(fiber / 5);
+  score -= 0.12 * Math.max(0, fiber - supportedFiber);
+  score += 0.0007 * Math.min(carbohydrate, 300);
+  score -= 0.012 * protein + 0.018 * fat;
+  return Math.round(Math.min(7, Math.max(1, score)) * 100);
+}

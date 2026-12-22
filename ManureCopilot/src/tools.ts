@@ -75,7 +75,7 @@ export const SUPERMANURE_TOOL: ToolDefinition = {
           description:
             'Custom-food definition for action="save_custom_consumable": '
             + '{"displayName":string,"nutrition":{"carbohydrate":number,"protein":number,"fat":number,"vitaminD":number,"hydrogenoxide":number,"fiber":number},'
-            + '"defaultSlice"?:integer,"takeInterval"?:integer,"digestElapse"?:integer,"bristol"?:1-7,"gasPoss"?:0-100,"gasVol"?:number,"urineRatio"?:number,"autoSelect"?:boolean}. '
+              + '"defaultSlice"?:integer,"takeInterval"?:integer,"digestElapse"?:integer,"gasPoss"?:0-100,"gasVol"?:number,"urineRatio"?:number,"autoSelect"?:boolean}. '
             + 'Set originalName to the current name when editing an existing custom food. Built-in names cannot be reused.',
           additionalProperties: true,
         },

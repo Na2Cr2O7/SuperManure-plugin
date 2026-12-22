@@ -89,7 +89,8 @@ core 不知道 DSH 的模型目录、设置服务端口或页面标签；适配�
 
 ### Consumable 与 StoolToken
 
-- `Consumable` 既承载营养，也承载口感/消化参数：`DefaultSlice`、`slice`、`TakeInterval`、`DigestElapse`、`DefectateMess`、`GasPoss`、`GasVol`、`bristolStoolScale`、`Urination` 相关字段和 `autoSelect` 开关等。普通日常食物与自定义食物默认允许自动选择；创造模式预设与药品构造时 `autoSelect = false`。
+- `Consumable` 既承载营养，也承载口感/消化参数：`DefaultSlice`、`slice`、`TakeInterval`、`DigestElapse`、`DefectateMess`、`GasPoss`、`GasVol`、`Urination` 相关字段和 `autoSelect` 开关等。普通日常食物与自定义食物默认允许自动选择；创造模式预设与药品构造时 `autoSelect = false`。`Consumable.bristolStoolScale` 是**只读 getter**，不是可配置状态：由 `estimateBristolStoolScale(nutrition)` 计算；`toJSON()` 仍输出计算结果以兼容旧读取方，但 `consumableFromJSON()` 必须忽略旧快照里的 `bristolStoolScale` 并重新计算。
+- `estimateBristolStoolScale(nutrition)` 返回内部 ×100 的 100–700：`score = 4.2 + 0.65*tanh(water/300) + 0.45*tanh(fiber/5) + 0.0007*min(carb,300) - 0.12*max(0, fiber-(3+water/50+fat*0.25)) - 0.012*protein - 0.018*fat`，再 `round(clamp(score,1,7)*100)`。高水的软化、纤维在缺水/缺脂时结块的惩罚、脂肪/蛋白偏高偏硬都在这个函数里；碳水的排便体积主要仍由 `stoolMessFactor()` / `DefectateMess` 体现，维生素D 不进入此函数。`Consumable.digest()` 先取该基线的布里斯托与 `bristolWaterPercent()` 的含水率（1 型约 55%、4 型 75%、7 型 92%），再保持原有维生素D 过量分支（`DefaultManureFactor >= 1`：mess×1.5、fluidP+20、bristol+130；否则 mess×0.5、fluidP−20 下限 40、bristol−300 下限 100）。
 - `catalog.ts` 的 `createConsumablesForWorld(world, name, count)` 统一解析内置/自定义名称并返回新实例；`eat`、创造模式的添加、`preview_stool` 都走这里。不要再在调用方只调用 `createPreset()`，否则自定义食物不可用。
 - `take()` 处理一口的进度、营养与饱腹度；`digest()` 在一口消化完时产生固体 token（可能产生气体 token）并增加尿量。两者共用 `tick`/`prevTick`，不要随意拆分。
 - `GlycerinSuppository`、`Lactulose`、`Montmorillonite` 是 `Consumable` 的子类，覆盖 `digest()` 并通过 `kind` 区分；新增子类时必须同时更新 `consumableFromJSON()`、`ConsumableJSON` 和测试。
@@ -143,7 +144,7 @@ core 不知道 DSH 的模型目录、设置服务端口或页面标签；适配�
 - 正餐规则：在游戏内 `dayTick` 恰为 `MEAL_TICKS`（07:30 / 12:30 / 18:30，即 27000 / 45000 / 66600）且当前 `saturation < 90` 时，将目标设为 90（即使不饿）。使用 `body.dayTick`，不是宿主现实时间。
 - 触发后按剩余餐桌食物的预计饱腹增量（`_projectedSaturation()`）补货：预计值仍低于目标就随机选一个已开启自动选择的候选，克隆一份加入餐桌，并记录 `autoEat` 事件；一旦预计足够就等待正常 `_tickConsume` 完成，实际达到目标后清除 `autoEatTarget`。若没有候选或全部候选都没有饱腹增量，不补货，目标保持到下次有可用候选。
 - 默认开启的是普通日常内置食物（17 种）；创造模式的极端预设（推荐一日膳食、超级碳水大炸弹、核能鱼肝油、轰炸大炸鸡、聚能大蛋白糕、白开水(大容量)、超级膳食纤维补剂）与开塞露、乳果糖、蒙脱石散默认关闭。开关可逐个切换（含自定义食物），通过 `setConsumableAutoSelect()` / `set_auto_select` 操作完成。
-- 自定义消耗物由 `saveCustomConsumable()` / `deleteCustomConsumable()`（操作 `save_custom_consumable` / `delete_custom_consumable`）管理。输入含 `displayName`、`nutrition`（6 项）、可选 `defaultSlice`/`takeInterval`/`digestElapse`/`bristol`（1–7）/`gasPoss`/`gasVol`/`urineRatio`/`autoSelect`，编辑时用 `originalName`。名称与内置预设同用唯一命名空间，修改不会影响已经进入餐桌或消化道的克隆。
+- 自定义消耗物由 `saveCustomConsumable()` / `deleteCustomConsumable()`（操作 `save_custom_consumable` / `delete_custom_consumable`）管理。输入含 `displayName`、`nutrition`（6 项）、可选 `defaultSlice`/`takeInterval`/`digestElapse`/`gasPoss`/`gasVol`/`urineRatio`/`autoSelect`，编辑时用 `originalName`；**没有 `bristol` 配置项**（旧客户端传入也会被忽略）。内置预设工厂的 `bristolStoolScale` 覆盖也已移除。名称与内置预设同用唯一命名空间，修改不会影响已经进入餐桌或消化道的克隆。
 - `getPresetSummaries(world)` 已合并内置与自定义条目，并带 `source: 'builtin' | 'custom'` 与有效的 `autoSelect`，供 UI 展示。`EPresetList(world)` 同样包含自定义条目。
 - 新事件 kind `autoEat` 已在 `TIMELINE_KIND_LABELS` 中注册。不要因自动选食改变 `autoSelect` 以外的原有消化/进食规则或 `Body.tick()` 的既有顺序。
 
@@ -196,7 +197,7 @@ core 不知道 DSH 的模型目录、设置服务端口或页面标签；适配�
 ### 创造模式
 
 - `applyCreative(world, bodyId, request)` 绕过正常饮食/反射限制，但仍有参数校验；`ECreativeStatus()` 是文本状态。request 支持 `set` 指标、`add` 餐桌/胃预设、`addToken` 大肠 token、`remove`、`clear`；具体字段看 `creative.ts` 和测试。
-- 可写指标映射：`saturation`、`bladderCapacity`（实际字段 `UrinaryBladderReflact`）、`antiBowelSyndrome`、`intestineDefense`（`IntestineDefense`）、`toiletHealth`（`toilet.health`），以及六项营养素 `carbohydrate`、`protein`、`fat`、`vitaminD`、`hydrogenoxide`、`fiber`（写入 `body.nutrition` 的同名字段，非负，上限 1e15）。WebUI 创造页、工具 schema 与 `ECreativeStatus()` 都要能读取/显示/修改这些值。
+- 可写指标映射：`saturation`、`bladderCapacity`（实际字段 `UrinaryBladderReflact`）、`antiBowelSyndrome`、`intestineDefense`（`IntestineDefense`）、`toiletHealth`（`toilet.health`），以及六项营养素 `carbohydrate`、`protein`、`fat`、`vitaminD`、`hydrogenoxide`、`fiber`（写入 `body.nutrition` 的同名字段，非负，上限 1e15）。WebUI 创造页、工具 schema 与 `ECreativeStatus()` 都要能读取/显示/修改这些值。**只有创造模式的 `addToken` 直接添加固体 StoolToken 时仍允许手填 `bristol`（1–7）**；食物/自定义食物上的布里斯托一律按营养计算。
 - 删除/清空要带当前摘要里的 key 或校验预期内容；不要退化成仅按数组下标删除。
 
 ## 8. 默认人设、预设与新增数据

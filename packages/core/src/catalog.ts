@@ -204,7 +204,6 @@ export function saveCustomConsumable(world: World, rawInput: unknown): CatalogMu
     const defaultSlice = readInteger(input, 'defaultSlice', '每份口数', 1, 10000, 20);
     const takeInterval = readInteger(input, 'takeInterval', '每口间隔', 1, MAX_TICKS, 12);
     const digestElapse = readInteger(input, 'digestElapse', '每口消化耗时', 1, MAX_TICKS, 30);
-    const bristol = readNumber(input, 'bristol', '布里斯托等级', 1, 7, 5.7);
     const gasPoss = readNumber(input, 'gasPoss', '产气概率', 0, 100, 25);
     const gasVol = readNumber(input, 'gasVol', '产气量', 0, MAX_NUTRIENT_VALUE, 200);
     const urineRatio = readNumber(input, 'urineRatio', '尿液比例', 0, MAX_NUTRIENT_VALUE, 0.25);
@@ -217,7 +216,6 @@ export function saveCustomConsumable(world: World, rawInput: unknown): CatalogMu
     item.DigestElapse = digestElapse;
     item.GasPoss = gasPoss;
     item.GasVol = gasVol;
-    item.bristolStoolScale = Math.round(bristol * 100);
     item.UrineRatio = urineRatio;
     item.urination = nutrition.hydrogenoxide * urineRatio;
     item.autoSelect = autoSelect;

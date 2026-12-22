@@ -7,8 +7,9 @@ import {
 } from './consumables.js';
 import { Nutrition } from './nutrition.js';
 import { createDefaultWorldSettings, type WorldSettings } from './settings.js';
-import { StoolToken } from './stool.js';
+import { bristolWaterPercent, StoolToken } from './stool.js';
 
+/** Legacy Bristol constants; food presets no longer configure Bristol manually. */
 export const BRISTOL_FIRM = 300;
 export const BRISTOL_LOOSE = 650;
 export const BRISTOL_TOKEN_DEFAULT = 420;
@@ -21,7 +22,6 @@ interface MakeOptions {
   DigestElapse?: number;
   GasPoss?: number;
   GasVol?: number;
-  bristolStoolScale?: number;
   UrineRatio?: number;
   urination?: number | null;
   autoSelect?: boolean;
@@ -39,7 +39,6 @@ function make(
   c.DigestElapse = options.DigestElapse ?? 30;
   c.GasPoss = options.GasPoss ?? 25.0;
   c.GasVol = options.GasVol ?? 200.0;
-  c.bristolStoolScale = options.bristolStoolScale ?? 570;
   c.UrineRatio = options.UrineRatio ?? 0.25;
   c.autoSelect = options.autoSelect ?? true;
   if (options.urination === undefined || options.urination === null) {
@@ -77,7 +76,7 @@ export function sweetPotato(): Consumable {
     new Nutrition({
       carbohydrate: 41, protein: 2.4, fat: 0.2, vitaminD: 0, hydrogenoxide: 154, fiber: 3,
     }),
-    { GasPoss: 50, GasVol: 350, bristolStoolScale: 600 },
+    { GasPoss: 50, GasVol: 350 },
   );
 }
 
@@ -98,7 +97,7 @@ export function egg(): Consumable {
     new Nutrition({
       carbohydrate: 1, protein: 13, fat: 9, vitaminD: 2, hydrogenoxide: 75, fiber: 0,
     }),
-    { GasPoss: 8, GasVol: 100, bristolStoolScale: 420 },
+    { GasPoss: 8, GasVol: 100 },
   );
 }
 
@@ -108,7 +107,7 @@ export function chickenBreast(): Consumable {
     new Nutrition({
       carbohydrate: 0, protein: 30, fat: 5, vitaminD: 0, hydrogenoxide: 90, fiber: 0,
     }),
-    { GasPoss: 8, GasVol: 100, bristolStoolScale: 400 },
+    { GasPoss: 8, GasVol: 100 },
   );
 }
 
@@ -122,7 +121,6 @@ export function braisedPork(): Consumable {
       DigestElapse: 45,
       GasPoss: 15,
       GasVol: 180,
-      bristolStoolScale: BRISTOL_LOOSE - 30,
     },
   );
 }
@@ -134,7 +132,7 @@ export function cabbage(): Consumable {
     new Nutrition({
       carbohydrate: 6, protein: 3, fat: 0.2, vitaminD: 0, hydrogenoxide: 285, fiber: 3,
     }),
-    { TakeInterval: 8, GasPoss: 35, GasVol: 250, bristolStoolScale: 520 },
+    { TakeInterval: 8, GasPoss: 35, GasVol: 250 },
   );
 }
 
@@ -144,7 +142,7 @@ export function apple(): Consumable {
     new Nutrition({
       carbohydrate: 27, protein: 0.5, fat: 0.3, vitaminD: 0, hydrogenoxide: 170, fiber: 4,
     }),
-    { GasPoss: 20, GasVol: 180, bristolStoolScale: 550 },
+    { GasPoss: 20, GasVol: 180 },
   );
 }
 
@@ -154,7 +152,7 @@ export function banana(): Consumable {
     new Nutrition({
       carbohydrate: 27, protein: 1.3, fat: 0.4, vitaminD: 0, hydrogenoxide: 90, fiber: 3,
     }),
-    { GasPoss: 12, GasVol: 120, bristolStoolScale: 350 },
+    { GasPoss: 12, GasVol: 120 },
   );
 }
 
@@ -164,7 +162,7 @@ export function dragonFruit(): Consumable {
     new Nutrition({
       carbohydrate: 26, protein: 2, fat: 0.4, vitaminD: 0, hydrogenoxide: 170, fiber: 3.4,
     }),
-    { GasPoss: 28, GasVol: 220, bristolStoolScale: BRISTOL_LOOSE },
+    { GasPoss: 28, GasVol: 220 },
   );
 }
 
@@ -180,7 +178,6 @@ export function soyMilk(): Consumable {
       DigestElapse: 20,
       GasPoss: 45,
       GasVol: 300,
-      bristolStoolScale: 540,
     },
   );
 }
@@ -196,7 +193,6 @@ export function milk(): Consumable {
       DigestElapse: 20,
       GasPoss: 18,
       GasVol: 160,
-      bristolStoolScale: 550,
     },
   );
 }
@@ -222,7 +218,6 @@ export function spicyStrips(): Consumable {
       DigestElapse: 40,
       GasPoss: 35,
       GasVol: 260,
-      bristolStoolScale: BRISTOL_LOOSE - 30,
     },
   );
 }
@@ -239,7 +234,6 @@ export function codLiverOil(): Consumable {
       DigestElapse: 20,
       GasPoss: 0,
       GasVol: 0,
-      bristolStoolScale: BRISTOL_TOKEN_DEFAULT,
     },
   );
 }
@@ -293,7 +287,6 @@ export function nuclearCodLiverOil(): Consumable {
       DigestElapse: 20,
       GasPoss: 0,
       GasVol: 0,
-      bristolStoolScale: BRISTOL_TOKEN_DEFAULT,
       autoSelect: false,
     },
   );
@@ -305,7 +298,7 @@ export function bombFiredChicken(): Consumable {
     new Nutrition({
       carbohydrate: 0, protein: 0, fat: 350, vitaminD: 0, hydrogenoxide: 0, fiber: 0,
     }),
-    { GasPoss: 8, GasVol: 100, bristolStoolScale: 400, autoSelect: false },
+    { GasPoss: 8, GasVol: 100, autoSelect: false },
   );
 }
 
@@ -315,7 +308,7 @@ export function energeticProtein(): Consumable {
     new Nutrition({
       carbohydrate: 0, protein: 400, fat: 0, vitaminD: 0, hydrogenoxide: 0, fiber: 0,
     }),
-    { GasPoss: 8, GasVol: 100, bristolStoolScale: 400, autoSelect: false },
+    { GasPoss: 8, GasVol: 100, autoSelect: false },
   );
 }
 
@@ -438,6 +431,7 @@ export function previewStool(consumable: Consumable, settings: WorldSettings = D
   token.mess = consumable.DefectateMess * settings.Duplication;
   token.vol = 0.0;
   token.bristolStoolScale = consumable.bristolStoolScale;
+  token.fluidP = bristolWaterPercent(token.bristolStoolScale);
   return token;
 }
 

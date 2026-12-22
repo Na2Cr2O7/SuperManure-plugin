@@ -1,5 +1,9 @@
-import { Nutrition, type NutritionData } from './nutrition.js';
-import { StoolToken } from './stool.js';
+import {
+  estimateBristolStoolScale,
+  Nutrition,
+  type NutritionData,
+} from './nutrition.js';
+import { bristolWaterPercent, StoolToken } from './stool.js';
 import type { Body } from './body.js';
 
 export type ConsumableKind = 'consumable' | 'glycerin' | 'lactulose' | 'montmorillonite';
@@ -41,12 +45,16 @@ export class Consumable {
   DefectateMess: number;
   GasPoss = 25.0;
   GasVol = 200.0;
-  bristolStoolScale = 570;
   UrineRatio = 0.25;
   urination: number;
   lastBiteTaken = false;
   saturation: number;
   autoSelect = true;
+
+  /** Computed from nutrition; never restored from a snapshot or set by config. */
+  get bristolStoolScale(): number {
+    return estimateBristolStoolScale(this.nutrition);
+  }
 
   constructor(
     displayName = '',
@@ -91,6 +99,7 @@ export class Consumable {
       * agent.DefaultManureFactor
       * settings.Duplication;
     let bristol = this.bristolStoolScale;
+    stoolToken.fluidP = bristolWaterPercent(bristol);
     const vitaminDExcess = agent.getVitaminDExcessRatio();
     if (vitaminDExcess > 0) {
       if (agent.DefaultManureFactor >= 1.0) {
@@ -174,7 +183,6 @@ export function consumableFromJSON(raw: Partial<ConsumableJSON>): Consumable {
   item.DefectateMess = raw.DefectateMess ?? item.DefectateMess;
   item.GasPoss = raw.GasPoss ?? item.GasPoss;
   item.GasVol = raw.GasVol ?? item.GasVol;
-  item.bristolStoolScale = raw.bristolStoolScale ?? item.bristolStoolScale;
   item.UrineRatio = raw.UrineRatio ?? item.UrineRatio;
   item.urination = raw.urination ?? item.urination;
   item.lastBiteTaken = raw.lastBiteTaken ?? item.lastBiteTaken;

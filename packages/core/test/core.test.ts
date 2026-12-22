@@ -16,10 +16,13 @@ import {
   applyCreative,
   applySettingsPatch,
   bristolStoolGrade,
+  bristolWaterPercent,
   buildRoleStateReport,
+  consumableFromJSON,
   createPreset,
   describeBristolStoolScale,
   estimateDefecationTicks,
+  estimateBristolStoolScale,
   formatDuration,
   getBodySummary,
   getPresetSummaries,
@@ -97,7 +100,8 @@ test('Custom consumables support CRUD, eating, switches, and snapshots', () => {
   let added = summaries.find((preset) => preset.name === '测试饭团');
   assert.equal(added?.source, 'custom');
   assert.equal(added?.autoSelect, true);
-  assert.equal(added?.bristolStoolScale, 450);
+  // A legacy bristol input is ignored; Bristol is derived from nutrition.
+  assert.equal(added?.bristolStoolScale, 444);
   assert.equal(added?.slice, 4);
   assert.equal(added?.takeInterval, 5);
   assert.equal(added?.digestElapse, 7);
@@ -259,6 +263,32 @@ test('Nutrition factors keep the calibrated prototype values', () => {
   assert.ok(Math.abs(testFood.saturationFactor() - 91.6) < 1e-9);
 });
 
+test('Bristol classification is computed from nutrition rather than food configuration', () => {
+  const base = {
+    carbohydrate: 20, protein: 5, fat: 3, vitaminD: 0, hydrogenoxide: 80, fiber: 2,
+  };
+  assert.equal(estimateBristolStoolScale(base), 444);
+  const waterier = { ...base, hydrogenoxide: 280 };
+  assert.ok(estimateBristolStoolScale(waterier) > estimateBristolStoolScale(base));
+  const fattier = { ...base, protein: 35, fat: 40 };
+  assert.ok(estimateBristolStoolScale(fattier) < estimateBristolStoolScale(base));
+  const dryFiber = {
+    carbohydrate: 0, protein: 0, fat: 0, vitaminD: 0, hydrogenoxide: 0, fiber: 30,
+  };
+  const supportedFiber = { ...dryFiber, hydrogenoxide: 1500, fat: 20 };
+  assert.ok(estimateBristolStoolScale(supportedFiber) > estimateBristolStoolScale(dryFiber));
+  assert.equal(bristolWaterPercent(100), 55);
+  assert.equal(bristolWaterPercent(400), 75);
+  assert.equal(bristolWaterPercent(700), 92);
+
+  const food = new Consumable('营养计算测试', new Nutrition(base));
+  assert.equal(food.bristolStoolScale, 444);
+  food.nutrition.hydrogenoxide = 280;
+  assert.equal(food.bristolStoolScale, estimateBristolStoolScale(waterier));
+  const restored = consumableFromJSON({ ...food.toJSON(), bristolStoolScale: 700 });
+  assert.equal(restored.bristolStoolScale, food.bristolStoolScale);
+});
+
 test('StoolToken ticks, merges by mass, and rejects mixed phases', () => {
   const token = new StoolToken();
   for (let i = 0; i < 1000; i += 1) token.tick();
@@ -391,6 +421,8 @@ test('Consumable.digest applies Duplication and vitamin D excess', () => {
   food.digest(body);
   assert.equal(body.largeIntestine.length, 1);
   const solid = body.largeIntestine.at(0)!;
+  assert.equal(solid.bristolStoolScale, food.bristolStoolScale);
+  assert.equal(solid.fluidP, bristolWaterPercent(food.bristolStoolScale));
   assert.ok(Math.abs(solid.mess - (food.DefectateMess / 20) * 2) < 1e-9);
   assert.ok(Math.abs(body.urination - (50 / 20) * 2 - 50) < 1e-9);
 
@@ -403,8 +435,8 @@ test('Consumable.digest applies Duplication and vitamin D excess', () => {
   looseFood.digest(looseBody);
   const loose = looseBody.largeIntestine.at(0)!;
   assert.ok(Math.abs(loose.mess - (looseFood.DefectateMess / 20) * 1.5) < 1e-9);
-  assert.equal(loose.fluidP, 90);
-  assert.equal(loose.bristolStoolScale, 700);
+  assert.equal(loose.fluidP, 95);
+  assert.equal(loose.bristolStoolScale, Math.min(700, food.bristolStoolScale + 130));
 
   const firmWorld = newWorld();
   const firmBody = newBody(firmWorld);
@@ -416,8 +448,8 @@ test('Consumable.digest applies Duplication and vitamin D excess', () => {
   firmFood.digest(firmBody);
   const firm = firmBody.largeIntestine.at(0)!;
   assert.ok(Math.abs(firm.mess - (firmFood.DefectateMess / 20) * 0.25) < 1e-9);
-  assert.equal(firm.fluidP, 50);
-  assert.equal(firm.bristolStoolScale, 270);
+  assert.equal(firm.fluidP, Math.max(40, bristolWaterPercent(food.bristolStoolScale) - 20));
+  assert.equal(firm.bristolStoolScale, Math.max(100, food.bristolStoolScale - 300));
 });
 
 test('Eating a full preset accrues its nutrition and clears the stomach', () => {

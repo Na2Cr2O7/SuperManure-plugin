@@ -29,7 +29,6 @@
     defaultSlice: 20,
     takeInterval: 12,
     digestElapse: 30,
-    bristol: 5.7,
     gasPoss: 25,
     gasVol: 200,
     urineRatio: 0.25,
@@ -984,7 +983,7 @@
       } else {
         details.push(el('div', {
           className: 'hint',
-          text: `固体 ${formatNumber(preset.solidMass, 1)}g · 产气 ${formatNumber(preset.gasPoss, 0)}% / ${formatNumber(preset.gasVolume, 0)}mL · 尿 ${formatNumber(preset.urine, 0)}mL`,
+          text: `固体 ${formatNumber(preset.solidMass, 1)}g · 预计布里斯托 ${formatNumber(preset.bristolStoolScale / 100, 2)} 级 · 产气 ${formatNumber(preset.gasPoss, 0)}% / ${formatNumber(preset.gasVolume, 0)}mL · 尿 ${formatNumber(preset.urine, 0)}mL`,
         }));
       }
       details.push(el('div', {
@@ -1046,7 +1045,6 @@
       ['custom-food-default-slice', 'defaultSlice'],
       ['custom-food-take-interval', 'takeInterval'],
       ['custom-food-digest-elapse', 'digestElapse'],
-      ['custom-food-bristol', 'bristol'],
       ['custom-food-gas-poss', 'gasPoss'],
       ['custom-food-gas-vol', 'gasVol'],
       ['custom-food-urine-ratio', 'urineRatio'],
@@ -1127,7 +1125,6 @@
         defaultSlice: readCustomFoodNumber('custom-food-default-slice', '每份口数'),
         takeInterval: readCustomFoodNumber('custom-food-take-interval', '每口间隔'),
         digestElapse: readCustomFoodNumber('custom-food-digest-elapse', '每口消化耗时'),
-        bristol: readCustomFoodNumber('custom-food-bristol', '布里斯托等级'),
         gasPoss: readCustomFoodNumber('custom-food-gas-poss', '产气概率'),
         gasVol: readCustomFoodNumber('custom-food-gas-vol', '满产气量'),
         urineRatio: readCustomFoodNumber('custom-food-urine-ratio', '尿液比例'),

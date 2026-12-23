@@ -249,6 +249,43 @@ class NutritionAndTokenTest(unittest.TestCase):
         self.assertEqual(gas.fluidP, 92)
         self.assertEqual(gas.bristolStoolScale, 700)
 
+    def test_individual_manure_factor_scales_stool_dehydration_resistance(self) -> None:
+        world = new_world()
+        body = new_body(world)
+        body.antiBowelSyndrome = 100
+        self.assertEqual(body.get_stool_dehydration_resistance(), 100)
+        body.DefaultManureFactor = 0.5
+        self.assertEqual(body.get_stool_dehydration_resistance(), 50)
+        body.DefaultManureFactor = 0
+        self.assertEqual(body.get_stool_dehydration_resistance(), 1)
+        body.DefaultManureFactor = 2
+        self.assertEqual(body.get_stool_dehydration_resistance(), 200)
+        body.DefaultManureFactor = 1000
+        self.assertEqual(body.get_stool_dehydration_resistance(), 10000)
+
+        body.DefaultManureFactor = 0.5
+        stool = core.StoolToken(
+            {
+                "mess": 100,
+                "fluidP": 80,
+                "bristolStoolScale": core.bristol_stool_scale_from_water_percent(80),
+            }
+        )
+        body.largeIntestine.push(stool)
+        body._enterocinesia()
+        self.assertEqual(stool.dehydrationResistance, 50)
+        self.assertAlmostEqual(
+            stool.fluidP, 80 - 0.0003 * 100 / 50, places=9
+        )
+
+        body.DefaultManureFactor = 2
+        before = stool.fluidP
+        body._enterocinesia()
+        self.assertEqual(stool.dehydrationResistance, 200)
+        self.assertAlmostEqual(
+            stool.fluidP, before - 0.0003 * 100 / 200, places=9
+        )
+
 
 class ToiletTest(unittest.TestCase):
     def test_toilet_health_clogging_urine_overflow_and_unblock(self) -> None:

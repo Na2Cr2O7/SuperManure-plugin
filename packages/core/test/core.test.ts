@@ -436,6 +436,39 @@ test('StoolToken dehydration gradually hardens its Bristol grade', () => {
   assert.equal(gas.bristolStoolScale, 700);
 });
 
+test('Individual manure factor scales stool dehydration resistance', () => {
+  const world = newWorld();
+  const body = newBody(world);
+  body.antiBowelSyndrome = 100;
+  assert.equal(body.getStoolDehydrationResistance(), 100);
+  body.DefaultManureFactor = 0.5;
+  assert.equal(body.getStoolDehydrationResistance(), 50);
+  body.DefaultManureFactor = 0;
+  assert.equal(body.getStoolDehydrationResistance(), 1);
+  body.DefaultManureFactor = 2;
+  assert.equal(body.getStoolDehydrationResistance(), 200);
+  body.DefaultManureFactor = 1000;
+  assert.equal(body.getStoolDehydrationResistance(), 10000);
+
+  body.DefaultManureFactor = 0.5;
+  const stool = new StoolToken({
+    mess: 100,
+    fluidP: 80,
+    bristolStoolScale: bristolStoolScaleFromWaterPercent(80),
+  });
+  body.largeIntestine.push(stool);
+  const enterocinesia = (body as unknown as { _enterocinesia(): void })._enterocinesia.bind(body);
+  enterocinesia();
+  assert.equal(stool.dehydrationResistance, 50);
+  assert.ok(Math.abs(stool.fluidP - (80 - 0.0003 * 100 / 50)) < 1e-9);
+
+  body.DefaultManureFactor = 2;
+  const before = stool.fluidP;
+  enterocinesia();
+  assert.equal(stool.dehydrationResistance, 200);
+  assert.ok(Math.abs(stool.fluidP - (before - 0.0003 * 100 / 200)) < 1e-9);
+});
+
 test('Bristol grades have readable explanations and duration formatting', () => {
   assert.equal(formatDuration(0), '0秒');
   assert.equal(formatDuration(60), '1分钟');

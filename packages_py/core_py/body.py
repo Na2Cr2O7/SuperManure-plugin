@@ -35,6 +35,9 @@ from .util import Deque, fixed, is_finite_number, js_num, js_round
 if TYPE_CHECKING:  # pragma: no cover
     from .world import World
 
+MANURE_DEHYDRATION_FACTOR_MIN = 0.01
+MANURE_DEHYDRATION_FACTOR_MAX = 100
+
 
 # Node/V8 Math.pow differs from libm by one ULP for this integer grade.
 _TARGET_ULP_DELTAS = {667: 1}
@@ -377,11 +380,25 @@ class Body:
             self.toilet.tick()
 
     def _enterocinesia(self) -> None:
+        resistance = self.get_stool_dehydration_resistance()
         for stool in self.largeIntestine:
+            if not stool.isGas:
+                stool.dehydrationResistance = resistance
             stool.tick()
 
     def get_stool_dehydration_resistance(self) -> float:
-        return min(1000.0, 10000.0 / max(1.0, self.antiBowelSyndrome))
+        base = min(1000.0, 10000.0 / max(1.0, self.antiBowelSyndrome))
+        factor = (
+            max(
+                MANURE_DEHYDRATION_FACTOR_MIN,
+                min(MANURE_DEHYDRATION_FACTOR_MAX, self.DefaultManureFactor),
+            )
+            if is_finite_number(self.DefaultManureFactor)
+            else 1.0
+        )
+        # Low manure factor = constipation tendency: retain less water, so
+        # speed up loss proportionally (capped at 100x). High factor slows it.
+        return base * factor
 
     def get_vitamin_d_excess_ratio(self) -> float:
         need = self.world.settings.oneDayNutrition.vitaminD

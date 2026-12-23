@@ -120,7 +120,18 @@ SETTINGS_GROUPS: list[dict[str, Any]] = [
             ),
             _number("body", "MinGasRelief", "自动排气阈值", min=0, step=10, unit="mL"),
             _number("body", "DefualtTrimTime", "大肠整理间隔", min=1, step=100, unit="tick"),
-            _number("body", "DefaultManureFactor", "个体化排便系数", min=0, max=1000, step=0.05),
+            _number(
+                "body",
+                "DefaultManureFactor",
+                "个体化排便系数",
+                min=0,
+                max=1000,
+                step=0.05,
+                description=(
+                    "低于 1 时粪便更少、更硬，大肠失水也会更快（最低按 0.01 计，最多约 100 倍）；"
+                    "高于 1 时失水更慢（最高按 100 计，约 0.01 倍）。"
+                ),
+            ),
             _number("body", "HungerFactor", "饥饿速度", min=0, max=100, step=0.1),
             _number(
                 "body",

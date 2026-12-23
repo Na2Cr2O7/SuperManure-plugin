@@ -32,6 +32,9 @@ import { Toilet, type ToiletData } from './toilet.js';
 import { Deque, fixed, pct } from './util.js';
 import type { World } from './world.js';
 
+const MANURE_DEHYDRATION_FACTOR_MIN = 0.01;
+const MANURE_DEHYDRATION_FACTOR_MAX = 100;
+
 export interface BodyData {
   id: string;
   name: string;
@@ -404,11 +407,24 @@ export class Body {
   }
 
   private _enterocinesia(): void {
-    for (const stool of this.largeIntestine) stool.tick();
+    const resistance = this.getStoolDehydrationResistance();
+    for (const stool of this.largeIntestine) {
+      if (!stool.isGas) stool.dehydrationResistance = resistance;
+      stool.tick();
+    }
   }
 
   getStoolDehydrationResistance(): number {
-    return Math.min(1000.0, 10000.0 / Math.max(1.0, this.antiBowelSyndrome));
+    const base = Math.min(1000.0, 10000.0 / Math.max(1.0, this.antiBowelSyndrome));
+    const factor = Number.isFinite(this.DefaultManureFactor)
+      ? Math.max(
+        MANURE_DEHYDRATION_FACTOR_MIN,
+        Math.min(MANURE_DEHYDRATION_FACTOR_MAX, this.DefaultManureFactor),
+      )
+      : 1.0;
+    // Low manure factor = constipation tendency: retain less water, so speed
+    // up loss proportionally (capped at 100x). High factor slows loss (0.01x).
+    return base * factor;
   }
 
   getVitaminDExcessRatio(): number {

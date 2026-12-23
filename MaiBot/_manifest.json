@@ -38,5 +38,13 @@
     "supported_locales": [
       "zh-CN"
     ]
+  },
+  "display": {
+    "icon": {
+      "type": "local",
+      "value": "assets/icon.png",
+      "fallback": "package",
+      "background": "#1f2937"
+    }
   }
 }

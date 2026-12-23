@@ -1,0 +1,8 @@
+target:supermanure-maibot.zip
+_manifest.json|supermanure/_manifest.json
+plugin.py|supermanure/plugin.py
+runtime.py|supermanure/runtime.py
+webui.json|supermanure/webui.json
+README.md|supermanure/README.md
+views|supermanure/views
+packages_py|supermanure/packages_py

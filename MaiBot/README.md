@@ -21,7 +21,7 @@
 
 ## 安装
 
-把整个 `supermanure/` 目录复制到 **Bot 实例**的 `plugins/` 目录（例如 `MaiBot Repo/bots/<bot_id>/plugins/supermanure/`；注意不是源码根目录的 `plugins/`），重启或在 WebUI 中重载插件即可。安装后的目录结构：
+把整个插件目录（本仓库中为 `MaiBot/`，发布压缩包解压后为 `supermanure/`）复制到 **Bot 实例**的 `plugins/` 目录（例如 `MaiBot Repo/bots/<bot_id>/plugins/supermanure/`；注意不是源码根目录的 `plugins/`），重启或在 WebUI 中重载插件即可。安装后的目录结构：
 
 ```text
 supermanure/
@@ -45,8 +45,18 @@ python scripts/build_embedded_html.py
 - 数据目录：`self.ctx.paths.data_dir`（`<实例>/data/plugins/supermanure.supermanure/`），含 `world.json`、`settings-token.txt`、`adapter-config.json`（设置页覆盖值）、`maibot-identity.json`（已同步的 MaiBot 名称与人设，用于判断是否被用户改过）。可用 `SUPERMANURE_DATA_DIR` 或 `[settings] dir` 覆盖。
 - 环境变量：`SUPERMANURE_DATA_DIR`、`SUPERMANURE_PACKAGES_PY`、`SUPERMANURE_SETTINGS_PORT`（`0` 为临时端口）。
 
+## 打包
+
+目录中保留了 SCX 自解压工具产物：
+
+- `supermanure-maibot.SCX`：SCX 清单（`target:supermanure-maibot.zip`，打包为 `supermanure/`）。
+- `supermanure-maibot.exe`：运行后在当前目录生成压缩包的自解压 exe。
+- `supermanure-maibot.zip`：插件安装包（解压得到 `supermanure/`，含 `packages_py` 与内嵌设置页，不含 `scripts/`、`tests/`）。
+
+重新生成（在 `MaiBot/` 目录运行，先执行 `..\Self-Compression-Executable\SCX.exe supermanure-maibot.SCX`，再运行 `.\supermanure-maibot.exe`）。
+
 ## 测试
 
 ```bash
-E:/SuperManure/ProjectPython/python.exe -m unittest discover -s MaiBot/supermanure/tests -t MaiBot/supermanure -v
+E:/SuperManure/ProjectPython/python.exe -m unittest discover -s MaiBot/tests -t MaiBot -v
 ```

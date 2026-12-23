@@ -34,3 +34,5 @@ views|supermanure/views
 ../packages_py/settings_server_py/server.py|supermanure/packages_py/settings_server_py/server.py
 ../packages_py/settings_server_py/types.py|supermanure/packages_py/settings_server_py/types.py
 ../packages_py/settings_server_py/ui|supermanure/packages_py/settings_server_py/ui
+logo.png|supermanure/logo.png
+image.png|supermanure/image.png

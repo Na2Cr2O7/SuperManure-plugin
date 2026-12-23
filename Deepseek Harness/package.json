@@ -1,6 +1,6 @@
 {
   "name": "@local/supermanure",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "private": true,
   "type": "module",
   "description": "超级肥料插件 (Super Fertilizer Plugin; SuperManure) — a profile-shared digestion and excretion simulation for DeepSeek Harness agents.",

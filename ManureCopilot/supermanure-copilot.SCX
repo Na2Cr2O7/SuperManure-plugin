@@ -1,0 +1,6 @@
+target:supermanure-copilot.zip
+dist|ManureCopilot/dist
+config.example.json|ManureCopilot/config.example.json
+README.md|ManureCopilot/README.md
+package.json|ManureCopilot/package.json
+start.mjs|ManureCopilot/start.mjs

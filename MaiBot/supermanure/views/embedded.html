@@ -1,0 +1,2864 @@
+<style>
+/*! 7.css v0.21.1 - https://khang-nd.github.io/7.css */:root{--w7-font:9pt "Segoe UI","SegoeUI","Noto Sans",sans-serif;--w7-surface:#f0f0f0;--w7-el-bg:#f2f2f2;--w7-el-bg-d:#f4f4f4;--w7-el-bg-s-1:#ebebeb;--w7-el-bg-s-2:#cfcfcf;--w7-el-sd:inset 0 0 0 1px #fffc;--w7-el-sd-a:inset 1px 1px 0 #0003,inset -1px 1px 0 #0001;--w7-el-bd:#8e8f8f;--w7-el-bd-h:#3c7fb1;--w7-el-bd-a:#6d91ab;--w7-el-bd-d:#adb2b5;--w7-el-bdr:3px;--w7-el-c:#000;--w7-el-c-d:#838383;--w7-el-grad:linear-gradient(var(--w7-el-bg) 45%,var(--w7-el-bg-s-1) 45%,var(--w7-el-bg-s-2));--w7-el-grad-h:linear-gradient(#eaf6fd 45%,#bee6fd 0,#a7d9f5);--w7-el-grad-a:linear-gradient(#e5f4fc,#c4e5f6 30% 50%,#98d1ef 50%,#68b3db);--w7-li-bd-hl:#aaddfa;--w7-li-bg-hl:linear-gradient(#fff9,#e6ecf5cc 90%,#fffc);--w7-bl-bd:#0006;--w7-blt-size:18px;--w7-blt-offset:1em}[role=tooltip]{background:linear-gradient(to bottom,#fff,var(--w7-el-bg-s-1));border:1px solid var(--w7-bl-bd);border-radius:var(--w7-el-bdr);box-shadow:5px 5px 3px -3px var(--w7-bl-bd);padding:1em 1em 1em 2.5em;position:relative}[role=tooltip]:before{background:url("data:image/svg+xml;charset=utf-8,%3Csvg width='20' height='20' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M.5 1.5v18h18l-18-18Z' fill='%23fff' stroke='%23fff'/%3E%3Cpath d='M1 19.5H.5v-18l18 18H18' stroke='%23939393'/%3E%3C/svg%3E");content:"";height:var(--w7-blt-size);left:var(--w7-blt-offset);position:absolute;top:calc(var(--w7-blt-size)*-1);width:var(--w7-blt-size)}[role=tooltip][id]{position:absolute}[role=tooltip].is-top:before{background:url("data:image/svg+xml;charset=utf-8,%3Csvg width='20' height='20' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M.5 1.5v18h18l-18-18Z' fill='%23ebebeb' stroke='%23ddd'/%3E%3Cpath d='M1 19.5H.5v-18l18 18H18' stroke='%23939393'/%3E%3C/svg%3E");bottom:calc(var(--w7-blt-size)*-1);top:unset;transform:scale(-1)}[role=tooltip].is-top.is-right:before{transform:scaleY(-1)}[role=tooltip].is-left:before{left:unset;right:var(--w7-blt-offset)}[role=tooltip].is-left.is-bottom:before{transform:scaleX(-1)}[role=button],button,input[type=file]::file-selector-button{background:var(--w7-el-grad);border:1px solid var(--w7-el-bd);border-radius:var(--w7-el-bdr);box-shadow:var(--w7-el-sd);box-sizing:border-box;color:#222;font:var(--w7-font);min-height:23px;min-width:75px;padding:0 12px;position:relative;text-align:center;z-index:0}[role=button]:before,button:before{background:var(--w7-el-grad-h);border-radius:var(--w7-el-bdr);box-shadow:var(--w7-el-sd)}[role=button]:after,[role=button]:before,button:after,button:before{content:"";height:100%;left:0;margin:0;opacity:0;padding:0;position:absolute;top:0;transition:opacity .3s;width:100%;z-index:-1}[role=button]:after,button:after{background:var(--w7-el-grad-a);border-radius:2px;box-shadow:var(--w7-el-sd-a)}[role=button]:disabled,button:disabled{background:var(--w7-el-bg-d);border-color:var(--w7-el-bd-d);color:var(--w7-el-c-d)}[role=button]:not(:disabled):hover,button:not(:disabled):hover{border-color:var(--w7-el-bd-h);transition:border-color .3s}[role=button]:not(:disabled):hover:before,button:not(:disabled):hover:before{opacity:1;transition:opacity .3s}[role=button]:not(:disabled):not(:hover),button:not(:disabled):not(:hover){border-color:var(--w7-el-bd);transition:border-color 1s linear}[role=button]:not(:disabled):not(:hover):before,button:not(:disabled):not(:hover):before{opacity:0;transition:opacity 1s linear}[role=button]:not(:disabled).active,[role=button]:not(:disabled):active,button:not(:disabled).active,button:not(:disabled):active{border-color:var(--w7-el-bd-a);transition:border-color .3s}[role=button]:not(:disabled).active:after,[role=button]:not(:disabled):active:after,button:not(:disabled).active:after,button:not(:disabled):active:after{opacity:1;transition:opacity .3s}[role=button].focused,[role=button]:focus-visible,button.focused,button:focus-visible{box-shadow:inset 0 0 0 2px #98d1ef;outline:1px dotted #000;outline-offset:-4px}[role=button].default,[role=button].focused,[role=button]:focus,button.default,button.focused,button:focus{-webkit-animation:pulse-anim 1s ease infinite alternate;animation:pulse-anim 1s ease infinite alternate;background-image:var(--w7-el-grad-h);border-color:#5586a3}label[role=button]{align-items:center;display:inline-flex}label[role=button]>input[type=file]{display:none}@-webkit-keyframes pulse-anim{0%{box-shadow:inset 0 0 3px 1px #34deffdd}to{box-shadow:inset 0 0 1px 1px #34deffdd}}@keyframes pulse-anim{0%{box-shadow:inset 0 0 3px 1px #34deffdd}to{box-shadow:inset 0 0 1px 1px #34deffdd}}:root{--w7-cb-size:14px}input[type=checkbox]{appearance:none;-webkit-appearance:none;-moz-appearance:none;background:none;border:none;font:var(--w7-font);margin:0;opacity:0}input[type=checkbox]+label{align-items:center;display:inline-flex;font:var(--w7-font);position:relative}input[type=checkbox]+label:before{background:#f6f6f6;border:1px solid var(--w7-el-bd);box-shadow:inset 0 0 0 1px var(--w7-el-bg-d),inset 1px 1px 0 1px #aeaeae,inset -1px -1px 0 1px #ddd,inset 3px 3px 6px #ccc;box-sizing:border-box;content:"";display:inline-block;height:var(--w7-cb-size);margin-right:6px;transition:.4s;width:var(--w7-cb-size)}input[type=checkbox]+label:hover:before{background:#e9f7fe;border-color:var(--w7-el-bd-h);box-shadow:inset 0 0 0 1px #def9fa,inset 1px 1px 0 1px #79c6f9,inset -1px -1px 0 1px #c6e9fc,inset 3px 3px 6px #b1dffd}input[type=checkbox]:focus-visible+label{outline:1px dotted #000}input[type=checkbox]:checked+label:after{color:#4a5f97;content:"\2714";display:block;font-weight:700;left:2px;position:absolute;top:0}input[type=checkbox]:disabled+label{color:#6d6d6d}input[type=checkbox]:disabled+label:before{background:linear-gradient(to bottom right,#f0f0f0,#fbfbfb);border:1px solid #b1b1b1;box-shadow:none;content:"";display:inline-block;height:var(--w7-cb-size);margin-right:6px;width:var(--w7-cb-size)}input[type=checkbox]:disabled+label:after{color:#bfbfbf}:root{--w7-clc-size:5px}details{margin-top:0}details>summary{cursor:pointer;display:inline;margin-bottom:0;position:relative}details>summary:before{border:var(--w7-clc-size) solid transparent;border-left-color:#000;border-radius:3px;content:"";position:absolute;right:100%;top:calc(50% - var(--w7-clc-size))}details>summary::-webkit-details-marker,details>summary::marker{display:none}details[open]>summary:before{top:calc(50% - var(--w7-clc-size)/2);transform:rotate(45deg)}.combobox{display:inline-block;position:relative}.combobox input[type=text]{padding-right:20px;width:100%}.combobox button{background:url("data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMTYiIGhlaWdodD0iMTciIGZpbGw9Im5vbmUiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+PGRlZnM+PGxpbmVhckdyYWRpZW50IGlkPSJhIiB4MT0iMCUiIHkxPSIwJSIgeDI9IjEwMCUiIHkyPSIwJSI+PHN0b3Agb2Zmc2V0PSIwJSIgc3R5bGU9InN0b3AtY29sb3I6IzMzMztzdG9wLW9wYWNpdHk6MSIvPjxzdG9wIG9mZnNldD0iMTAwJSIgc3R5bGU9InN0b3AtY29sb3I6I2FhYTtzdG9wLW9wYWNpdHk6MSIvPjwvbGluZWFyR3JhZGllbnQ+PC9kZWZzPjxwYXRoIGQ9Ik0xMSA2SDR2MWgxdjFoMXYxaDF2MWgxVjloMVY4aDFWN2gxVjZaIiBmaWxsPSJ1cmwoI2EpIi8+PC9zdmc+") 50% no-repeat,var(--w7-el-grad);min-width:16px;padding:0;position:absolute;right:0}.combobox button,.combobox button:before{border-bottom-left-radius:0;border-top-left-radius:0}.combobox button:before{background:url("data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMTYiIGhlaWdodD0iMTciIGZpbGw9Im5vbmUiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+PGRlZnM+PGxpbmVhckdyYWRpZW50IGlkPSJhIiB4MT0iMCUiIHkxPSIwJSIgeDI9IjEwMCUiIHkyPSIwJSI+PHN0b3Agb2Zmc2V0PSIwJSIgc3R5bGU9InN0b3AtY29sb3I6IzMzMztzdG9wLW9wYWNpdHk6MSIvPjxzdG9wIG9mZnNldD0iMTAwJSIgc3R5bGU9InN0b3AtY29sb3I6I2FhYTtzdG9wLW9wYWNpdHk6MSIvPjwvbGluZWFyR3JhZGllbnQ+PC9kZWZzPjxwYXRoIGQ9Ik0xMSA2SDR2MWgxdjFoMXYxaDF2MWgxVjloMVY4aDFWN2gxVjZaIiBmaWxsPSJ1cmwoI2EpIi8+PC9zdmc+") 50% no-repeat,var(--w7-el-grad-h)}.combobox button:after{background:url("data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMTYiIGhlaWdodD0iMTciIGZpbGw9Im5vbmUiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+PGRlZnM+PGxpbmVhckdyYWRpZW50IGlkPSJhIiB4MT0iMCUiIHkxPSIwJSIgeDI9IjEwMCUiIHkyPSIwJSI+PHN0b3Agb2Zmc2V0PSIwJSIgc3R5bGU9InN0b3AtY29sb3I6IzMzMztzdG9wLW9wYWNpdHk6MSIvPjxzdG9wIG9mZnNldD0iMTAwJSIgc3R5bGU9InN0b3AtY29sb3I6I2FhYTtzdG9wLW9wYWNpdHk6MSIvPjwvbGluZWFyR3JhZGllbnQ+PC9kZWZzPjxwYXRoIGQ9Ik0xMSA2SDR2MWgxdjFoMXYxaDF2MWgxVjloMVY4aDFWN2gxVjZaIiBmaWxsPSJ1cmwoI2EpIi8+PC9zdmc+") 50% no-repeat,var(--w7-el-grad-a);border-bottom-left-radius:0;border-top-left-radius:0}.combobox button:focus{box-shadow:none;outline:none}select:not([multiple]){-webkit-appearance:none;-moz-appearance:none;appearance:none;background:url("data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMTYiIGhlaWdodD0iMTciIGZpbGw9Im5vbmUiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+PHBhdGggZD0iTTExIDZINHYxaDF2MWgxdjFoMXYxaDFWOWgxVjhoMVY3aDFWNloiIGZpbGw9IiMwMDAiLz48L3N2Zz4="),var(--w7-el-grad);background-position:100%;background-repeat:no-repeat;border:1px solid var(--w7-el-bd);border-radius:var(--w7-el-bdr);box-shadow:var(--w7-el-sd);box-sizing:border-box;color:#222;font:var(--w7-font);padding:2px 30px 2px 3px;position:relative}select:not([multiple]):not(:disabled):hover{background-image:url("data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMTYiIGhlaWdodD0iMTciIGZpbGw9Im5vbmUiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+PHBhdGggZD0iTTExIDZINHYxaDF2MWgxdjFoMXYxaDFWOWgxVjhoMVY3aDFWNloiIGZpbGw9IiMwMDAiLz48L3N2Zz4="),var(--w7-el-grad-h);border-color:var(--w7-el-bd-h)}select:not([multiple]):not(:disabled):active{background-image:url("data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMTYiIGhlaWdodD0iMTciIGZpbGw9Im5vbmUiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+PHBhdGggZD0iTTExIDZINHYxaDF2MWgxdjFoMXYxaDFWOWgxVjhoMVY3aDFWNloiIGZpbGw9IiMwMDAiLz48L3N2Zz4="),var(--w7-el-grad-a);border-color:var(--w7-el-bd-a);box-shadow:var(--w7-el-sd-a);outline:none}select:not([multiple]):not(:disabled):focus{box-shadow:inset 0 0 0 2px #98d1ef;outline:1px dotted #000;outline-offset:-4px}select:not([multiple]):disabled{background:url("data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMTYiIGhlaWdodD0iMTciIGZpbGw9Im5vbmUiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+PHBhdGggZD0iTTExIDZINHYxaDF2MWgxdjFoMXYxaDFWOWgxVjhoMVY3aDFWNloiIGZpbGw9IiNhZmFmYWYiLz48L3N2Zz4="),var(--w7-el-bg-d);background-position:100%;background-repeat:no-repeat;border-color:var(--w7-el-bd-d);color:var(--w7-el-c-d);opacity:1}fieldset{border:1px solid #cdd7db;border-radius:var(--w7-el-bdr);box-shadow:inset 0 0 0 1px #fff;margin:0;padding:8px 10px 10px}fieldset legend{font:var(--w7-font)}.group,fieldset{display:flex;flex-direction:column;gap:6px}.group+.group{margin-top:6px}[role=listbox],select[multiple]{background:#fff;border:1px solid #c0c1cd;display:block;font:var(--w7-font);overflow-y:scroll}[role=listbox].has-shadow,select[multiple].has-shadow{box-shadow:4px 4px 3px -2px #999}[role=listbox].has-hover li:hover,select[multiple].has-hover li:hover{background-color:#2a90ff;color:#fff}[role=listbox]:focus,select[multiple]:focus{outline:none}[role=listbox] [role=option],[role=listbox] option,select[multiple] [role=option],select[multiple] option{padding:2px}[role=listbox] [role=option]:focus,[role=listbox] [role=option][aria-selected],[role=listbox] option:focus,[role=listbox] option[aria-selected],select[multiple] [role=option]:focus,select[multiple] [role=option][aria-selected],select[multiple] option:focus,select[multiple] option[aria-selected]{background-color:#2a90ff;color:#fff}:root{--w7-lvc-size:5px}table{background-color:#fff;border:1px solid #c0c1cd;border-collapse:collapse;font:var(--w7-font);position:relative;table-layout:fixed;text-align:left;white-space:nowrap}table td,table th{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}table.has-shadow{box-shadow:4px 4px 3px -2px #999}table>thead>tr>*{background:linear-gradient(180deg,#fff 45%,#fafafa 0,#f0f0f0);border:1px solid #d7d7d7;box-sizing:border-box;cursor:default;font-weight:400;height:22px;padding:0 8px;position:sticky;top:0}table>thead>tr>.highlighted{background:linear-gradient(180deg,#f3f9fc 45%,#e4f0f8 0,#d9eaf5);border:1px solid #a7d8f5;border-radius:var(--w7-el-bdr)}table>thead>tr>.highlighted:not(:last-child){border-right-color:#a7d8f5}table>thead>tr>.highlighted.indicator:before{background:linear-gradient(to bottom right,#667f91 45%,#90c1e2 65%,#cce3f2);-webkit-clip-path:polygon(0 0,50% 100%,100% 0);clip-path:polygon(0 0,50% 100%,100% 0);content:"";height:var(--w7-lvc-size);position:absolute;right:50%;top:0;width:calc(var(--w7-lvc-size)*1.2)}table>thead>tr>.highlighted.indicator.up:before{-webkit-clip-path:polygon(0 100%,50% 0,100% 100%);clip-path:polygon(0 100%,50% 0,100% 100%)}table>tbody>tr{cursor:default}table>tbody>tr.highlighted{background:var(--w7-li-bg-hl);border:1px solid var(--w7-li-bd-hl);border-radius:var(--w7-el-bdr)}table>tbody>tr.highlighted>:not(:last-child){border-right:none}table>tbody>tr>*{height:14px;padding:2px 8px}table>tbody>tr>:not(:last-child){border-right:1px solid #eee}:root{--w7-mn-left:28px}ul[role]{cursor:default;list-style:none;margin:0;padding:0}ul[role=menubar]{background:linear-gradient(#fff 20%,#f1f4fa 25%,#f1f4fa 43%,#d4dbee 48%,#e6eaf6);display:flex}ul[role=menubar]>[role=menuitem]{padding:6px 10px;position:relative}ul[role=menubar]>[role=menuitem]:focus,ul[role=menubar]>[role=menuitem]:focus-within,ul[role=menubar]>[role=menuitem]:hover{background:#39f;color:#fff;outline:none}ul[role=menubar]>[role=menuitem]:focus-within~[role=menuitem]:focus,ul[role=menubar]>[role=menuitem]:focus-within~[role=menuitem]:focus-within,ul[role=menubar]>[role=menuitem]:focus~[role=menuitem]:focus,ul[role=menubar]>[role=menuitem]:focus~[role=menuitem]:focus-within,ul[role=menubar]>[role=menuitem]:hover~[role=menuitem]:focus,ul[role=menubar]>[role=menuitem]:hover~[role=menuitem]:focus-within{background:transparent;color:inherit}ul[role=menubar]>[role=menuitem]:focus-within:has(~[role=menuitem]:hover),ul[role=menubar]>[role=menuitem]:focus:has(~[role=menuitem]:hover),ul[role=menubar]>[role=menuitem]:hover:has(~[role=menuitem]:hover){background:transparent;color:inherit}ul[role=menu]{background:var(--w7-surface);border:1px solid #0006;box-shadow:4px 4px 3px -2px #00000080;color:initial;min-width:150px;padding:2px;position:relative}ul[role=menu]:before{box-shadow:inset 1px 0 #00000026,inset -1px 0 #fff;content:"";height:calc(100% - 4px);left:var(--w7-mn-left);pointer-events:none;position:absolute;width:2px}[role=menuitem] ul[role=menu]{display:none;left:0;position:absolute;top:100%;z-index:99}ul[role=menu] [role=menuitem]>[role=menu]{left:100%;top:-4px}ul[role=menu]>[role=menuitem]>a,ul[role=menu]>[role=menuitem]>button,ul[role=menu]>[role=menuitem]>label,ul[role=menu]>[role=menuitem][aria-haspopup=true]{all:unset;border:1px solid transparent;border-radius:3px;box-sizing:border-box;display:flex;justify-content:space-between;padding:4px 10px 4px 32px;position:relative;white-space:nowrap;width:100%}ul[role=menu]>[role=menuitem]>a:focus-visible,ul[role=menu]>[role=menuitem]>a:hover,ul[role=menu]>[role=menuitem]>button:focus-visible,ul[role=menu]>[role=menuitem]>button:hover,ul[role=menu]>[role=menuitem]>label:focus-visible,ul[role=menu]>[role=menuitem]>label:hover,ul[role=menu]>[role=menuitem][aria-haspopup=true]:focus-visible,ul[role=menu]>[role=menuitem][aria-haspopup=true]:hover{background:var(--w7-li-bg-hl);border-color:var(--w7-li-bd-hl)}ul[role=menu]>[role=menuitem]>button:after,ul[role=menu]>[role=menuitem]>button:hover:before{content:none}ul[role=menu]>[role=menuitem][aria-haspopup=true]:after{border:4px solid transparent;border-left-color:currentcolor;content:"";position:absolute;right:2px;top:50%;transform:translateY(-50%)}ul [role=menuitem]{position:relative}ul [role=menuitem]>input[type]{display:none}ul [role=menuitem]>input[type]+label{display:block;position:relative}ul [role=menuitem]>input[type]+label:before{all:unset;background:var(--w7-li-bg-hl);border-radius:inherit;box-shadow:0 0 0 1px #b3d3f9;box-sizing:border-box;height:22px;left:0;position:absolute;top:0;width:22px}ul [role=menuitem]>input[type]:checked+label:before{content:""}ul [role=menuitem]>input[type][type=radio]:checked+label:after{background:radial-gradient(circle at 75% 25%,#d5d4ea,#333583);border:1px solid #1a1490;box-shadow:none;left:8px;top:50%;transform:translateY(-50%)}ul [role=menuitem]>input[type][type=checkbox]:checked+label:after{color:#0c12a1;font-size:10pt;left:6px;top:50%;transform:translateY(-52%)}ul [role=menuitem]:focus-within>[role=menu],ul [role=menuitem]:focus>[role=menu]{display:block}ul [role=menuitem]:focus-within:has(~[role=menuitem]:hover)>[role=menu],ul [role=menuitem]:focus:has(~[role=menuitem]:hover)>[role=menu]{display:none}ul [role=menuitem][aria-disabled]{opacity:.5;pointer-events:none}ul [role=menuitem].has-divider:after{box-shadow:inset 0 1px #00000026,inset 0 -1px #fff;content:"";display:block;height:2px;margin:3px 0 2px;margin-left:var(--w7-mn-left);pointer-events:none}ul [role=menuitem] img{left:2px;pointer-events:none;position:absolute;top:50%;transform:translateY(-50%);z-index:1}ul [role=menuitem] span{margin-left:32px}ul.can-hover [role=menuitem]:hover>[role=menu]{display:block}ul.can-hover [role=menuitem]:hover~[role=menuitem]:focus,ul.can-hover [role=menuitem]:hover~[role=menuitem]:focus-within{background:transparent;color:inherit}ul.can-hover [role=menuitem]:hover~[role=menuitem]:focus-within>[role=menu],ul.can-hover [role=menuitem]:hover~[role=menuitem]:focus>[role=menu]{display:none}:root{--w7-pg-bg:#0bd82c;--w7-pg-bg-paused:#e6df1b;--w7-pg-bg-error:#ef0000}[role=progressbar]{background:radial-gradient(circle at 0 50%,#0000001f 10px,transparent 30px),radial-gradient(circle at 100% 50%,#0000001f 10px,transparent 30px),linear-gradient(180deg,#f3f3f3af,#fcfcfcaf 3px,#dbdbdbaf 6px,#cacacaaf 0,#d5d5d5af),#ddd;border:1px solid var(--w7-el-bd);border-radius:var(--w7-el-bdr);box-shadow:inset 0 0 0 1px #f3f3f388,0 0 0 1px #eaeaea88;height:15px;margin:2px 0;overflow:hidden}[role=progressbar]>div{background-color:var(--w7-pg-bg);background-image:linear-gradient(180deg,#f3f3f3af,#fcfcfcaf 3px,#dbdbdbaf 6px,transparent 0),radial-gradient(circle at 0 50%,#0000002f 10px,transparent 30px),radial-gradient(circle at 100% 50%,#0000002f 10px,transparent 30px),linear-gradient(180deg,transparent 65%,#ffffff55),linear-gradient(180deg,transparent 6px,#cacaca33 0,#d5d5d533);box-shadow:inset 0 0 0 1px #ffffff1f;height:100%;overflow:hidden}[role=progressbar].paused>div{background-color:var(--w7-pg-bg-paused)}[role=progressbar].error>div{background-color:var(--w7-pg-bg-error)}[role=progressbar].animate>div:before,[role=progressbar].marquee:before{-webkit-animation:progressbar 3s linear infinite;animation:progressbar 3s linear infinite;background:linear-gradient(90deg,transparent,#ffffff80,transparent 40%);content:"";display:block;height:100%}[role=progressbar].marquee:before{background:linear-gradient(to right,transparent,var(--w7-pg-bg),transparent 35%);opacity:.5}@-webkit-keyframes progressbar{0%{transform:translateX(-40%)}60%{transform:translateX(100%)}to{transform:translateX(100%)}}@keyframes progressbar{0%{transform:translateX(-40%)}60%{transform:translateX(100%)}to{transform:translateX(100%)}}:root{--w7-rd-size:14px;--w7-rdl-space:6px;--w7-rd-left:calc(var(--w7-rd-size) + var(--w7-rdl-space));--w7-rdd-size:8px;--w7-rdd-center:(var(--w7-rd-size) - var(--w7-rdd-size)) /2}input[type=radio]{appearance:none;-webkit-appearance:none;-moz-appearance:none;background:0;border:none;margin:0;opacity:0;position:fixed}input[type=radio]+label{align-items:center;display:inline-flex;font:var(--w7-font);margin-left:var(--w7-rd-left);position:relative}input[type=radio]+label:before{background:#f6f6f6;border:1px solid;border-color:var(--w7-el-bd);border-radius:50%;box-shadow:inset 0 0 0 1.5px var(--w7-el-bg-d),inset 1px 1px 0 1.5px #aeaeae,inset -1px 0 0 1.5px #ddd,inset 3px 3px 6px #ccc;box-sizing:border-box;content:"";display:inline-block;height:var(--w7-rd-size);left:calc(var(--w7-rd-left)*-1);margin-right:var(--w7-rdl-space);position:absolute;top:0;transition:.4s;width:var(--w7-rd-size)}input[type=radio]+label:hover:before{border-color:var(--w7-el-bd-h);box-shadow:inset 0 0 0 1.5px #def9fa,inset 1px 1px 0 1.5px #79c6f9,inset -1px -1px 0 1.5px #c6e9fc,inset 3px 3px 6px #b1dffd}input[type=radio]:checked+label:after{background:#7cd3eb;border:1.5px solid #27506d;border-radius:50%;box-shadow:inset -1px -1px 0 .5px #16638f,inset -1px -1px 0 1px #1985c0;box-sizing:border-box;content:"";display:block;height:var(--w7-rdd-size);left:calc(var(--w7-rd-left)*-1 + var(--w7-rdd-center));position:absolute;top:calc(var(--w7-rdd-center));width:var(--w7-rdd-size)}input[type=radio]:focus-visible+label{outline:1px dotted #000}input[type=radio]:disabled+label{filter:grayscale(1);opacity:.6}input[type=radio]:disabled:not(:checked)+label:before{opacity:.5}:root{--w7-sb-grad-a-1:#c4e5f6;--w7-sb-grad-a-2:#98d1ef;--w7-sb-grad-h-1:#eaf6fd;--w7-sb-grad-h-2:#bee6fd;--w7-sb-y:linear-gradient(to right,#e5e5e5,var(--w7-surface) 20%);--w7-sb-x:linear-gradient(to bottom,#e5e5e5,var(--w7-surface) 20%)}.has-scrollbar::-webkit-scrollbar{width:16px}.has-scrollbar::-webkit-scrollbar:horizontal{height:17px}.has-scrollbar::-webkit-scrollbar-corner{background:var(--w7-el-bg)}.has-scrollbar::-webkit-scrollbar-track:vertical{background:var(--w7-sb-y)}.has-scrollbar::-webkit-scrollbar-track:horizontal{background:var(--w7-sb-x)}.has-scrollbar::-webkit-scrollbar-thumb{background-color:var(--w7-el-bg);border:1px solid var(--w7-el-bd);border-radius:var(--w7-el-bdr);box-shadow:var(--w7-el-sd)}.has-scrollbar::-webkit-scrollbar-thumb:vertical{background:url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAkAAAAKCAIAAADpZ+PpAAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAAAJcEhZcwAAEnQAABJ0Ad5mH3gAAADrSURBVChTTc5LboJQGAXguyoCu4ERCzAGlRk7UOwGWIDh0s4M4kxb06RSq/jAB6AxJkJ4lTDrue3AnvyzP+fLId+/yfM8juP7PQmCCOf7B3e+ZD+O40RRVFW12VQUpd3r9U3T2m4OpKoqWZYNwzBZLEqfh0N7NnvfrPcEWlEUWZb9mWF4Ph6D0ylcLbfM5HkeJrhGA2hb15/QXnv+w7RYXsDatjOdvnmrHSnLEizMNE2v11sUXQBCnn98kbquBUGQJAlmq9WB2e3qg4HJdqKkaRql1HGc0WgMcDJ5dd0F24kediZJ8t/ELT69H+8py0CYSIO5AAAAAElFTkSuQmCC") no-repeat 50%,linear-gradient(to right,var(--w7-el-bg) 45%,var(--w7-el-bg-s-1) 45%,var(--w7-el-bg-s-2))}.has-scrollbar::-webkit-scrollbar-thumb:horizontal{background:url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAoAAAAJCAYAAAALpr0TAAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAAAJcEhZcwAAEnQAABJ0Ad5mH3gAAADcSURBVChTNZBLqoUwEEQrURQUxZGCvy24ACfiityJi7tv8GauQoPxk5tquA2RQ9vVVYk6z9NZaxFFEe77htYazjk8z4MwDIVZ+rourOuKaZrwvi+WZcE8z1BKCbPPCjk4DAO2bRP1OI7wLiL6Mbd7J408z1GWpQwWRYGqqiQG+03TgMu0MacfUN4qANmn8UOv9MjW3sKaSm7iIdOSlziOQ3LScd93aPonSYK6riVLlmVo21aYfVqzND9pmqLrOlGT+76XbcxLZkb19/l3fEP+oF0cx8KMEASBsDEGX2/CgZCHkg+8AAAAAElFTkSuQmCC") no-repeat 50%,linear-gradient(to bottom,var(--w7-el-bg) 45%,var(--w7-el-bg-s-1) 45%,var(--w7-el-bg-s-2))}.has-scrollbar::-webkit-scrollbar-thumb:hover:vertical{background:url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAkAAAAKCAIAAADpZ+PpAAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAAAJcEhZcwAAEnQAABJ0Ad5mH3gAAADrSURBVChTTc5LboJQGAXguyoCu4ERCzAGlRk7UOwGWIDh0s4M4kxb06RSq/jAB6AxJkJ4lTDrue3AnvyzP+fLId+/yfM8juP7PQmCCOf7B3e+ZD+O40RRVFW12VQUpd3r9U3T2m4OpKoqWZYNwzBZLEqfh0N7NnvfrPcEWlEUWZb9mWF4Ph6D0ylcLbfM5HkeJrhGA2hb15/QXnv+w7RYXsDatjOdvnmrHSnLEizMNE2v11sUXQBCnn98kbquBUGQJAlmq9WB2e3qg4HJdqKkaRql1HGc0WgMcDJ5dd0F24kediZJ8t/ELT69H+8py0CYSIO5AAAAAElFTkSuQmCC") no-repeat 50%,linear-gradient(to right,var(--w7-sb-grad-h-1) 45%,var(--w7-sb-grad-h-2) 45%);border-color:var(--w7-el-bd-h)}.has-scrollbar::-webkit-scrollbar-thumb:hover:horizontal{background:url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAoAAAAJCAYAAAALpr0TAAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAAAJcEhZcwAAEnQAABJ0Ad5mH3gAAADcSURBVChTNZBLqoUwEEQrURQUxZGCvy24ACfiityJi7tv8GauQoPxk5tquA2RQ9vVVYk6z9NZaxFFEe77htYazjk8z4MwDIVZ+rourOuKaZrwvi+WZcE8z1BKCbPPCjk4DAO2bRP1OI7wLiL6Mbd7J408z1GWpQwWRYGqqiQG+03TgMu0MacfUN4qANmn8UOv9MjW3sKaSm7iIdOSlziOQ3LScd93aPonSYK6riVLlmVo21aYfVqzND9pmqLrOlGT+76XbcxLZkb19/l3fEP+oF0cx8KMEASBsDEGX2/CgZCHkg+8AAAAAElFTkSuQmCC") no-repeat 50%,linear-gradient(to bottom,var(--w7-sb-grad-h-1) 45%,var(--w7-sb-grad-h-2) 45%);border-color:var(--w7-el-bd-h)}.has-scrollbar::-webkit-scrollbar-thumb:active:vertical{background:url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAkAAAAKCAIAAADpZ+PpAAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAAAJcEhZcwAAEnQAABJ0Ad5mH3gAAADrSURBVChTTc5LboJQGAXguyoCu4ERCzAGlRk7UOwGWIDh0s4M4kxb06RSq/jAB6AxJkJ4lTDrue3AnvyzP+fLId+/yfM8juP7PQmCCOf7B3e+ZD+O40RRVFW12VQUpd3r9U3T2m4OpKoqWZYNwzBZLEqfh0N7NnvfrPcEWlEUWZb9mWF4Ph6D0ylcLbfM5HkeJrhGA2hb15/QXnv+w7RYXsDatjOdvnmrHSnLEizMNE2v11sUXQBCnn98kbquBUGQJAlmq9WB2e3qg4HJdqKkaRql1HGc0WgMcDJ5dd0F24kediZJ8t/ELT69H+8py0CYSIO5AAAAAElFTkSuQmCC") no-repeat 50%,linear-gradient(to right,var(--w7-sb-grad-a-1) 45%,var(--w7-sb-grad-a-2) 45%);border-color:var(--w7-el-bd-a)}.has-scrollbar::-webkit-scrollbar-thumb:active:horizontal{background:url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAoAAAAJCAYAAAALpr0TAAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAAAJcEhZcwAAEnQAABJ0Ad5mH3gAAADcSURBVChTNZBLqoUwEEQrURQUxZGCvy24ACfiityJi7tv8GauQoPxk5tquA2RQ9vVVYk6z9NZaxFFEe77htYazjk8z4MwDIVZ+rourOuKaZrwvi+WZcE8z1BKCbPPCjk4DAO2bRP1OI7wLiL6Mbd7J408z1GWpQwWRYGqqiQG+03TgMu0MacfUN4qANmn8UOv9MjW3sKaSm7iIdOSlziOQ3LScd93aPonSYK6riVLlmVo21aYfVqzND9pmqLrOlGT+76XbcxLZkb19/l3fEP+oF0cx8KMEASBsDEGX2/CgZCHkg+8AAAAAElFTkSuQmCC") no-repeat 50%,linear-gradient(to bottom,var(--w7-sb-grad-a-1) 45%,var(--w7-sb-grad-a-2) 45%);border-color:var(--w7-el-bd-a)}.has-scrollbar::-webkit-scrollbar-button:horizontal:end:decrement,.has-scrollbar::-webkit-scrollbar-button:horizontal:start:increment,.has-scrollbar::-webkit-scrollbar-button:vertical:end:decrement,.has-scrollbar::-webkit-scrollbar-button:vertical:start:increment{display:none}.has-scrollbar::-webkit-scrollbar-button{border:1px solid transparent}.has-scrollbar::-webkit-scrollbar-button:vertical{height:17px}.has-scrollbar::-webkit-scrollbar-button:vertical:start{background:url("data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMTYiIGhlaWdodD0iMTciIGZpbGw9Im5vbmUiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+PGRlZnM+PGxpbmVhckdyYWRpZW50IGlkPSJhIiB4MT0iMCUiIHkxPSIwJSIgeDI9IjEwMCUiIHkyPSIwJSI+PHN0b3Agb2Zmc2V0PSIwJSIgc3R5bGU9InN0b3AtY29sb3I6IzMzMztzdG9wLW9wYWNpdHk6MSIvPjxzdG9wIG9mZnNldD0iMTAwJSIgc3R5bGU9InN0b3AtY29sb3I6I2FhYTtzdG9wLW9wYWNpdHk6MSIvPjwvbGluZWFyR3JhZGllbnQ+PC9kZWZzPjxwYXRoIGQ9Ik04IDZIN3YxSDZ2MUg1djFINHYxaDdWOWgtMVY4SDlWN0g4VjZaIiBmaWxsPSJ1cmwoI2EpIi8+PC9zdmc+"),var(--w7-sb-y)}.has-scrollbar::-webkit-scrollbar-button:vertical:end{background:url("data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMTYiIGhlaWdodD0iMTciIGZpbGw9Im5vbmUiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+PGRlZnM+PGxpbmVhckdyYWRpZW50IGlkPSJhIiB4MT0iMCUiIHkxPSIwJSIgeDI9IjEwMCUiIHkyPSIwJSI+PHN0b3Agb2Zmc2V0PSIwJSIgc3R5bGU9InN0b3AtY29sb3I6IzMzMztzdG9wLW9wYWNpdHk6MSIvPjxzdG9wIG9mZnNldD0iMTAwJSIgc3R5bGU9InN0b3AtY29sb3I6I2FhYTtzdG9wLW9wYWNpdHk6MSIvPjwvbGluZWFyR3JhZGllbnQ+PC9kZWZzPjxwYXRoIGQ9Ik0xMSA2SDR2MWgxdjFoMXYxaDF2MWgxVjloMVY4aDFWN2gxVjZaIiBmaWxsPSJ1cmwoI2EpIi8+PC9zdmc+"),var(--w7-sb-y)}.has-scrollbar::-webkit-scrollbar-button:horizontal{width:16px}.has-scrollbar::-webkit-scrollbar-button:horizontal:start{background:url("data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMTYiIGhlaWdodD0iMTciIGZpbGw9Im5vbmUiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+PGRlZnM+PGxpbmVhckdyYWRpZW50IGlkPSJhIiB4MT0iMCUiIHkxPSIxMDAlIiB4Mj0iMCUiIHkyPSIwJSI+PHN0b3Agb2Zmc2V0PSIwJSIgc3R5bGU9InN0b3AtY29sb3I6IzMzMztzdG9wLW9wYWNpdHk6MSIvPjxzdG9wIG9mZnNldD0iMTAwJSIgc3R5bGU9InN0b3AtY29sb3I6I2FhYTtzdG9wLW9wYWNpdHk6MSIvPjwvbGluZWFyR3JhZGllbnQ+PC9kZWZzPjxwYXRoIGQ9Ik05IDRIOHYxSDd2MUg2djFINXYxaDF2MWgxdjFoMXYxaDFWNFoiIGZpbGw9InVybCgjYSkiLz48L3N2Zz4="),var(--w7-sb-x)}.has-scrollbar::-webkit-scrollbar-button:horizontal:end{background:url("data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMTYiIGhlaWdodD0iMTciIGZpbGw9Im5vbmUiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+PGRlZnM+PGxpbmVhckdyYWRpZW50IGlkPSJhIiB4MT0iMCUiIHkxPSIxMDAlIiB4Mj0iMCUiIHkyPSIwJSI+PHN0b3Agb2Zmc2V0PSIwJSIgc3R5bGU9InN0b3AtY29sb3I6IzMzMztzdG9wLW9wYWNpdHk6MSIvPjxzdG9wIG9mZnNldD0iMTAwJSIgc3R5bGU9InN0b3AtY29sb3I6I2FhYTtzdG9wLW9wYWNpdHk6MSIvPjwvbGluZWFyR3JhZGllbnQ+PC9kZWZzPjxwYXRoIGQ9Ik03IDRINnY3aDF2LTFoMVY5aDFWOGgxVjdIOVY2SDhWNUg3VjRaIiBmaWxsPSJ1cmwoI2EpIi8+PC9zdmc+"),var(--w7-sb-x)}.has-scrollbar::-webkit-scrollbar-button:hover{background-color:var(--w7-el-bg);border-color:var(--w7-el-bd);border-radius:var(--w7-el-bdr);box-shadow:var(--w7-el-sd)}.has-scrollbar::-webkit-scrollbar-button:hover:vertical{height:17px}.has-scrollbar::-webkit-scrollbar-button:hover:vertical:start{background:url("data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMTYiIGhlaWdodD0iMTciIGZpbGw9Im5vbmUiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+PGRlZnM+PGxpbmVhckdyYWRpZW50IGlkPSJhIiB4MT0iMCUiIHkxPSIwJSIgeDI9IjEwMCUiIHkyPSIwJSI+PHN0b3Agb2Zmc2V0PSIwJSIgc3R5bGU9InN0b3AtY29sb3I6IzMzMztzdG9wLW9wYWNpdHk6MSIvPjxzdG9wIG9mZnNldD0iMTAwJSIgc3R5bGU9InN0b3AtY29sb3I6I2FhYTtzdG9wLW9wYWNpdHk6MSIvPjwvbGluZWFyR3JhZGllbnQ+PC9kZWZzPjxwYXRoIGQ9Ik04IDZIN3YxSDZ2MUg1djFINHYxaDdWOWgtMVY4SDlWN0g4VjZaIiBmaWxsPSJ1cmwoI2EpIi8+PC9zdmc+"),linear-gradient(to right,var(--w7-sb-grad-h-1) 45%,var(--w7-sb-grad-h-2) 45%);border-color:var(--w7-el-bd-h)}.has-scrollbar::-webkit-scrollbar-button:hover:vertical:end{background:url("data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMTYiIGhlaWdodD0iMTciIGZpbGw9Im5vbmUiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+PGRlZnM+PGxpbmVhckdyYWRpZW50IGlkPSJhIiB4MT0iMCUiIHkxPSIwJSIgeDI9IjEwMCUiIHkyPSIwJSI+PHN0b3Agb2Zmc2V0PSIwJSIgc3R5bGU9InN0b3AtY29sb3I6IzMzMztzdG9wLW9wYWNpdHk6MSIvPjxzdG9wIG9mZnNldD0iMTAwJSIgc3R5bGU9InN0b3AtY29sb3I6I2FhYTtzdG9wLW9wYWNpdHk6MSIvPjwvbGluZWFyR3JhZGllbnQ+PC9kZWZzPjxwYXRoIGQ9Ik0xMSA2SDR2MWgxdjFoMXYxaDF2MWgxVjloMVY4aDFWN2gxVjZaIiBmaWxsPSJ1cmwoI2EpIi8+PC9zdmc+"),linear-gradient(to right,var(--w7-sb-grad-h-1) 45%,var(--w7-sb-grad-h-2) 45%);border-color:var(--w7-el-bd-h)}.has-scrollbar::-webkit-scrollbar-button:hover:horizontal{width:16px}.has-scrollbar::-webkit-scrollbar-button:hover:horizontal:start{background:url("data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMTYiIGhlaWdodD0iMTciIGZpbGw9Im5vbmUiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+PGRlZnM+PGxpbmVhckdyYWRpZW50IGlkPSJhIiB4MT0iMCUiIHkxPSIxMDAlIiB4Mj0iMCUiIHkyPSIwJSI+PHN0b3Agb2Zmc2V0PSIwJSIgc3R5bGU9InN0b3AtY29sb3I6IzMzMztzdG9wLW9wYWNpdHk6MSIvPjxzdG9wIG9mZnNldD0iMTAwJSIgc3R5bGU9InN0b3AtY29sb3I6I2FhYTtzdG9wLW9wYWNpdHk6MSIvPjwvbGluZWFyR3JhZGllbnQ+PC9kZWZzPjxwYXRoIGQ9Ik05IDRIOHYxSDd2MUg2djFINXYxaDF2MWgxdjFoMXYxaDFWNFoiIGZpbGw9InVybCgjYSkiLz48L3N2Zz4="),linear-gradient(to bottom,var(--w7-sb-grad-h-1) 45%,var(--w7-sb-grad-h-2) 45%);border-color:var(--w7-el-bd-h)}.has-scrollbar::-webkit-scrollbar-button:hover:horizontal:end{background:url("data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMTYiIGhlaWdodD0iMTciIGZpbGw9Im5vbmUiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+PGRlZnM+PGxpbmVhckdyYWRpZW50IGlkPSJhIiB4MT0iMCUiIHkxPSIxMDAlIiB4Mj0iMCUiIHkyPSIwJSI+PHN0b3Agb2Zmc2V0PSIwJSIgc3R5bGU9InN0b3AtY29sb3I6IzMzMztzdG9wLW9wYWNpdHk6MSIvPjxzdG9wIG9mZnNldD0iMTAwJSIgc3R5bGU9InN0b3AtY29sb3I6I2FhYTtzdG9wLW9wYWNpdHk6MSIvPjwvbGluZWFyR3JhZGllbnQ+PC9kZWZzPjxwYXRoIGQ9Ik03IDRINnY3aDF2LTFoMVY5aDFWOGgxVjdIOVY2SDhWNUg3VjRaIiBmaWxsPSJ1cmwoI2EpIi8+PC9zdmc+"),linear-gradient(to bottom,var(--w7-sb-grad-h-1) 45%,var(--w7-sb-grad-h-2) 45%);border-color:var(--w7-el-bd-h)}.has-scrollbar::-webkit-scrollbar-button:active{background-color:var(--w7-el-bg);border-color:var(--w7-el-bd);border-radius:var(--w7-el-bdr);box-shadow:var(--w7-el-sd)}.has-scrollbar::-webkit-scrollbar-button:active:vertical{height:17px}.has-scrollbar::-webkit-scrollbar-button:active:vertical:start{background:url("data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMTYiIGhlaWdodD0iMTciIGZpbGw9Im5vbmUiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+PGRlZnM+PGxpbmVhckdyYWRpZW50IGlkPSJhIiB4MT0iMCUiIHkxPSIwJSIgeDI9IjEwMCUiIHkyPSIwJSI+PHN0b3Agb2Zmc2V0PSIwJSIgc3R5bGU9InN0b3AtY29sb3I6IzMzMztzdG9wLW9wYWNpdHk6MSIvPjxzdG9wIG9mZnNldD0iMTAwJSIgc3R5bGU9InN0b3AtY29sb3I6I2FhYTtzdG9wLW9wYWNpdHk6MSIvPjwvbGluZWFyR3JhZGllbnQ+PC9kZWZzPjxwYXRoIGQ9Ik04IDZIN3YxSDZ2MUg1djFINHYxaDdWOWgtMVY4SDlWN0g4VjZaIiBmaWxsPSJ1cmwoI2EpIi8+PC9zdmc+"),linear-gradient(to right,var(--w7-sb-grad-a-1) 45%,var(--w7-sb-grad-a-2) 45%);border-color:var(--w7-el-bd-a)}.has-scrollbar::-webkit-scrollbar-button:active:vertical:end{background:url("data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMTYiIGhlaWdodD0iMTciIGZpbGw9Im5vbmUiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+PGRlZnM+PGxpbmVhckdyYWRpZW50IGlkPSJhIiB4MT0iMCUiIHkxPSIwJSIgeDI9IjEwMCUiIHkyPSIwJSI+PHN0b3Agb2Zmc2V0PSIwJSIgc3R5bGU9InN0b3AtY29sb3I6IzMzMztzdG9wLW9wYWNpdHk6MSIvPjxzdG9wIG9mZnNldD0iMTAwJSIgc3R5bGU9InN0b3AtY29sb3I6I2FhYTtzdG9wLW9wYWNpdHk6MSIvPjwvbGluZWFyR3JhZGllbnQ+PC9kZWZzPjxwYXRoIGQ9Ik0xMSA2SDR2MWgxdjFoMXYxaDF2MWgxVjloMVY4aDFWN2gxVjZaIiBmaWxsPSJ1cmwoI2EpIi8+PC9zdmc+"),linear-gradient(to right,var(--w7-sb-grad-a-1) 45%,var(--w7-sb-grad-a-2) 45%);border-color:var(--w7-el-bd-a)}.has-scrollbar::-webkit-scrollbar-button:active:horizontal{width:16px}.has-scrollbar::-webkit-scrollbar-button:active:horizontal:start{background:url("data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMTYiIGhlaWdodD0iMTciIGZpbGw9Im5vbmUiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+PGRlZnM+PGxpbmVhckdyYWRpZW50IGlkPSJhIiB4MT0iMCUiIHkxPSIxMDAlIiB4Mj0iMCUiIHkyPSIwJSI+PHN0b3Agb2Zmc2V0PSIwJSIgc3R5bGU9InN0b3AtY29sb3I6IzMzMztzdG9wLW9wYWNpdHk6MSIvPjxzdG9wIG9mZnNldD0iMTAwJSIgc3R5bGU9InN0b3AtY29sb3I6I2FhYTtzdG9wLW9wYWNpdHk6MSIvPjwvbGluZWFyR3JhZGllbnQ+PC9kZWZzPjxwYXRoIGQ9Ik05IDRIOHYxSDd2MUg2djFINXYxaDF2MWgxdjFoMXYxaDFWNFoiIGZpbGw9InVybCgjYSkiLz48L3N2Zz4="),linear-gradient(to bottom,var(--w7-sb-grad-a-1) 45%,var(--w7-sb-grad-a-2) 45%);border-color:var(--w7-el-bd-a)}.has-scrollbar::-webkit-scrollbar-button:active:horizontal:end{background:url("data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMTYiIGhlaWdodD0iMTciIGZpbGw9Im5vbmUiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+PGRlZnM+PGxpbmVhckdyYWRpZW50IGlkPSJhIiB4MT0iMCUiIHkxPSIxMDAlIiB4Mj0iMCUiIHkyPSIwJSI+PHN0b3Agb2Zmc2V0PSIwJSIgc3R5bGU9InN0b3AtY29sb3I6IzMzMztzdG9wLW9wYWNpdHk6MSIvPjxzdG9wIG9mZnNldD0iMTAwJSIgc3R5bGU9InN0b3AtY29sb3I6I2FhYTtzdG9wLW9wYWNpdHk6MSIvPjwvbGluZWFyR3JhZGllbnQ+PC9kZWZzPjxwYXRoIGQ9Ik03IDRINnY3aDF2LTFoMVY5aDFWOGgxVjdIOVY2SDhWNUg3VjRaIiBmaWxsPSJ1cmwoI2EpIi8+PC9zdmc+"),linear-gradient(to bottom,var(--w7-sb-grad-a-1) 45%,var(--w7-sb-grad-a-2) 45%);border-color:var(--w7-el-bd-a)}:root{--w7-s-icon:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxNiIgaGVpZ2h0PSIxNiI+PHBhdGggc3Ryb2tlPSIjMjA3MGI5IiBkPSJNMTAuNSAxQzguMDIgMSA2IDMuMDIgNiA1LjVhNC40NSA0LjQ1IDAgMCAwIDEgMi43OTNMMi4wMjMgMTMuMjdsLjcwNC43MUw3LjcwNyA5Yy43Ny42MTcgMS43MzQgMSAyLjc5MyAxIDIuNDggMCA0LjUtMi4wMiA0LjUtNC41UzEyLjk4IDEgMTAuNSAxWm0wIDFDMTIuNDM4IDIgMTQgMy41NjMgMTQgNS41IDE0IDcuNDM4IDEyLjQzNyA5IDEwLjUgOUEzLjQ5NCAzLjQ5NCAwIDAgMSA3IDUuNUM3IDMuNTYyIDguNTYzIDIgMTAuNSAyWiIvPjwvc3ZnPg==");--w7-s-bg:var(--w7-s-icon) no-repeat center}[type=search]{background-color:#fff;border:1px solid transparent;border-radius:2px;box-shadow:inset 1px 1px 0 var(--w7-el-bd),inset -1px -1px 0 #ccc;box-sizing:border-box;font:var(--w7-font);height:24px;min-width:187px;padding:3px 6px}[type=search]:-moz-placeholder-shown{background-image:var(--w7-s-icon);background-position:calc(100% - 8px);background-repeat:no-repeat;background-size:14px}[type=search]:placeholder-shown{background-image:var(--w7-s-icon);background-position:calc(100% - 8px);background-repeat:no-repeat;background-size:14px}[type=search]:focus{outline:none}[type=search]::-moz-placeholder{font-style:italic}[type=search]::placeholder{font-style:italic}.searchbox [type=search]{padding-right:26px}.searchbox [type=search]+[aria-label=search]{background:var(--w7-s-bg),var(--w7-el-grad);background-size:14px;border-radius:0;min-height:22px;min-width:26px;padding:0;position:absolute;right:1px;top:1px}.searchbox [type=search]+[aria-label=search]:before{background:var(--w7-s-bg),var(--w7-el-grad-h);background-size:14px;border-radius:0}.searchbox [type=search]+[aria-label=search]:after{background:var(--w7-s-bg),var(--w7-el-grad-a);background-size:14px;border-radius:0}.searchbox [type=search]+[aria-label=search]:focus-visible{outline:1px dotted #000;outline-offset:-4px}.searchbox{display:inline-block;position:relative}:root{--w7-sdt-w:10px;--w7-sdt-h:18px;--w7-sdt-icon:url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAoAAAASCAYAAABit09LAAAACXBIWXMAAAsTAAALEwEAmpwYAAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAAC7SURBVHgBlZLBCYQwEEVj9CDYgRfbswF7sRAbsArPdhBICDmEzPoDE9CdXeKH0eHP48fINOrSPM+k/mhd16YDtCyLmqZJhM7zxIs6PAF570WQAzJIRLkksd89DUl939eB1Ym3b0wpiQBmIYSXiTFGZYwRgWEY6o8uIPQLZGlu2rYtP54L3g3c912N45gHSEahh4dZERZj2zZyztFxHLnQw/vaLIattbmeULkMdg6XxLFaa3WB7MlCirTIHxVUkxicbwSEAAAAAElFTkSuQmCC");--w7-sdt-icon-h:url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAoAAAASCAMAAABVab95AAAAWlBMVEUAAAAAjf8AVpo8f7G44/v5/f7l9P3g8/za8Pzp9v32+/7u+f695v2z4PmWvdjr9/1onMKu3vjQ4e2Zv9l+pcJLc5GTu9eMtNGCqseLrcVhlbt0l7BWfptOdpOMIi2BAAAAA3RSTlMADUenYG6gAAAAWklEQVQI113GRwKAIAwEwCBBRaUo9vL/b0qWG3MaaqKG2FBcDCw3aWPB6NwW6nYgHUoHaQ9VxwlGKUPVwC7joOlIgeeZQ3pJnd46Z/2miNTqbZl8918efj2yH/8dBY1fB+zGAAAAAElFTkSuQmCC");--w7-sdt-icon-a:url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAoAAAASCAYAAABit09LAAAACXBIWXMAAAsTAAALEwEAmpwYAAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAACsSURBVHgB3ZKxCoMwEIYvJWOn0r10LHTuVDp1KIU+RN+gT9FZ6AP0LYqDY+nQWXAScXMQdRYh+ouRqEF0cPGHHJfcl7sbfkaFroYlqEefx5lxQK/blu6rjRZ6R34RLcFxAWSkmRZEbUkeLWigZgVymZhuoid264lGjwMvTkhmtYsqvKEGMQQY43jYNwoy//7t0j31b8DPXyBOcVYe5Kr9mDpKdoY6ndoCrDNyDnRZRNbxQWFyAAAAAElFTkSuQmCC");--w7-sdt-icon-d:url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAoAAAASBAMAAACQmVJ4AAAAJFBMVEUAAAAAERr19fX8/PytsrXW2NrKzc66vb+/w8bq6+zQ0tS8wMJ24HiUAAAAAnRSTlMAHoyc8FsAAAA4SURBVAjXY5BwcXFpZOg0NjaezeCspKRkQhG51EhJOZyBLVjJtICBIdU4nIGBgS20gAEIljEwAADrIhGV6oosPgAAAABJRU5ErkJggg==");--w7-sdt-iconb:url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAoAAAASCAYAAABit09LAAAACXBIWXMAAAsTAAALEwEAmpwYAAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAABrSURBVHgB7dLNCcAgDAXgWASjm9TJ3Egns8N4SGv6c2gbyQA+kED40IPPwJGUEsEgpRRjO8o5i6i11gfZe7HVCojIJ4QA6D3vnXM8F1DmBUkL1TdOOIRGC2X7hcIvPu1ZY/wFV83OhzTF3QGRrxiDB3GCSQAAAABJRU5ErkJggg==");--w7-sdt-iconb-h:url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAoAAAASBAMAAACQmVJ4AAAAKlBMVEUAAAA8f7Hp9/76/f695v3i8/zb8fy24vuu3vhkmb/Q4e3E3exckbhHfKRL187IAAAAAXRSTlMAQObYZgAAACRJREFUCNdj4BQUFJzAcFpJ2Xglg1C7W5AhlcnbYJN5gbYcAAA6fxkRCu8xlwAAAABJRU5ErkJggg==");--w7-sdt-iconb-a:url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAoAAAASCAYAAABit09LAAAACXBIWXMAAAsTAAALEwEAmpwYAAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAABmSURBVHgB7dKxCYAwEAXQfyEKYhrBThdwCwsLyRKukFGcRiyyh0tY2kcT0fJIn/zijg+v/IQnerUOTDYzkfToWkbOQcM6+ZX5OMNvVIVeFehqEbopXyIQmQzTgf969qFlIfkTM9wbGH4SS8YdBX4AAAAASUVORK5CYII=");--w7-sdt-iconb-d:url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAoAAAASBAMAAACQmVJ4AAAAElBMVEUAAAD09PStsrX8/Py8wMLq6+ySuCnaAAAAAXRSTlMAQObYZgAAACJJREFUCNdjYFFSUnJgcDU2Ng5hUBYUFDSiLgk2OQhsiwIAV/wLB9LkGuwAAAAASUVORK5CYII=")}input[type=range]{-webkit-appearance:none;-moz-appearance:none;appearance:none;background:transparent;padding:10px 1px;width:100%}input[type=range]:focus-visible{outline:1px dotted #000}input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;background:var(--w7-sdt-icon);filter:drop-shadow(1px 1px 0 #0002);height:var(--w7-sdt-h);transform:translateY(-7px);width:var(--w7-sdt-w)}input[type=range]::-webkit-slider-thumb:hover{background:var(--w7-sdt-icon-h)}input[type=range]::-webkit-slider-thumb:active{background:var(--w7-sdt-icon-a)}input[type=range]::-moz-range-thumb{background:var(--w7-sdt-icon);border:0;border-radius:0;filter:drop-shadow(1px 1px 0 #0002);height:var(--w7-sdt-h);width:var(--w7-sdt-w)}input[type=range]::-moz-range-thumb:hover{background:var(--w7-sdt-icon-h)}input[type=range]::-moz-range-thumb:active{background:var(--w7-sdt-icon-a)}input[type=range]::-webkit-slider-runnable-track{background:var(--w7-surface);box-shadow:inset 1px 1px 1px #999,inset -1px 0 #999,0 1px #fff;box-sizing:border-box;height:3px;width:100%}input[type=range]::-moz-range-track{background:var(--w7-surface);box-shadow:inset 1px 1px 1px #999,inset -1px 0 #999,0 1px #fff;box-sizing:border-box;height:3px;width:100%}input[type=range].has-box-indicator::-webkit-slider-thumb{background:var(--w7-sdt-iconb);filter:drop-shadow(-1px -1px 0 #0002);transform:rotate(180deg) translateY(7px)}input[type=range].has-box-indicator::-webkit-slider-thumb:hover{background:var(--w7-sdt-iconb-h)}input[type=range].has-box-indicator::-webkit-slider-thumb:active{background:var(--w7-sdt-iconb-a)}input[type=range].has-box-indicator::-moz-range-thumb{background:var(--w7-sdt-iconb);filter:drop-shadow(1px 1px 0 #0002);transform:rotate(180deg)}input[type=range].has-box-indicator::-moz-range-thumb:hover{background:var(--w7-sdt-iconb-h)}input[type=range].has-box-indicator::-moz-range-thumb:active{background:var(--w7-sdt-iconb-a)}input[type=range]:disabled::-webkit-slider-thumb{background:var(--w7-sdt-icon-d)}input[type=range]:disabled::-moz-range-thumb{background:var(--w7-sdt-icon-d)}input[type=range]:disabled.has-box-indicator::-webkit-slider-thumb{background:var(--w7-sdt-iconb-d)}input[type=range]:disabled.has-box-indicator::-moz-range-thumb{background:var(--w7-sdt-iconb-d)}.is-vertical{display:inline-block;height:150px;transform:translateY(50%);width:4px}.is-vertical>input[type=range]{height:4px;margin:0 16px 0 10px;transform:rotate(270deg) translateX(calc(-50% + 8px));transform-origin:left;width:150px}.is-vertical>input[type=range]::-webkit-slider-thumb{transform:translateY(-8px) scaleX(-1)}.is-vertical>input[type=range]::-moz-range-thumb{transform:translateY(2px) scaleX(-1)}.is-vertical>input[type=range].has-box-indicator::-webkit-slider-thumb{transform:translateY(-9px) scaleX(-1) rotate(180deg)}.is-vertical>input[type=range].has-box-indicator::-moz-range-thumb{transform:translateY(0) scaleX(-1) rotate(180deg)}.loader,.spinner{background:url("data:image/png;base64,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") 50%;color:transparent;display:inline-block;height:20px;width:20px}.loader.animate,.spinner.animate{background-image:url("data:image/gif;base64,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")}:root{--w7-tab-bg:#fff}menu[role=tablist]{display:flex;list-style-type:none;margin:0 0 -2px;padding-left:3px;position:relative;text-indent:0}menu[role=tablist] button{border-radius:0;color:#222;display:block;min-width:unset;padding:2px 6px;text-decoration:none;z-index:1}menu[role=tablist] button[aria-selected=true]{background:var(--w7-tab-bg);border-bottom:0;box-shadow:none;margin:-2px 0 1px -3px;padding-bottom:4px;position:relative;z-index:8}menu[role=tablist] button[aria-selected=true]:after,menu[role=tablist] button[aria-selected=true]:before{content:none}menu[role=tablist] button[aria-selected=true]:hover{border-color:var(--w7-el-bd)}menu[role=tablist] button[aria-selected=true].active,menu[role=tablist] button[aria-selected=true]:active,menu[role=tablist] button[aria-selected=true]:focus{-webkit-animation:none;animation:none;border-color:var(--w7-el-bd)}menu[role=tablist] button[aria-selected=true]:focus-visible{outline:1px dotted #222;outline-offset:-4px}menu[role=tablist] button:before{border-radius:0}menu[role=tablist] button:after{content:none}menu[role=tablist] button:disabled{opacity:.6}menu[role=tablist].justified button{flex-grow:1;text-align:center}[role=tabpanel]{background:var(--w7-tab-bg);border:1px solid var(--w7-el-bd);clear:both;margin-bottom:9px;padding:14px;position:relative;z-index:2}input[type=email],input[type=number],input[type=password],input[type=text],input[type=url]{height:23px}input[type=email],input[type=number],input[type=password],input[type=text],input[type=url],textarea{background-color:#fff;border-color:#abadb3 #dbdfe6 #e3e9ef #e2e3ea;border-radius:2px;border-style:solid;border-width:1px;box-sizing:border-box;font:var(--w7-font);padding:3px 4px 5px;transition:border-color .5s}input[type=email]:hover,input[type=number]:hover,input[type=password]:hover,input[type=text]:hover,input[type=url]:hover,textarea:hover{border-color:#5794bf #b7d5ea #c7e2f1 #c5daed;transition:border-color .3s}input[type=email]:focus,input[type=number]:focus,input[type=password]:focus,input[type=text]:focus,input[type=url]:focus,textarea:focus{border-color:#3d7bad #a4c9e3 #b7d9ed #b5cfe7;outline:none}input[type=email]:disabled,input[type=number]:disabled,input[type=password]:disabled,input[type=text]:disabled,input[type=url]:disabled,textarea:disabled{background:var(--w7-surface);border-color:#afafaf;box-shadow:inset 0 0 0 1px #fff}:root{--w7-tvb-size:8px;--w7-tv-left:20px}ul.tree-view{display:block;font:var(--w7-font);margin:0;padding:6px 6px 6px var(--w7-tv-left)}ul.tree-view li{list-style-type:none;margin-top:4px;position:relative}ul.tree-view a{color:#000;text-decoration:none}ul.tree-view ul{margin-top:4px;padding-left:var(--w7-tv-left)}ul.tree-view.has-container{background:#fff;border:1px solid var(--w7-el-bd)}ul.tree-view.has-collapse-button details>summary::-webkit-details-marker,ul.tree-view.has-collapse-button details>summary::marker{display:none}ul.tree-view.has-collapse-button details>summary:before{background:linear-gradient(to bottom,var(--w7-el-bg) 45%,var(--w7-el-bg-s-1));border:1px solid #919191;border-radius:1px;color:#4b63a7;content:"\002b";font-size:8pt;font-weight:700;height:var(--w7-tvb-size);left:calc(var(--w7-tvb-size)*2*-1);line-height:calc(var(--w7-tvb-size) - 50% + var(--w7-tvb-size)/2);margin:0;right:unset;text-align:center;top:calc(50% - var(--w7-tvb-size)/2);width:var(--w7-tvb-size)}ul.tree-view.has-collapse-button details[open]>summary:before{content:"\2013";transform:none}ul.tree-view.has-connector ul{position:relative}ul.tree-view.has-connector ul:before{border-left:1px dotted #000;content:"";height:calc(100% - var(--w7-tvb-size));left:var(--w7-tvb-size);position:absolute;top:0}ul.tree-view.has-connector ul li:before{border-bottom:1px dotted #000;content:"";position:absolute;right:calc(100% + var(--w7-tvb-size)/4);top:var(--w7-tvb-size);width:calc(var(--w7-tv-left)/2)}:root{--w7-link-c:#06c;--w7-link-c-h:#39f;--w7-title-c:#039}a{color:var(--w7-link-c);text-decoration:none}a:focus-visible{outline:1px dotted var(--w7-link-c)}a:focus,a:hover{color:var(--w7-link-c-h);text-decoration:underline}.instruction{color:var(--w7-el-c);font:var(--w7-font);font-weight:400;margin:0 0 20px}.instruction-primary{color:var(--w7-title-c);font-size:12pt}.header{font:var(--w7-font);font-weight:400}.header-document{color:var(--w7-el-c);font-family:Calibri,Noto Sans,sans-serif;font-size:17pt}.header-group{color:var(--w7-title-c);font-size:11pt}:root{--w7-w-space:6px;--w7-w-bd:#000000b3;--w7-w-bdr:6px;--w7-w-bg:#4580c4;--w7-w-glass:linear-gradient(135deg,#fff5 70px,transparent 100px),linear-gradient(225deg,#fff5 70px,transparent 100px),linear-gradient(54deg,#0002 0 4%,#6661 6% 6%,#0002 8% 10%,#0002 15% 16%,#aaa1 17% 18%,#0002 23% 24%,#bbb2 25% 26%,#0002 31% 33%,#0002 34% 34.5%,#bbb2 36% 40%,#0002 41% 41.5%,#bbb2 44% 45%,#bbb2 46% 47%,#0002 48% 49%,#0002 50% 50.5%,#0002 56% 56.5%,#bbb2 57% 63%,#0002 67% 69%,#bbb2 69.5% 70%,#0002 73.5% 74%,#bbb2 74.5% 79%,#0002 80% 84%,#aaa2 85% 86%,#0002 87%,#bbb1 90%) left center/100vw 100vh no-repeat fixed;--w7-w-grad:linear-gradient(to right,#ffffff66,#0000001a,#ffffff33),var(--w7-w-bg);--w7-wct-bd:#0000004d;--w7-wct-bdr:5px;--w7-wct-sd:inset 0 0 0 1px #fffa;--w7-wct-bg:linear-gradient(#ffffff80,#ffffff4d 45%,#0000001a 50%,#0000001a 75%,#ffffff80);--w7-wct-bg-h:radial-gradient(circle at bottom,#2aceda,transparent 65%),linear-gradient(#b6d9ee 50%,#1a6ca1 0);--w7-wct-bg-a:radial-gradient(circle at bottom,#0bfdfa,transparent 65%),linear-gradient(#86a7bc 50%,#092747 0);--w7-wct_close-bg:radial-gradient(circle at -60% 50%,#0007 5% 10%,#0000 50%),radial-gradient(circle at 160% 50%,#0007 5% 10%,#0000 50%),linear-gradient(#e0a197e5,#cf796a 25% 50%,#d54f36 50%)}.window{border:1px solid var(--w7-w-bd);box-shadow:2px 2px 10px 1px var(--w7-w-bd),inset 0 0 0 1px #fffa;font:var(--w7-font);position:relative;z-index:0}.window,.window:before{border-radius:var(--w7-w-bdr)}.window:before{background:linear-gradient(transparent 20%,#ffffffb3 40%,transparent 41%),var(--w7-w-grad);background-color:var(--w7-w-bg);box-shadow:inset 0 0 0 1px #fffd;content:"";height:100%;left:0;position:absolute;top:0;width:100%;z-index:-1}.window-body{background:var(--w7-surface);border:1px solid var(--w7-w-bd);box-shadow:0 0 0 1px #fff9;margin:var(--w7-w-space);margin-top:0}.window-body.has-space{padding:var(--w7-w-space)}.window-body pre{margin:calc(var(--w7-w-space)*-1)}.window footer,.window-footer{background:var(--w7-surface);border:1px solid var(--w7-w-bd);border-top:0;box-shadow:0 .5px 1px .5px #fff;margin:var(--w7-w-space);margin-top:calc(var(--w7-w-space)*-1 - 1px);padding:10px;position:relative}.window footer:before,.window-footer:before{box-shadow:inset 0 1px #0000004d,inset 0 -1px #fff;content:"";height:2px;left:0;position:absolute;top:0;width:100%}.window.is-bright .window-body{background:#fff}.window.is-bright .window-footer,.window.is-bright footer{background:#eee;box-shadow:inset 0 1px 3px #ddd,0 1px 0 #fff9,1px 1px 0 #fff9,-1px 1px 0 #fff9}.window.is-bright .window-footer:before,.window.is-bright footer:before{content:none}.window.glass:before{opacity:.6}.window.glass:after{-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);border:none;border-radius:var(--w7-w-bdr);content:"";height:100%;left:0;position:absolute;top:0;width:100%;z-index:-10}.window.glass>.title-bar{background:var(--w7-w-glass);background-attachment:fixed}.window>.title-bar{border:0;box-shadow:inset 0 1px 0 #fffd,inset 1px 0 0 #fffd,inset -1px 0 0 #fffd}.window fieldset{margin-bottom:9px}.window[role=dialog]{left:50%;opacity:0;position:fixed;top:50%;transform:translate(-50%,-50%);transition-duration:.2s;transition-property:visibility,opacity;visibility:hidden;z-index:999}.window[role=dialog]:target{opacity:1;visibility:visible}.title-bar{align-items:center;background:var(--w7-w-grad);background-color:var(--w7-w-bg);border:1px solid var(--w7-w-bd);border-radius:var(--w7-w-bdr) var(--w7-w-bdr) 0 0;box-shadow:inset 0 0 0 1px #fff9;display:flex;font:var(--w7-font);justify-content:space-between;padding:var(--w7-w-space);padding-top:0}.title-bar-text{color:#000;letter-spacing:0;line-height:15px;padding-top:var(--w7-w-space);text-shadow:0 0 10px #fff,0 0 10px #fff,0 0 10px #fff,0 0 10px #fff,0 0 10px #fff,0 0 10px #fff,0 0 10px #fff,0 0 10px #fff}.title-bar-controls{background:#fff3;border:1px solid var(--w7-wct-bd);border-radius:0 0 var(--w7-wct-bdr) var(--w7-wct-bdr);border-top:0;box-shadow:0 1px 0 #fffa,1px 0 0 #fffa,-1px 0 0 #fffa;display:flex}.title-bar-controls button{background:none;border:0;border-radius:0;border-right:1px solid var(--w7-wct-bd);box-shadow:none;box-sizing:border-box;min-height:19px;min-width:29px;padding:0;position:relative}.title-bar-controls button:after{content:none}.title-bar-controls button:active,.title-bar-controls button:hover{background:none}.title-bar-controls button:disabled:before{opacity:.4}.title-bar-controls button:before{border-radius:0;bottom:0;box-shadow:inset 0 0 0 1px #fff5;content:"";left:0;opacity:1;position:absolute;right:0;top:0}.title-bar-controls button:not(:hover):before{opacity:1;transition:none}.title-bar-controls button.is-minimize:before,.title-bar-controls button[aria-label=Minimize]:before{background:url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAwAAAAFCAYAAABxeg0vAAAACXBIWXMAAAsTAAALEwEAmpwYAAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAAA7SURBVHgBlY+xDQAgDMNaiQ9B8AHcxAlI/NYtKwj6QOohUzxYc+1HAqQ3e03qXNpwwcyE5QsAaEGjDRf8ZAza6Bz6VQAAAABJRU5ErkJggg==") no-repeat center 10px}.title-bar-controls button.is-maximize:before,.title-bar-controls button[aria-label=Maximize]:before{background:url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAwAAAAKCAYAAACALL/6AAAACXBIWXMAAAsTAAALEwEAmpwYAAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAABsSURBVHgBlZHBCYAwDEVT6YaKbqArOILgBLqBosP1VkhAaQ6S1lKad+ihPy8kxLT9+IACG57r2KqKu2GCBpTYtEMOOQELzrnv4z53I4vDjjJnwXsPJWTOAiJGHVNB5pGwLjPk+AlEBLUY7eFebCosBHOR7vYAAAAASUVORK5CYII=") no-repeat 50%}.title-bar-controls button.is-help:before,.title-bar-controls button[aria-label=Help]:before{background:url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAMBAMAAACtsOGuAAAAG1BMVEUAAABTVmb////39/fa2trm5ubj4+Pq6urg4OByvnYHAAAAAXRSTlMAQObYZgAAADtJREFUCNdjYBQUFGAQVFISZBBSUlJkEDYUNmQQFBAvZGBgDA1kYBBLE2RgkGgUYGAQBDIYRBwhBJgLAKBIBQ2X+PZ0AAAAAElFTkSuQmCC") no-repeat 50%}.title-bar-controls button.is-restore:before,.title-bar-controls button[aria-label=Restore]:before{background:url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAwAAAAMCAYAAABWdVznAAAACXBIWXMAAAsTAAALEwEAmpwYAAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAACVSURBVHgBlVDLCoMwENwU/7ClvRYK7b2lCIJHEQQ/QEHwqujfBXJIQMnihg34iHPJ7GNm2AhYcL2/JwhAxIuhq3aXb48PiFBna2YFERVHzoQLnAQmSCmxeL5+3rBtSsdpBwVKKTcY+1rY197G+8RRoLVejed94igwxrgB/zXeJ+4Jijz2Erjg+8/WE7ZAt6EgSUsIxQwaJEWv7G6SSgAAAABJRU5ErkJggg==") no-repeat 50%}.title-bar-controls button.is-close,.title-bar-controls button[aria-label=Close]{min-width:48px}.title-bar-controls button.is-close:before,.title-bar-controls button[aria-label=Close]:before{background:url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAsAAAAKCAYAAABi8KSDAAAACXBIWXMAAAsTAAALEwEAmpwYAAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAACUSURBVHgBlZFNCoQwDIVbmRvOMHOAAd0K/uDGlYKiCG4VPICi9yu0oCSQoFUXFtKEl6+voZXvr7sKay1TL690FOexY+Hz87i2decOuDKQsNGVe8AGYTRJIh0Y+orBvxszCPllOymlxN06jNE26Qnwg4zdHQLrMhFaawwAqAadDPE1ijwUxhiMKCmxCZk06OMYTz5lAx3xWDeXkLNAAAAAAElFTkSuQmCC") no-repeat 50%}.title-bar-controls button:first-child,.title-bar-controls button:first-child:before{border-bottom-left-radius:var(--w7-wct-bdr)}.title-bar-controls button:last-child,.title-bar-controls button:last-child:before{border:0;border-bottom-right-radius:var(--w7-wct-bdr)}.title-bar-controls button:focus{-webkit-animation:none;animation:none;outline:none}.title-bar.active .title-bar-controls,.window.active .title-bar .title-bar-controls{border-color:var(--w7-w-bd)}.title-bar.active .title-bar-controls button,.window.active .title-bar .title-bar-controls button{border-color:var(--w7-w-bd);box-shadow:var(--w7-wct-sd)}.title-bar.active .title-bar-controls button:after,.window.active .title-bar .title-bar-controls button:after{content:none}.title-bar.active .title-bar-controls button.is-minimize,.title-bar.active .title-bar-controls button[aria-label=Minimize],.window.active .title-bar .title-bar-controls button.is-minimize,.window.active .title-bar .title-bar-controls button[aria-label=Minimize]{background:url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAwAAAAFCAYAAABxeg0vAAAACXBIWXMAAAsTAAALEwEAmpwYAAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAAA7SURBVHgBlY+xDQAgDMNaiQ9B8AHcxAlI/NYtKwj6QOohUzxYc+1HAqQ3e03qXNpwwcyE5QsAaEGjDRf8ZAza6Bz6VQAAAABJRU5ErkJggg==") no-repeat center 10px,var(--w7-wct-bg)}.title-bar.active .title-bar-controls button.is-minimize:before,.title-bar.active .title-bar-controls button[aria-label=Minimize]:before,.window.active .title-bar .title-bar-controls button.is-minimize:before,.window.active .title-bar .title-bar-controls button[aria-label=Minimize]:before{background:url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAwAAAAFCAYAAABxeg0vAAAACXBIWXMAAAsTAAALEwEAmpwYAAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAAA7SURBVHgBlY+xDQAgDMNaiQ9B8AHcxAlI/NYtKwj6QOohUzxYc+1HAqQ3e03qXNpwwcyE5QsAaEGjDRf8ZAza6Bz6VQAAAABJRU5ErkJggg==") no-repeat center 10px,var(--w7-wct-bg-h);border-bottom-left-radius:var(--w7-wct-bdr);box-shadow:0 0 7px 3px #5dc4f0,var(--w7-wct-sd);content:"";opacity:0;transition:opacity .3s linear}.title-bar.active .title-bar-controls button.is-minimize:focus-visible:before,.title-bar.active .title-bar-controls button.is-minimize:hover:before,.title-bar.active .title-bar-controls button[aria-label=Minimize]:focus-visible:before,.title-bar.active .title-bar-controls button[aria-label=Minimize]:hover:before,.window.active .title-bar .title-bar-controls button.is-minimize:focus-visible:before,.window.active .title-bar .title-bar-controls button.is-minimize:hover:before,.window.active .title-bar .title-bar-controls button[aria-label=Minimize]:focus-visible:before,.window.active .title-bar .title-bar-controls button[aria-label=Minimize]:hover:before{opacity:1;transition:opacity .1s linear}.title-bar.active .title-bar-controls button.is-minimize:active:before,.title-bar.active .title-bar-controls button[aria-label=Minimize]:active:before,.window.active .title-bar .title-bar-controls button.is-minimize:active:before,.window.active .title-bar .title-bar-controls button[aria-label=Minimize]:active:before{background:url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAwAAAAFCAYAAABxeg0vAAAACXBIWXMAAAsTAAALEwEAmpwYAAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAAA7SURBVHgBlY+xDQAgDMNaiQ9B8AHcxAlI/NYtKwj6QOohUzxYc+1HAqQ3e03qXNpwwcyE5QsAaEGjDRf8ZAza6Bz6VQAAAABJRU5ErkJggg==") no-repeat center 10px,var(--w7-wct-bg-a)}.title-bar.active .title-bar-controls button.is-maximize,.title-bar.active .title-bar-controls button[aria-label=Maximize],.window.active .title-bar .title-bar-controls button.is-maximize,.window.active .title-bar .title-bar-controls button[aria-label=Maximize]{background:url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAwAAAAKCAYAAACALL/6AAAACXBIWXMAAAsTAAALEwEAmpwYAAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAABsSURBVHgBlZHBCYAwDEVT6YaKbqArOILgBLqBosP1VkhAaQ6S1lKad+ihPy8kxLT9+IACG57r2KqKu2GCBpTYtEMOOQELzrnv4z53I4vDjjJnwXsPJWTOAiJGHVNB5pGwLjPk+AlEBLUY7eFebCosBHOR7vYAAAAASUVORK5CYII=") no-repeat 50%,var(--w7-wct-bg)}.title-bar.active .title-bar-controls button.is-maximize:before,.title-bar.active .title-bar-controls button[aria-label=Maximize]:before,.window.active .title-bar .title-bar-controls button.is-maximize:before,.window.active .title-bar .title-bar-controls button[aria-label=Maximize]:before{background:url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAwAAAAKCAYAAACALL/6AAAACXBIWXMAAAsTAAALEwEAmpwYAAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAABsSURBVHgBlZHBCYAwDEVT6YaKbqArOILgBLqBosP1VkhAaQ6S1lKad+ihPy8kxLT9+IACG57r2KqKu2GCBpTYtEMOOQELzrnv4z53I4vDjjJnwXsPJWTOAiJGHVNB5pGwLjPk+AlEBLUY7eFebCosBHOR7vYAAAAASUVORK5CYII=") no-repeat 50%,var(--w7-wct-bg-h);box-shadow:0 0 7px 3px #5dc4f0,var(--w7-wct-sd);content:"";opacity:0;transition:opacity .3s linear}.title-bar.active .title-bar-controls button.is-maximize:focus-visible:before,.title-bar.active .title-bar-controls button.is-maximize:hover:before,.title-bar.active .title-bar-controls button[aria-label=Maximize]:focus-visible:before,.title-bar.active .title-bar-controls button[aria-label=Maximize]:hover:before,.window.active .title-bar .title-bar-controls button.is-maximize:focus-visible:before,.window.active .title-bar .title-bar-controls button.is-maximize:hover:before,.window.active .title-bar .title-bar-controls button[aria-label=Maximize]:focus-visible:before,.window.active .title-bar .title-bar-controls button[aria-label=Maximize]:hover:before{opacity:1;transition:opacity .1s linear}.title-bar.active .title-bar-controls button.is-maximize:active:before,.title-bar.active .title-bar-controls button[aria-label=Maximize]:active:before,.window.active .title-bar .title-bar-controls button.is-maximize:active:before,.window.active .title-bar .title-bar-controls button[aria-label=Maximize]:active:before{background:url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAwAAAAKCAYAAACALL/6AAAACXBIWXMAAAsTAAALEwEAmpwYAAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAABsSURBVHgBlZHBCYAwDEVT6YaKbqArOILgBLqBosP1VkhAaQ6S1lKad+ihPy8kxLT9+IACG57r2KqKu2GCBpTYtEMOOQELzrnv4z53I4vDjjJnwXsPJWTOAiJGHVNB5pGwLjPk+AlEBLUY7eFebCosBHOR7vYAAAAASUVORK5CYII=") no-repeat 50%,var(--w7-wct-bg-a)}.title-bar.active .title-bar-controls button.is-help,.title-bar.active .title-bar-controls button[aria-label=Help],.window.active .title-bar .title-bar-controls button.is-help,.window.active .title-bar .title-bar-controls button[aria-label=Help]{background:url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAMBAMAAACtsOGuAAAAG1BMVEUAAABTVmb////39/fa2trm5ubj4+Pq6urg4OByvnYHAAAAAXRSTlMAQObYZgAAADtJREFUCNdjYBQUFGAQVFISZBBSUlJkEDYUNmQQFBAvZGBgDA1kYBBLE2RgkGgUYGAQBDIYRBwhBJgLAKBIBQ2X+PZ0AAAAAElFTkSuQmCC") no-repeat 50%,var(--w7-wct-bg)}.title-bar.active .title-bar-controls button.is-help:before,.title-bar.active .title-bar-controls button[aria-label=Help]:before,.window.active .title-bar .title-bar-controls button.is-help:before,.window.active .title-bar .title-bar-controls button[aria-label=Help]:before{background:url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAMBAMAAACtsOGuAAAAG1BMVEUAAABTVmb////39/fa2trm5ubj4+Pq6urg4OByvnYHAAAAAXRSTlMAQObYZgAAADtJREFUCNdjYBQUFGAQVFISZBBSUlJkEDYUNmQQFBAvZGBgDA1kYBBLE2RgkGgUYGAQBDIYRBwhBJgLAKBIBQ2X+PZ0AAAAAElFTkSuQmCC") no-repeat 50%,var(--w7-wct-bg-h);box-shadow:0 0 7px 3px #5dc4f0,var(--w7-wct-sd);content:"";opacity:0;transition:opacity .3s linear}.title-bar.active .title-bar-controls button.is-help:focus-visible:before,.title-bar.active .title-bar-controls button.is-help:hover:before,.title-bar.active .title-bar-controls button[aria-label=Help]:focus-visible:before,.title-bar.active .title-bar-controls button[aria-label=Help]:hover:before,.window.active .title-bar .title-bar-controls button.is-help:focus-visible:before,.window.active .title-bar .title-bar-controls button.is-help:hover:before,.window.active .title-bar .title-bar-controls button[aria-label=Help]:focus-visible:before,.window.active .title-bar .title-bar-controls button[aria-label=Help]:hover:before{opacity:1;transition:opacity .1s linear}.title-bar.active .title-bar-controls button.is-help:active:before,.title-bar.active .title-bar-controls button[aria-label=Help]:active:before,.window.active .title-bar .title-bar-controls button.is-help:active:before,.window.active .title-bar .title-bar-controls button[aria-label=Help]:active:before{background:url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAMBAMAAACtsOGuAAAAG1BMVEUAAABTVmb////39/fa2trm5ubj4+Pq6urg4OByvnYHAAAAAXRSTlMAQObYZgAAADtJREFUCNdjYBQUFGAQVFISZBBSUlJkEDYUNmQQFBAvZGBgDA1kYBBLE2RgkGgUYGAQBDIYRBwhBJgLAKBIBQ2X+PZ0AAAAAElFTkSuQmCC") no-repeat 50%,var(--w7-wct-bg-a)}.title-bar.active .title-bar-controls button.is-restore,.title-bar.active .title-bar-controls button[aria-label=Restore],.window.active .title-bar .title-bar-controls button.is-restore,.window.active .title-bar .title-bar-controls button[aria-label=Restore]{background:url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAwAAAAMCAYAAABWdVznAAAACXBIWXMAAAsTAAALEwEAmpwYAAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAACVSURBVHgBlVDLCoMwENwU/7ClvRYK7b2lCIJHEQQ/QEHwqujfBXJIQMnihg34iHPJ7GNm2AhYcL2/JwhAxIuhq3aXb48PiFBna2YFERVHzoQLnAQmSCmxeL5+3rBtSsdpBwVKKTcY+1rY197G+8RRoLVejed94igwxrgB/zXeJ+4Jijz2Erjg+8/WE7ZAt6EgSUsIxQwaJEWv7G6SSgAAAABJRU5ErkJggg==") no-repeat 50%,var(--w7-wct-bg)}.title-bar.active .title-bar-controls button.is-restore:before,.title-bar.active .title-bar-controls button[aria-label=Restore]:before,.window.active .title-bar .title-bar-controls button.is-restore:before,.window.active .title-bar .title-bar-controls button[aria-label=Restore]:before{background:url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAwAAAAMCAYAAABWdVznAAAACXBIWXMAAAsTAAALEwEAmpwYAAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAACVSURBVHgBlVDLCoMwENwU/7ClvRYK7b2lCIJHEQQ/QEHwqujfBXJIQMnihg34iHPJ7GNm2AhYcL2/JwhAxIuhq3aXb48PiFBna2YFERVHzoQLnAQmSCmxeL5+3rBtSsdpBwVKKTcY+1rY197G+8RRoLVejed94igwxrgB/zXeJ+4Jijz2Erjg+8/WE7ZAt6EgSUsIxQwaJEWv7G6SSgAAAABJRU5ErkJggg==") no-repeat 50%,var(--w7-wct-bg-h);box-shadow:0 0 7px 3px #5dc4f0,var(--w7-wct-sd);content:"";opacity:0;transition:opacity .3s linear}.title-bar.active .title-bar-controls button.is-restore:focus-visible:before,.title-bar.active .title-bar-controls button.is-restore:hover:before,.title-bar.active .title-bar-controls button[aria-label=Restore]:focus-visible:before,.title-bar.active .title-bar-controls button[aria-label=Restore]:hover:before,.window.active .title-bar .title-bar-controls button.is-restore:focus-visible:before,.window.active .title-bar .title-bar-controls button.is-restore:hover:before,.window.active .title-bar .title-bar-controls button[aria-label=Restore]:focus-visible:before,.window.active .title-bar .title-bar-controls button[aria-label=Restore]:hover:before{opacity:1;transition:opacity .1s linear}.title-bar.active .title-bar-controls button.is-restore:active:before,.title-bar.active .title-bar-controls button[aria-label=Restore]:active:before,.window.active .title-bar .title-bar-controls button.is-restore:active:before,.window.active .title-bar .title-bar-controls button[aria-label=Restore]:active:before{background:url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAwAAAAMCAYAAABWdVznAAAACXBIWXMAAAsTAAALEwEAmpwYAAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAACVSURBVHgBlVDLCoMwENwU/7ClvRYK7b2lCIJHEQQ/QEHwqujfBXJIQMnihg34iHPJ7GNm2AhYcL2/JwhAxIuhq3aXb48PiFBna2YFERVHzoQLnAQmSCmxeL5+3rBtSsdpBwVKKTcY+1rY197G+8RRoLVejed94igwxrgB/zXeJ+4Jijz2Erjg+8/WE7ZAt6EgSUsIxQwaJEWv7G6SSgAAAABJRU5ErkJggg==") no-repeat 50%,var(--w7-wct-bg-a)}.title-bar.active .title-bar-controls button.is-close,.title-bar.active .title-bar-controls button[aria-label=Close],.window.active .title-bar .title-bar-controls button.is-close,.window.active .title-bar .title-bar-controls button[aria-label=Close]{background:url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAsAAAAKCAYAAABi8KSDAAAACXBIWXMAAAsTAAALEwEAmpwYAAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAACUSURBVHgBlZFNCoQwDIVbmRvOMHOAAd0K/uDGlYKiCG4VPICi9yu0oCSQoFUXFtKEl6+voZXvr7sKay1TL690FOexY+Hz87i2decOuDKQsNGVe8AGYTRJIh0Y+orBvxszCPllOymlxN06jNE26Qnwg4zdHQLrMhFaawwAqAadDPE1ijwUxhiMKCmxCZk06OMYTz5lAx3xWDeXkLNAAAAAAElFTkSuQmCC") no-repeat 50%,var(--w7-wct-bg),var(--w7-wct_close-bg);box-shadow:var(--w7-wct-sd)}.title-bar.active .title-bar-controls button.is-close:before,.title-bar.active .title-bar-controls button[aria-label=Close]:before,.window.active .title-bar .title-bar-controls button.is-close:before,.window.active .title-bar .title-bar-controls button[aria-label=Close]:before{background:url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAsAAAAKCAYAAABi8KSDAAAACXBIWXMAAAsTAAALEwEAmpwYAAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAACUSURBVHgBlZFNCoQwDIVbmRvOMHOAAd0K/uDGlYKiCG4VPICi9yu0oCSQoFUXFtKEl6+voZXvr7sKay1TL690FOexY+Hz87i2decOuDKQsNGVe8AGYTRJIh0Y+orBvxszCPllOymlxN06jNE26Qnwg4zdHQLrMhFaawwAqAadDPE1ijwUxhiMKCmxCZk06OMYTz5lAx3xWDeXkLNAAAAAAElFTkSuQmCC") no-repeat 50%,var(--w7-wct-bg),radial-gradient(circle at 50% 170%,#f4e676 10% 20%,#0000 60%),radial-gradient(circle at -60% 50%,#000a 5% 10%,#0000 50%),radial-gradient(circle at 160% 50%,#000a 5% 10%,#0000 50%),linear-gradient(#fb9d8b,#ee6d56 25% 50%,#d42809 50%);border-bottom-right-radius:var(--w7-wct-bdr);box-shadow:0 0 7px 3px #e68e75,var(--w7-wct-sd);content:"";opacity:0;transition:opacity .3s linear}.title-bar.active .title-bar-controls button.is-close:focus-visible:before,.title-bar.active .title-bar-controls button.is-close:hover:before,.title-bar.active .title-bar-controls button[aria-label=Close]:focus-visible:before,.title-bar.active .title-bar-controls button[aria-label=Close]:hover:before,.window.active .title-bar .title-bar-controls button.is-close:focus-visible:before,.window.active .title-bar .title-bar-controls button.is-close:hover:before,.window.active .title-bar .title-bar-controls button[aria-label=Close]:focus-visible:before,.window.active .title-bar .title-bar-controls button[aria-label=Close]:hover:before{opacity:1;transition:opacity .1s linear}.title-bar.active .title-bar-controls button.is-close:active:before,.title-bar.active .title-bar-controls button[aria-label=Close]:active:before,.window.active .title-bar .title-bar-controls button.is-close:active:before,.window.active .title-bar .title-bar-controls button[aria-label=Close]:active:before{background:url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAsAAAAKCAYAAABi8KSDAAAACXBIWXMAAAsTAAALEwEAmpwYAAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAACUSURBVHgBlZFNCoQwDIVbmRvOMHOAAd0K/uDGlYKiCG4VPICi9yu0oCSQoFUXFtKEl6+voZXvr7sKay1TL690FOexY+Hz87i2decOuDKQsNGVe8AGYTRJIh0Y+orBvxszCPllOymlxN06jNE26Qnwg4zdHQLrMhFaawwAqAadDPE1ijwUxhiMKCmxCZk06OMYTz5lAx3xWDeXkLNAAAAAAElFTkSuQmCC") no-repeat 50%,var(--w7-wct-bg),radial-gradient(circle at 50% 170%,#dcc03f 10% 20%,#0000 60%),radial-gradient(circle at -60% 50%,#000 5% 10%,#0000 50%),radial-gradient(circle at 160% 50%,#000 5% 10%,#0000 50%),linear-gradient(#d1a894,#b67562 25% 50%,#7d0d01 50%)}.title-bar.active .title-bar-controls button:disabled.is-minimize,.title-bar.active .title-bar-controls button:disabled[aria-label=Minimize],.window.active .title-bar .title-bar-controls button:disabled.is-minimize,.window.active .title-bar .title-bar-controls button:disabled[aria-label=Minimize]{background:var(--w7-wct-bg)}.title-bar.active .title-bar-controls button:disabled.is-minimize:before,.title-bar.active .title-bar-controls button:disabled[aria-label=Minimize]:before,.window.active .title-bar .title-bar-controls button:disabled.is-minimize:before,.window.active .title-bar .title-bar-controls button:disabled[aria-label=Minimize]:before{background:url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAwAAAAFCAYAAABxeg0vAAAACXBIWXMAAAsTAAALEwEAmpwYAAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAAA7SURBVHgBlY+xDQAgDMNaiQ9B8AHcxAlI/NYtKwj6QOohUzxYc+1HAqQ3e03qXNpwwcyE5QsAaEGjDRf8ZAza6Bz6VQAAAABJRU5ErkJggg==") no-repeat center 10px;box-shadow:none;content:"";opacity:.4}.title-bar.active .title-bar-controls button:disabled.is-maximize,.title-bar.active .title-bar-controls button:disabled[aria-label=Maximize],.window.active .title-bar .title-bar-controls button:disabled.is-maximize,.window.active .title-bar .title-bar-controls button:disabled[aria-label=Maximize]{background:var(--w7-wct-bg)}.title-bar.active .title-bar-controls button:disabled.is-maximize:before,.title-bar.active .title-bar-controls button:disabled[aria-label=Maximize]:before,.window.active .title-bar .title-bar-controls button:disabled.is-maximize:before,.window.active .title-bar .title-bar-controls button:disabled[aria-label=Maximize]:before{background:url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAwAAAAKCAYAAACALL/6AAAACXBIWXMAAAsTAAALEwEAmpwYAAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAABsSURBVHgBlZHBCYAwDEVT6YaKbqArOILgBLqBosP1VkhAaQ6S1lKad+ihPy8kxLT9+IACG57r2KqKu2GCBpTYtEMOOQELzrnv4z53I4vDjjJnwXsPJWTOAiJGHVNB5pGwLjPk+AlEBLUY7eFebCosBHOR7vYAAAAASUVORK5CYII=") no-repeat 50%;box-shadow:none;content:"";opacity:.4}.title-bar.active .title-bar-controls button:disabled.is-close,.title-bar.active .title-bar-controls button:disabled[aria-label=Close],.window.active .title-bar .title-bar-controls button:disabled.is-close,.window.active .title-bar .title-bar-controls button:disabled[aria-label=Close]{background:var(--w7-wct-bg),var(--w7-wct_close-bg);filter:contrast(.7) brightness(1.1)}.title-bar.active .title-bar-controls button:disabled.is-close:before,.title-bar.active .title-bar-controls button:disabled[aria-label=Close]:before,.window.active .title-bar .title-bar-controls button:disabled.is-close:before,.window.active .title-bar .title-bar-controls button:disabled[aria-label=Close]:before{background:url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAsAAAAKCAYAAABi8KSDAAAACXBIWXMAAAsTAAALEwEAmpwYAAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAACUSURBVHgBlZFNCoQwDIVbmRvOMHOAAd0K/uDGlYKiCG4VPICi9yu0oCSQoFUXFtKEl6+voZXvr7sKay1TL690FOexY+Hz87i2decOuDKQsNGVe8AGYTRJIh0Y+orBvxszCPllOymlxN06jNE26Qnwg4zdHQLrMhFaawwAqAadDPE1ijwUxhiMKCmxCZk06OMYTz5lAx3xWDeXkLNAAAAAAElFTkSuQmCC") no-repeat 50%;box-shadow:none;content:"";opacity:.4}.status-bar{background:var(--w7-surface);border:1px solid var(--w7-w-bd);border-top:0;box-shadow:0 1px 0 #fff9,1px 0 0 #fff9,-1px 0 0 #fff9;display:flex;margin:var(--w7-w-space);margin-top:calc(var(--w7-w-space)*-1)}.status-bar-field{border-right:1px solid #cfcfcf;flex-grow:1;margin:0;padding:2px 3px}.status-bar-field:last-child{border-right:0}
+/*# sourceMappingURL=7.css.map */
+</style>
+<style>
+:root {
+  --app-border-color: #a9c4dc;
+  --app-card-bg: #f4f9fe;
+  --app-muted: #516a80;
+}
+
+/* 宿主（如 MaiBot 深色主题）可能设置 color-scheme: dark 或内联 colorScheme，
+   会把输入框文字和下拉项渲染成深色底/白色文字。此页面固定为浅色表单控件。 */
+html {
+  color-scheme: light !important;
+}
+
+input,
+textarea,
+select,
+option,
+optgroup,
+button {
+  color-scheme: light !important;
+}
+
+input[type="text"],
+input[type="number"],
+input[type="password"],
+input[type="email"],
+input[type="url"],
+textarea {
+  color: #1b1b1b;
+  background-color: #fff;
+}
+
+select:not([multiple]),
+option,
+optgroup {
+  color: #1b1b1b;
+}
+
+option,
+optgroup {
+  background-color: #fff;
+}
+
+html {
+  min-height: 100%;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  padding: 28px 16px 48px;
+  background: linear-gradient(160deg, #0b4f9c 0%, #1c6fc2 48%, #0a3e7d 100%);
+  background-attachment: fixed;
+  color: #1b1b1b;
+  font-family: "Segoe UI", "Noto Sans", "Microsoft YaHei", sans-serif;
+  font-size: 9pt;
+}
+
+.app-window {
+  width: min(1180px, 100%);
+  margin: 0 auto;
+}
+
+.app-window .window-body.has-space {
+  padding: 16px 18px 14px;
+}
+
+.app-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 14px;
+}
+
+.app-header h1 {
+  margin: 0;
+  color: #153a5e;
+  font-size: 18pt;
+  font-weight: 400;
+  line-height: 1.2;
+}
+
+.subtitle {
+  margin: 4px 0 0;
+  color: var(--app-muted);
+  font-size: 8.5pt;
+}
+
+.adapter-info {
+  max-width: 46%;
+  color: var(--app-muted);
+  font-size: 8pt;
+  text-align: right;
+}
+
+.is-hidden {
+  display: none !important;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+.connection-warning {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 0 0 10px;
+  padding: 8px 10px;
+  border: 1px solid #e0c878;
+  background: #fff6d6;
+  color: #1b1b1b;
+}
+
+.panel-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+
+.panel-head h2 {
+  margin: 0;
+  color: #153a5e;
+  font-size: 12pt;
+  font-weight: 400;
+}
+
+.hint {
+  margin: 3px 0 0;
+  color: var(--app-muted);
+  font-size: 8.5pt;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.check-control {
+  display: inline-flex;
+  align-items: center;
+}
+
+.status-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 10px;
+}
+
+.status-grid > .hint {
+  grid-column: 1 / -1;
+}
+
+.stat {
+  min-height: 88px;
+  padding: 10px 12px;
+  border: 1px solid var(--app-border-color);
+  border-radius: 4px;
+  background: var(--app-card-bg);
+  box-shadow: inset 0 1px 0 #fff;
+}
+
+.stat-label {
+  color: #45617a;
+  font-size: 8.5pt;
+}
+
+.stat-value {
+  margin-top: 2px;
+  font-size: 14pt;
+  font-weight: 600;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.stat-detail {
+  margin-top: 3px;
+  color: var(--app-muted);
+  font-size: 8pt;
+}
+
+.stat-paused .stat-value {
+  color: #8a6400;
+}
+
+.stat-progress {
+  margin-top: 8px;
+}
+
+.last-message {
+  margin-top: 12px;
+  padding: 10px 12px;
+  border: 1px solid #b9d0e4;
+  border-left: 4px solid #3b7db5;
+  border-radius: 4px;
+  background: #eef6fc;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.digest-details {
+  margin-top: 14px;
+}
+
+.digest-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+  gap: 12px;
+  align-items: start;
+}
+
+.digest-box {
+  min-width: 0;
+  margin: 0;
+}
+
+.digest-box > legend {
+  padding: 0 4px;
+  font-size: 9.5pt;
+}
+
+.digest-box > .hint {
+  margin: 2px 0 0;
+}
+
+.digest-table-scroll {
+  max-height: 270px;
+  margin-top: 4px;
+  border: 1px solid #c7d8e7;
+}
+
+.digest-table-scroll table {
+  min-width: 440px;
+}
+
+.digest-progress {
+  min-width: 90px;
+  margin: 4px 0 0;
+}
+
+.digest-active-row {
+  background: #eef6fc;
+}
+
+.digest-table-scroll td .hint {
+  margin: 1px 0 0;
+}
+
+.digest-table-scroll th:nth-child(1) {
+  width: 1.6em;
+}
+
+.digest-table-scroll th:nth-child(2) {
+  width: 25%;
+}
+
+.digest-box .table-scroll {
+  max-height: 270px;
+}
+
+.settings-group {
+  margin-bottom: 12px;
+}
+
+.settings-group > legend {
+  padding: 0 4px;
+  font-size: 9.5pt;
+}
+
+.group-desc {
+  margin: 0 0 4px;
+  color: var(--app-muted);
+  font-size: 8.5pt;
+}
+
+.field-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 10px 18px;
+}
+
+.form-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.form-field.field-wide {
+  grid-column: 1 / -1;
+}
+
+.field-wide textarea {
+  min-height: 140px;
+}
+
+.form-field-inline {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0;
+}
+
+.form-field-inline .field-desc {
+  flex-basis: 100%;
+  margin-top: 2px;
+}
+
+.field-label {
+  color: #1b1b1b;
+  font-size: 9pt;
+}
+
+.field-unit {
+  color: var(--app-muted);
+}
+
+.field-desc {
+  margin: 0;
+  color: var(--app-muted);
+  font-size: 8pt;
+}
+
+.form-field input[type="text"],
+.form-field input[type="number"],
+.form-field select,
+.form-field textarea {
+  width: 100%;
+}
+
+.form-field textarea {
+  min-height: 64px;
+  resize: vertical;
+}
+
+.form-field.invalid input,
+.form-field.invalid select,
+.form-field.invalid textarea {
+  border-color: #b00000;
+}
+
+.form-field input[aria-invalid="true"],
+.form-field select[aria-invalid="true"],
+.form-field textarea[aria-invalid="true"] {
+  border-color: #b00000;
+}
+
+.field-error {
+  color: #a00000;
+  font-size: 8pt;
+}
+
+.table-scroll {
+  max-height: 60vh;
+  overflow: auto;
+  background: #fff;
+}
+
+table.data-table {
+  width: 100%;
+  table-layout: auto;
+  white-space: normal;
+}
+
+table.data-table th,
+table.data-table td {
+  overflow: visible;
+  text-overflow: clip;
+  vertical-align: top;
+  white-space: normal;
+  word-break: break-word;
+}
+
+table.data-table tbody td {
+  height: auto;
+  padding: 5px 8px;
+  line-height: 1.45;
+}
+
+.timeline-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 18px;
+  margin-bottom: 8px;
+}
+
+.control-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.timeline-meta {
+  min-height: 1.2em;
+  margin: 0 0 6px;
+  color: var(--app-muted);
+  font-size: 8.5pt;
+}
+
+.timeline-error {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 8px;
+  padding: 8px 10px;
+  border: 1px solid #e4b4ab;
+  background: #fff0ed;
+  color: #7a1f12;
+}
+
+.timeline-scroll {
+  max-height: 58vh;
+  overflow: auto;
+  border: 1px solid #b9d0e4;
+  background: #fff;
+}
+
+.timeline-scroll th:nth-child(1) {
+  width: 12%;
+}
+
+.timeline-scroll th:nth-child(2) {
+  width: 8%;
+}
+
+.timeline-scroll th:nth-child(3) {
+  width: 35%;
+}
+
+.timeline-scroll th:nth-child(4) {
+  width: 33%;
+}
+
+.timeline-scroll th:nth-child(5) {
+  width: 12%;
+}
+
+.timeline-scroll table {
+  min-width: 820px;
+}
+
+.timeline-action {
+  white-space: nowrap;
+}
+
+.timeline-time,
+.timeline-kind {
+  white-space: nowrap !important;
+  word-break: normal !important;
+}
+
+.llm-pending {
+  color: #8a6400;
+}
+
+.llm-error {
+  color: #a00000;
+}
+
+.creative-group > legend {
+  padding: 0 4px;
+  font-size: 9.5pt;
+}
+
+.creative-group > .hint {
+  margin-top: 0;
+}
+
+.creative-stat-grid {
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+}
+
+.creative-token-grid {
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+}
+
+.creative-actions {
+  margin-top: 8px;
+}
+
+.inline-add {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+}
+
+.inline-add .control-row {
+  gap: 6px;
+}
+
+.inline-add select {
+  min-width: 200px;
+  max-width: 320px;
+}
+
+.inline-add input[type="number"] {
+  width: 84px;
+}
+
+.creative-list {
+  margin-top: 8px;
+}
+
+.creative-list > .hint {
+  margin: 4px 0 0;
+}
+
+.creative-list .table-scroll {
+  max-height: 240px;
+  margin-top: 4px;
+  border: 1px solid #c7d8e7;
+  background: #fff;
+}
+
+.creative-subgroup {
+  margin-top: 8px;
+}
+
+.creative-subgroup > h3 {
+  margin: 6px 0 4px;
+  color: #153a5e;
+  font-size: 9.5pt;
+  font-weight: 600;
+}
+
+.custom-food-details {
+  margin: 0 0 12px;
+  padding: 8px 12px;
+  border: 1px solid var(--app-border-color);
+  border-radius: 4px;
+  background: var(--app-card-bg);
+}
+
+.custom-food-details > summary {
+  cursor: pointer;
+  color: #153a5e;
+  font-size: 9.5pt;
+  font-weight: 600;
+}
+
+.custom-food-details[open] > summary {
+  margin-bottom: 2px;
+}
+
+.custom-food-details > h3 {
+  margin: 10px 0 4px;
+  color: #153a5e;
+  font-size: 9.5pt;
+  font-weight: 600;
+}
+
+.preset-auto {
+  text-align: center;
+  white-space: nowrap;
+}
+
+.preset-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.danger-zone {
+  margin-top: 12px;
+}
+
+.danger-zone > button {
+  align-self: flex-start;
+}
+
+.app-footer {
+  margin: 12px 0 0;
+  color: var(--app-muted);
+  font-size: 8pt;
+  text-align: center;
+}
+
+.toast {
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  z-index: 1000;
+  max-width: min(460px, calc(100vw - 32px));
+  padding: 10px 14px;
+  border: 1px solid var(--w7-w-bd);
+  background: var(--w7-surface);
+  box-shadow: 2px 2px 10px 1px var(--w7-w-bd);
+  color: #1b1b1b;
+  font: var(--w7-font);
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.toast:empty {
+  display: none;
+}
+
+.toast.ok {
+  color: #1b5e20;
+}
+
+.toast.error {
+  color: #a00000;
+}
+
+@media (max-width: 760px) {
+  body {
+    padding: 12px 8px 28px;
+  }
+
+  .app-window .window-body.has-space {
+    padding: 12px;
+  }
+
+  .app-header {
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .adapter-info {
+    max-width: none;
+    text-align: left;
+  }
+
+  .panel-head {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .field-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .status-grid {
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  }
+}
+
+</style>
+<main id="app" class="window active app-window">
+    <div class="title-bar">
+      <div class="title-bar-text">超级肥料插件 — 设置</div>
+    </div>
+    <div class="window-body has-space">
+      <header class="app-header">
+        <div>
+          <h1>超级肥料插件</h1>
+          <p id="subtitle" class="subtitle">SuperManure · 身体模拟设置</p>
+        </div>
+        <div id="adapter-info" class="adapter-info"></div>
+      </header>
+
+      <div id="connection-warning" class="connection-warning is-hidden" role="alert">
+        <span id="connection-warning-text"></span>
+        <button id="connection-retry" type="button">重试</button>
+      </div>
+
+      <section class="tabs" aria-label="超级肥料插件设置页面">
+        <menu role="tablist" aria-label="超级肥料插件页面">
+          <button role="tab" id="tab-btn-status" aria-controls="tab-status" aria-selected="true">状态</button>
+          <button role="tab" id="tab-btn-settings" aria-controls="tab-settings" aria-selected="false">设置</button>
+          <button role="tab" id="tab-btn-timeline" aria-controls="tab-timeline" aria-selected="false">时间线</button>
+          <button role="tab" id="tab-btn-presets" aria-controls="tab-presets" aria-selected="false">预设</button>
+          <button role="tab" id="tab-btn-creative" aria-controls="tab-creative" aria-selected="false">创造</button>
+        </menu>
+
+        <article role="tabpanel" id="tab-status" aria-labelledby="tab-btn-status">
+          <div class="panel-head">
+            <div>
+              <h2>实时状态</h2>
+              <p class="hint">只在宿主适配器运行期间推进。</p>
+            </div>
+            <div class="actions">
+              <button id="pause-toggle" class="js-action" type="button" disabled>暂停</button>
+              <button id="action-flush" class="js-action" type="button" disabled>冲水</button>
+              <button id="action-unblock" class="js-action" type="button" disabled>疏通厕所</button>
+            </div>
+          </div>
+          <div id="status-grid" class="status-grid"><p class="hint">正在加载…</p></div>
+          <div id="digest-details" class="digest-details"><p class="hint">正在加载餐桌与胃的详细信息…</p></div>
+          <div id="last-message" class="last-message is-hidden"></div>
+        </article>
+
+        <article role="tabpanel" id="tab-settings" aria-labelledby="tab-btn-settings" hidden>
+          <div class="panel-head">
+            <div>
+              <h2>设置</h2>
+              <p class="hint">修改会立即生效并保存；世界设置和身体设置按组排列。</p>
+            </div>
+            <div class="actions">
+              <span class="check-control">
+                <input type="checkbox" id="show-advanced">
+                <label for="show-advanced" title="隐藏高级项不会丢弃已修改的值；应用并保存时仍会提交。">显示高级项</label>
+              </span>
+              <button id="reset-form" type="button" disabled>还原</button>
+              <button id="save-settings" class="default" type="button" disabled>应用并保存</button>
+            </div>
+          </div>
+          <div id="settings-form"></div>
+        </article>
+
+        <article role="tabpanel" id="tab-timeline" aria-labelledby="tab-btn-timeline" hidden>
+          <div class="panel-head">
+            <div>
+              <h2>时间线</h2>
+              <p class="hint">按时间顺序显示，最新事件在下方；滚动到上方可查看较早事件。叙事文本不会自动生成，点击某条事件的“生成叙事”按钮才调用模型。</p>
+            </div>
+            <div class="actions">
+              <button id="timeline-refresh" type="button">刷新</button>
+            </div>
+          </div>
+          <div class="timeline-controls">
+            <div class="control-row">
+              <label for="timeline-kind">类型</label>
+              <select id="timeline-kind"><option value="">全部</option></select>
+            </div>
+            <div class="control-row">
+              <label for="timeline-limit">显示最近</label>
+              <select id="timeline-limit">
+                <option value="20">20 条</option>
+                <option value="50" selected>50 条</option>
+                <option value="100">100 条</option>
+                <option value="200">200 条</option>
+                <option value="500">500 条</option>
+                <option value="1000">1000 条</option>
+              </select>
+            </div>
+            <span class="check-control">
+              <input type="checkbox" id="timeline-auto" checked>
+              <label for="timeline-auto">自动刷新</label>
+            </span>
+            <span class="check-control">
+              <input type="checkbox" id="timeline-llm" checked>
+              <label for="timeline-llm">显示 LLM 文本</label>
+            </span>
+          </div>
+          <div id="timeline-meta" class="timeline-meta"></div>
+          <div id="timeline-error" class="timeline-error is-hidden"></div>
+          <div id="timeline-scroll" class="timeline-scroll has-scrollbar">
+            <table class="data-table">
+              <colgroup>
+                <col style="width: 12%">
+                <col style="width: 8%">
+                <col style="width: 35%">
+                <col style="width: 33%">
+                <col style="width: 12%">
+              </colgroup>
+              <thead>
+                <tr>
+                  <th scope="col">时间</th>
+                  <th scope="col">类型</th>
+                  <th scope="col">内容</th>
+                  <th scope="col">LLM 文本</th>
+                  <th scope="col">操作</th>
+                </tr>
+              </thead>
+              <tbody id="timeline-body"></tbody>
+            </table>
+          </div>
+        </article>
+
+        <article role="tabpanel" id="tab-presets" aria-labelledby="tab-btn-presets" hidden>
+          <div class="panel-head">
+            <div>
+              <h2>预设与自定义消耗物</h2>
+              <p class="hint">打开总开关后，角色会在饥饿（饱和 &lt;20，补到 ≥30）或每日 07:30 / 12:30 / 18:30 正餐（补到 ≥90）时，随机选择已勾选“允许自动选择”的消耗物并加入餐桌。</p>
+            </div>
+            <div class="actions">
+              <span class="check-control">
+                <input type="checkbox" id="auto-eat-enabled" disabled>
+                <label for="auto-eat-enabled" title="关闭后保留每种消耗物的勾选状态，但不会自动选择食物。">自动选择食物（总开关）</label>
+              </span>
+              <button id="action-append-registry" class="js-action" type="button" disabled>注册表全部加入餐桌</button>
+            </div>
+          </div>
+          <details id="custom-food-details" class="custom-food-details">
+            <summary>添加自定义食物</summary>
+            <p class="hint">自定义项只添加普通食物，不包含药品效果。每份的饱腹度、固体便量和布里斯托分类由营养六项自动折算；布里斯托不再手动填写，保存后会显示在下方预设列表的详情中。关闭“允许自动选择”后仍可手动加入餐桌。</p>
+            <div class="field-grid creative-stat-grid">
+              <div class="form-field">
+                <label class="field-label" for="custom-food-name">名称（唯一，不能与内置预设同名）</label>
+                <input type="text" id="custom-food-name" maxlength="80" autocomplete="off" placeholder="例如：蜂蜜吐司">
+              </div>
+              <div class="form-field">
+                <label class="field-label" for="custom-food-carbohydrate">碳水化合物（g/份）</label>
+                <input type="number" id="custom-food-carbohydrate" min="0" step="0.1" value="20">
+              </div>
+              <div class="form-field">
+                <label class="field-label" for="custom-food-protein">蛋白质（g/份）</label>
+                <input type="number" id="custom-food-protein" min="0" step="0.1" value="5">
+              </div>
+              <div class="form-field">
+                <label class="field-label" for="custom-food-fat">脂肪（g/份）</label>
+                <input type="number" id="custom-food-fat" min="0" step="0.1" value="3">
+              </div>
+              <div class="form-field">
+                <label class="field-label" for="custom-food-vitaminD">维生素D（μg/份）</label>
+                <input type="number" id="custom-food-vitaminD" min="0" step="0.1" value="0">
+              </div>
+              <div class="form-field">
+                <label class="field-label" for="custom-food-water">水（mL/份）</label>
+                <input type="number" id="custom-food-water" min="0" step="1" value="100">
+              </div>
+              <div class="form-field">
+                <label class="field-label" for="custom-food-fiber">膳食纤维（g/份）</label>
+                <input type="number" id="custom-food-fiber" min="0" step="0.1" value="1">
+              </div>
+            </div>
+            <h3>进食与消化参数</h3>
+            <div class="field-grid creative-token-grid">
+              <div class="form-field">
+                <label class="field-label" for="custom-food-default-slice">每份口数</label>
+                <input type="number" id="custom-food-default-slice" min="1" max="10000" step="1" value="20">
+              </div>
+              <div class="form-field">
+                <label class="field-label" for="custom-food-take-interval">每口间隔（tick）</label>
+                <input type="number" id="custom-food-take-interval" min="1" step="1" value="12">
+              </div>
+              <div class="form-field">
+                <label class="field-label" for="custom-food-digest-elapse">每口消化耗时（tick）</label>
+                <input type="number" id="custom-food-digest-elapse" min="1" step="1" value="30">
+              </div>
+              <div class="form-field">
+                <label class="field-label" for="custom-food-gas-poss">产气概率（%/份）</label>
+                <input type="number" id="custom-food-gas-poss" min="0" max="100" step="0.1" value="25">
+              </div>
+              <div class="form-field">
+                <label class="field-label" for="custom-food-gas-vol">满产气量（mL/份）</label>
+                <input type="number" id="custom-food-gas-vol" min="0" step="1" value="200">
+              </div>
+              <div class="form-field">
+                <label class="field-label" for="custom-food-urine-ratio">尿液比例（每 mL 水产生的尿液）</label>
+                <input type="number" id="custom-food-urine-ratio" min="0" step="0.01" value="0.25">
+              </div>
+            </div>
+            <div class="actions creative-actions">
+              <span class="check-control">
+                <input type="checkbox" id="custom-food-auto-select" checked>
+                <label for="custom-food-auto-select">允许自动选择</label>
+              </span>
+              <button id="custom-food-save" class="default js-action" type="button" disabled>添加自定义食物</button>
+              <button id="custom-food-cancel" type="button">清空表单</button>
+            </div>
+          </details>
+          <div id="presets"></div>
+        </article>
+
+        <article role="tabpanel" id="tab-creative" aria-labelledby="tab-btn-creative" hidden>
+          <div class="panel-head">
+            <div>
+              <h2>创造模式</h2>
+              <p class="hint">直接改写模拟内部状态，绕过正常限制；修改立即生效并保存。模拟仍在运行，数值之后仍会继续变化。</p>
+            </div>
+            <div class="actions">
+              <button id="creative-refresh" type="button">读取当前值</button>
+            </div>
+          </div>
+
+          <fieldset class="creative-group">
+            <legend>身体数值</legend>
+            <p class="hint">修改输入框后点击“应用数值修改”；只提交相对上次读取有变化的值。厕所健康只修改健康值，锁定状态在“设置 → 厕所”中独立控制。</p>
+            <div class="field-grid creative-stat-grid">
+              <div class="form-field">
+                <label class="field-label" for="creative-saturation">饱和度</label>
+                <input type="number" id="creative-saturation" data-creative-field="saturation" min="0" step="1">
+              </div>
+              <div class="form-field">
+                <label class="field-label" for="creative-bladder-capacity">膀胱容量（尿意阈值，mL）</label>
+                <input type="number" id="creative-bladder-capacity" data-creative-field="bladderCapacity" min="1" step="10">
+              </div>
+              <div class="form-field">
+                <label class="field-label" for="creative-anti-bowel">抗肠易激（0–100）</label>
+                <input type="number" id="creative-anti-bowel" data-creative-field="antiBowelSyndrome" min="0" max="100" step="0.1">
+              </div>
+              <div class="form-field">
+                <label class="field-label" for="creative-intestine-defense">肠防御</label>
+                <input type="number" id="creative-intestine-defense" data-creative-field="intestineDefense" min="0" step="0.1">
+              </div>
+              <div class="form-field">
+                <label class="field-label" for="creative-toilet-health">厕所健康（0–100）</label>
+                <input type="number" id="creative-toilet-health" data-creative-field="toiletHealth" min="0" max="100" step="0.1">
+              </div>
+            </div>
+            <div class="creative-subgroup">
+              <h3>营养素（当前体内累计量）</h3>
+              <div class="field-grid creative-stat-grid">
+                <div class="form-field">
+                  <label class="field-label" for="creative-carbohydrate">碳水化合物（g）</label>
+                  <input type="number" id="creative-carbohydrate" data-creative-field="carbohydrate" min="0" step="1">
+                </div>
+                <div class="form-field">
+                  <label class="field-label" for="creative-protein">蛋白质（g）</label>
+                  <input type="number" id="creative-protein" data-creative-field="protein" min="0" step="1">
+                </div>
+                <div class="form-field">
+                  <label class="field-label" for="creative-fat">脂肪（g）</label>
+                  <input type="number" id="creative-fat" data-creative-field="fat" min="0" step="1">
+                </div>
+                <div class="form-field">
+                  <label class="field-label" for="creative-vitamin-d">维生素D（μg）</label>
+                  <input type="number" id="creative-vitamin-d" data-creative-field="vitaminD" min="0" step="0.1">
+                </div>
+                <div class="form-field">
+                  <label class="field-label" for="creative-water">水（mL）</label>
+                  <input type="number" id="creative-water" data-creative-field="hydrogenoxide" min="0" step="1">
+                </div>
+                <div class="form-field">
+                  <label class="field-label" for="creative-fiber">膳食纤维（g）</label>
+                  <input type="number" id="creative-fiber" data-creative-field="fiber" min="0" step="1">
+                </div>
+              </div>
+            </div>
+            <div class="actions creative-actions">
+              <button id="creative-apply-stats" class="default js-action" type="button" disabled>应用数值修改</button>
+            </div>
+          </fieldset>
+
+          <fieldset class="creative-group">
+            <legend>餐桌内容</legend>
+            <div class="inline-add">
+              <div class="control-row">
+                <label for="creative-dining-preset">预设</label>
+                <select id="creative-dining-preset"></select>
+              </div>
+              <div class="control-row">
+                <label for="creative-dining-count">份数</label>
+                <input type="number" id="creative-dining-count" min="1" max="1000" step="1" value="1">
+              </div>
+              <button id="creative-add-dining" class="js-action" type="button" disabled>加入餐桌</button>
+              <button id="creative-clear-dining" class="js-action" type="button" disabled>清空餐桌</button>
+            </div>
+            <div id="creative-dining-list" class="creative-list"><p class="hint">正在加载…</p></div>
+          </fieldset>
+
+          <fieldset class="creative-group">
+            <legend>胃内容</legend>
+            <div class="inline-add">
+              <div class="control-row">
+                <label for="creative-stomach-preset">预设</label>
+                <select id="creative-stomach-preset"></select>
+              </div>
+              <div class="control-row">
+                <label for="creative-stomach-count">口数</label>
+                <input type="number" id="creative-stomach-count" min="1" max="1000" step="1" value="1">
+              </div>
+              <button id="creative-add-stomach" class="js-action" type="button" disabled>加入胃（按口）</button>
+              <button id="creative-clear-stomach" class="js-action" type="button" disabled>清空胃</button>
+            </div>
+            <div id="creative-stomach-list" class="creative-list"><p class="hint">正在加载…</p></div>
+          </fieldset>
+
+          <fieldset class="creative-group">
+            <legend>大肠内容</legend>
+            <div class="creative-subgroup">
+              <h3>添加固体粪便 token</h3>
+              <div class="field-grid creative-token-grid">
+                <div class="form-field">
+                  <label class="field-label" for="creative-stool-mass">质量（g）</label>
+                  <input type="number" id="creative-stool-mass" min="0.001" step="1" value="100">
+                </div>
+                <div class="form-field">
+                  <label class="field-label" for="creative-stool-bristol">布里斯托等级（1–7）</label>
+                  <input type="number" id="creative-stool-bristol" min="1" max="7" step="0.1" value="4.2">
+                </div>
+                <div class="form-field">
+                  <label class="field-label" for="creative-stool-fluid">含水率（%）</label>
+                  <input type="number" id="creative-stool-fluid" min="0" max="100" step="1" value="70">
+                </div>
+                <div class="form-field">
+                  <label class="field-label" for="creative-stool-skatole">粪臭素（0–100）</label>
+                  <input type="number" id="creative-stool-skatole" min="0" max="100" step="0.1" value="0">
+                </div>
+              </div>
+              <div class="actions creative-actions">
+                <button id="creative-add-stool" class="js-action" type="button" disabled>添加粪便 token</button>
+              </div>
+            </div>
+            <div class="creative-subgroup">
+              <h3>添加气体 token</h3>
+              <div class="field-grid creative-token-grid">
+                <div class="form-field">
+                  <label class="field-label" for="creative-gas-volume">体积（mL）</label>
+                  <input type="number" id="creative-gas-volume" min="0.001" step="10" value="200">
+                </div>
+                <div class="form-field">
+                  <label class="field-label" for="creative-gas-skatole">粪臭素（0–100）</label>
+                  <input type="number" id="creative-gas-skatole" min="0" max="100" step="0.1" value="0">
+                </div>
+              </div>
+              <div class="actions creative-actions">
+                <button id="creative-add-gas" class="js-action" type="button" disabled>添加气体 token</button>
+              </div>
+            </div>
+            <div id="creative-large-list" class="creative-list"><p class="hint">正在加载…</p></div>
+            <div class="actions creative-actions">
+              <button id="creative-clear-large" class="js-action" type="button" disabled>清空大肠</button>
+            </div>
+          </fieldset>
+        </article>
+      </section>
+
+      <fieldset class="danger-zone">
+        <legend>重置</legend>
+        <p class="hint">重置会清空当前档案共享身体的全部模拟状态、时间线和餐食，并从初始状态重新开始。</p>
+        <button id="action-reset" class="js-action" type="button" disabled>重置世界</button>
+      </fieldset>
+
+      <p class="app-footer">超级肥料插件 · SuperManure · 独立设置页面</p>
+    </div>
+    <div class="status-bar">
+      <p class="status-bar-field" id="status-footer-field">等待连接</p>
+      <p class="status-bar-field" id="status-updated">—</p>
+    </div>
+  </main>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+<script>
+(() => {
+  const bridge = window.maibot;
+  if (!bridge || !bridge.ready) {
+    document.body.innerHTML = '<p style="padding:16px">MaiBot WebUI 桥接未就绪，请刷新页面。</p>';
+    return;
+  }
+  const asResponse = (envelope) => {
+    // MaiBot's custom-page RPC wraps plugin @API returns as { success, result }.
+    const result = envelope && typeof envelope === 'object' && 'result' in envelope
+      ? envelope.result
+      : envelope;
+    const ok = !(result && result.ok === false);
+    return new Response(JSON.stringify(result), {
+      status: ok ? 200 : 400,
+      headers: { 'content-type': 'application/json; charset=utf-8' },
+    });
+  };
+  window.fetch = async (input, options = {}) => {
+    await bridge.ready;
+    const raw = typeof input === 'string' ? input : (input && input.url) || '/';
+    const url = new URL(raw, 'http://supermanure.local');
+    const method = String(options.method || 'GET').toUpperCase();
+    let body = options.body;
+    if (typeof body === 'string') {
+      try { body = JSON.parse(body); } catch (_) { body = {}; }
+    }
+    const path = url.pathname;
+    if (method === 'GET' && path === '/api/bootstrap') {
+      return asResponse(await bridge.query('webui_get', { path: 'bootstrap' }));
+    }
+    if (method === 'GET' && path === '/api/status') {
+      return asResponse(await bridge.query('webui_get', { path: 'status' }));
+    }
+    if (method === 'GET' && path === '/api/timeline') {
+      const params = url.searchParams;
+      const query = {};
+      for (const key of ['limit', 'offset', 'kind']) {
+        if (params.has(key)) query[key] = params.get(key);
+      }
+      if (params.has('includeLLM')) {
+        query.includeLLM = !['0', 'false'].includes(params.get('includeLLM'));
+      }
+      return asResponse(await bridge.query('webui_get', {
+        path: 'timeline',
+        queryJson: JSON.stringify(query),
+      }));
+    }
+    if (method === 'PATCH' && path === '/api/settings') {
+      const patch = body && typeof body.patch === 'object' ? body.patch : {};
+      return asResponse(await bridge.action('webui_patch', {
+        patchJson: JSON.stringify(patch),
+      }));
+    }
+    if (method === 'POST' && path === '/api/action') {
+      const action = body && typeof body.action === 'string' ? body.action : '';
+      const args = {};
+      if (body && typeof body === 'object') {
+        for (const [key, value] of Object.entries(body)) {
+          if (key !== 'action') args[key] = value;
+        }
+      }
+      return asResponse(await bridge.action('webui_action', {
+        action,
+        argsJson: JSON.stringify(args),
+      }));
+    }
+    return new Response(JSON.stringify({ ok: false, error: '未知设置接口: ' + method + ' ' + path }), {
+      status: 404,
+      headers: { 'content-type': 'application/json; charset=utf-8' },
+    });
+  };
+})();
+</script>
+<script>
+(function () {
+  'use strict';
+
+  const TAB_IDS = ['status', 'settings', 'timeline', 'presets', 'creative'];
+  const DEFAULT_TIMELINE_LIMIT = 50;
+  const CREATIVE_FIELDS = [
+    { key: 'saturation', label: '饱和度' },
+    { key: 'bladderCapacity', label: '膀胱容量' },
+    { key: 'antiBowelSyndrome', label: '抗肠易激' },
+    { key: 'intestineDefense', label: '肠防御' },
+    { key: 'toiletHealth', label: '厕所健康' },
+    { key: 'carbohydrate', label: '碳水化合物' },
+    { key: 'protein', label: '蛋白质' },
+    { key: 'fat', label: '脂肪' },
+    { key: 'vitaminD', label: '维生素D' },
+    { key: 'hydrogenoxide', label: '水' },
+    { key: 'fiber', label: '膳食纤维' },
+  ];
+  const CREATIVE_NUTRIENT_KEYS = new Set([
+    'carbohydrate', 'protein', 'fat', 'vitaminD', 'hydrogenoxide', 'fiber',
+  ]);
+  const CUSTOM_FOOD_DEFAULTS = {
+    carbohydrate: 20,
+    protein: 5,
+    fat: 3,
+    vitaminD: 0,
+    water: 100,
+    fiber: 1,
+    defaultSlice: 20,
+    takeInterval: 12,
+    digestElapse: 30,
+    gasPoss: 25,
+    gasVol: 200,
+    urineRatio: 0.25,
+  };
+
+  const state = {
+    schema: [],
+    values: {},
+    status: null,
+    presets: [],
+    info: null,
+    fieldLabels: new Map(),
+    showAdvanced: false,
+    dirty: false,
+    loaded: false,
+    actionBusy: false,
+    saving: false,
+    lastUpdatedAt: null,
+    activeTab: 'status',
+    timelineKinds: [],
+    timelineKindLabels: {},
+    creative: {
+      baseline: null,
+    },
+    timeline: {
+      events: [],
+      meta: null,
+      requestId: 0,
+      loading: false,
+      loaded: false,
+      kind: '',
+      limit: DEFAULT_TIMELINE_LIMIT,
+      includeLLM: true,
+      auto: true,
+      stickToBottom: true,
+    },
+  };
+
+  const $ = (id) => document.getElementById(id);
+
+  function el(tag, props, ...children) {
+    const node = document.createElement(tag);
+    if (props) {
+      for (const [key, value] of Object.entries(props)) {
+        if (value === null || value === undefined || value === false) continue;
+        if (key === 'className') node.className = value;
+        else if (key === 'text') node.textContent = String(value);
+        else if (key === 'data') {
+          for (const [dataKey, dataValue] of Object.entries(value)) {
+            node.dataset[dataKey] = String(dataValue);
+          }
+        } else if (key.startsWith('on') && typeof value === 'function') {
+          node.addEventListener(key.slice(2).toLowerCase(), value);
+        } else if (
+          key === 'checked'
+          || key === 'disabled'
+          || key === 'value'
+          || key === 'selected'
+          || key === 'hidden'
+        ) {
+          node[key] = value;
+        } else {
+          node.setAttribute(key, String(value));
+        }
+      }
+    }
+    for (const child of children.flat()) {
+      if (child === null || child === undefined || child === false) continue;
+      node.append(child.nodeType ? child : document.createTextNode(String(child)));
+    }
+    return node;
+  }
+
+  function clear(node) {
+    while (node.firstChild) node.removeChild(node.firstChild);
+  }
+
+  async function api(path, options) {
+    const response = await fetch(path, options);
+    const contentType = response.headers.get('content-type') || '';
+    const body = contentType.includes('application/json') ? await response.json() : await response.text();
+    if (!response.ok) {
+      const error = new Error(
+        body && typeof body === 'object'
+          ? (body.error || (body.errors && body.errors.map((item) => `${item.field}: ${item.message}`).join('；')) || body.message)
+          : String(body),
+      );
+      error.status = response.status;
+      error.body = body;
+      throw error;
+    }
+    return body;
+  }
+
+  let toastTimer = null;
+
+  function toast(message, kind) {
+    const node = $('toast');
+    node.textContent = message || '';
+    node.className = `toast${kind ? ` ${kind}` : ''}`;
+    if (toastTimer) {
+      clearTimeout(toastTimer);
+      toastTimer = null;
+    }
+    if (message && kind !== 'error') {
+      toastTimer = setTimeout(() => {
+        $('toast').textContent = '';
+        $('toast').className = 'toast';
+        toastTimer = null;
+      }, 12000);
+    }
+  }
+
+  const AUTH_WARNING = '访问令牌已失效或已更换，请重新运行 /supermanure-settings 获取新的设置页面链接。';
+
+  function showConnectionWarning(message) {
+    $('connection-warning-text').textContent = message;
+    $('connection-warning').classList.remove('is-hidden');
+  }
+
+  function hideConnectionWarning() {
+    $('connection-warning').classList.add('is-hidden');
+  }
+
+  function setFooterStatus(text) {
+    const node = $('status-footer-field');
+    if (node) node.textContent = text;
+  }
+
+  function applyActionState() {
+    const disabled = !state.loaded || state.actionBusy || state.saving;
+    document.querySelectorAll('.js-action').forEach((button) => {
+      button.disabled = disabled;
+    });
+    const pause = $('pause-toggle');
+    if (pause) pause.disabled = disabled || !state.status;
+    const masterAutoEat = $('auto-eat-enabled');
+    if (masterAutoEat) masterAutoEat.disabled = disabled;
+  }
+
+  function setFormDisabled(disabled) {
+    document.querySelectorAll('#settings-form input, #settings-form select, #settings-form textarea')
+      .forEach((node) => { node.disabled = disabled; });
+  }
+
+  function clearFieldError(wrapper) {
+    if (!wrapper) return;
+    wrapper.classList.remove('invalid');
+    const errorNode = wrapper.querySelector('.field-error');
+    if (errorNode) errorNode.remove();
+    wrapper.querySelectorAll('input, select, textarea').forEach((control) => {
+      control.removeAttribute('aria-invalid');
+      control.removeAttribute('aria-describedby');
+    });
+  }
+
+  function clearAllFieldErrors() {
+    document.querySelectorAll('#settings-form .form-field')
+      .forEach((wrapper) => clearFieldError(wrapper));
+  }
+
+  function formatNumber(value, digits) {
+    const number = Number(value);
+    if (!Number.isFinite(number)) return '—';
+    return number.toFixed(digits === undefined ? 0 : digits);
+  }
+
+  function formatDayTime(day, dayTick) {
+    const total = Math.max(0, Math.floor(Number(dayTick) || 0));
+    const hours = Math.floor(total / 3600);
+    const minutes = Math.floor((total % 3600) / 60);
+    const seconds = total % 60;
+    const pad = (n) => String(n).padStart(2, '0');
+    return `第 ${Number(day || 0) + 1} 天 ${pad(hours)}:${pad(minutes)}:${pad(seconds)}`;
+  }
+
+  function formatEventTime(event) {
+    if (typeof event.timestamp === 'string' && event.timestamp) return event.timestamp;
+    const total = Math.max(0, Math.floor(Number(event.tick) || 0));
+    const day = Math.floor(total / 86400) + 1;
+    const rest = total % 86400;
+    const pad = (n) => String(n).padStart(2, '0');
+    return `第${day}天 ${pad(Math.floor(rest / 3600))}:${pad(Math.floor((rest % 3600) / 60))}:${pad(rest % 60)}`;
+  }
+
+  function fieldSlug(fieldId) {
+    return String(fieldId).replace(/[^a-zA-Z0-9_-]/g, '-');
+  }
+
+  function progressBarElement(baseClass, percent, extraClass, label) {
+    const clamped = Math.max(0, Math.min(100, Number(percent) || 0));
+    return el('div', {
+      role: 'progressbar',
+      className: `${baseClass}${extraClass ? ` ${extraClass}` : ''}`,
+      'aria-valuemin': '0',
+      'aria-valuemax': '100',
+      'aria-valuenow': String(Math.round(clamped)),
+      ...(label ? { 'aria-label': label } : {}),
+    }, el('div', { style: `width:${clamped.toFixed(1)}%` }));
+  }
+
+  function statCard(label, value, detail, options) {
+    const opts = options || {};
+    const children = [
+      el('div', { className: 'stat-label', text: label }),
+      el('div', { className: 'stat-value', text: value }),
+    ];
+    if (detail) children.push(el('div', { className: 'stat-detail', text: detail }));
+    if (typeof opts.progress === 'number') {
+      const clamped = Math.max(0, Math.min(100, opts.progress));
+      children.push(progressBarElement('stat-progress', clamped, opts.warn ? 'error' : ''));
+    }
+    return el('div', { className: `stat${opts.className ? ` ${opts.className}` : ''}` }, children);
+  }
+
+  function renderAdapterInfo() {
+    const node = $('adapter-info');
+    clear(node);
+    const info = state.info || {};
+    const adapter = info.adapter || {};
+    const parts = [];
+    if (adapter.runtime) parts.push(String(adapter.runtime));
+    if (adapter.version) parts.push(`v${adapter.version}`);
+    if (parts.length > 0) node.textContent = parts.join(' · ');
+    if (info.title) document.title = `${info.title} — 设置`;
+    const subtitle = $('subtitle');
+    if (info.description) subtitle.textContent = info.description;
+  }
+
+  function renderStatus() {
+    const status = state.status;
+    const grid = $('status-grid');
+    clear(grid);
+    if (!status || !status.body) {
+      grid.append(el('div', { className: 'hint', text: state.loaded ? '暂无状态数据。' : '正在加载…' }));
+      renderDigestDetails(null);
+      renderCreativeLists(null);
+      return;
+    }
+    const body = status.body;
+    const world = status.world || {};
+    const toilet = body.toilet;
+    const solidPercent = body.defecationReflact > 0
+      ? (body.solidMass / body.defecationReflact) * 100
+      : 0;
+    const bladderPercent = body.urinaryBladderReflact > 0
+      ? (body.urination / body.urinaryBladderReflact) * 100
+      : 0;
+    const toiletPercent = toilet ? toilet.health : 0;
+    const cards = [
+      statCard('身体', body.name, formatDayTime(body.day, body.dayTick)),
+      statCard('世界时钟', `${formatNumber(world.elapsed)} tick`, `TPS ${formatNumber(world.tps)} · 叙事按需生成`),
+      statCard('饱和度', formatNumber(body.saturation, 1), `${body.inToilet ? '在厕所' : '不在厕所'}${typeof body.autoEatTarget === 'number' ? ` · 自动进餐目标 ≥${formatNumber(body.autoEatTarget, 0)}` : ''}`, {
+        progress: Math.min(100, body.saturation),
+      }),
+      statCard('大肠固体', `${formatNumber(body.solidMass, 1)} g`, `便意阈值 ${formatNumber(body.defecationReflact)} g · ${body.solidTokenCount} token`, {
+        progress: solidPercent,
+        warn: solidPercent >= 100,
+      }),
+      statCard('膀胱', `${formatNumber(body.urination, 1)} mL`, `尿意阈值 ${formatNumber(body.urinaryBladderReflact)} mL`, {
+        progress: bladderPercent,
+        warn: bladderPercent >= 100,
+      }),
+      statCard('抗肠易激', formatNumber(body.antiBowelSyndrome, 1), `肠防御 ${formatNumber(body.intestineDefense, 2)}`),
+      statCard('厕所', toilet ? (toilet.locked ? '已堵塞' : '可用') : '无', toilet
+        ? `健康 ${formatNumber(toilet.health, 1)}/100 · 臭味 ${formatNumber(toilet.stink, 1)}`
+        : '已被移除', {
+        progress: toiletPercent,
+        warn: toilet ? toilet.locked : false,
+      }),
+      statCard('时间线', `${body.timelineCount} 条`, body.currentEating ? `正在吃：${body.currentEating}` : `餐桌 ${body.diningCount} 份 · 胃 ${body.stomachCount} 口`),
+    ];
+    if (status.paused) {
+      cards.unshift(statCard('运行状态', '已暂停', '仅在本次运行有效；点击“继续”恢复推进', { className: 'stat-paused' }));
+    }
+    for (const card of cards) grid.append(card);
+
+    const pauseButton = $('pause-toggle');
+    pauseButton.textContent = status.paused ? '继续' : '暂停';
+
+    const lastMessage = $('last-message');
+    const text = body.lastGenerationError
+      ? `最近叙事失败：${body.lastGenerationError}`
+      : (body.lastMessage ? `最近叙事：${body.lastMessage}` : '');
+    if (text) {
+      lastMessage.textContent = text;
+      lastMessage.classList.remove('is-hidden');
+    } else {
+      lastMessage.classList.add('is-hidden');
+      lastMessage.textContent = '';
+    }
+    if (state.loaded && state.lastUpdatedAt) {
+      $('status-updated').textContent = `上次更新 ${state.lastUpdatedAt.toLocaleTimeString()}`;
+    }
+    renderDigestDetails(status);
+    renderCreativeLists(status);
+    syncLiveStatusValues(status);
+  }
+
+  function syncLiveStatusValues(status) {
+    if (state.activeTab !== 'settings' || state.dirty || state.saving || state.actionBusy) return;
+    const liveLocked = status?.body?.toilet?.locked;
+    if (typeof liveLocked !== 'boolean') return;
+    const control = document.querySelector('#settings-form [data-field="toilet.locked"]');
+    if (control instanceof HTMLInputElement && control.type === 'checkbox' && control.checked !== liveLocked) {
+      control.checked = liveLocked;
+      state.values['toilet.locked'] = liveLocked;
+    }
+  }
+
+  function renderDigestDetails(status) {
+    const container = $('digest-details');
+    if (!container) return;
+    const previousScroll = {};
+    container.querySelectorAll('[data-digest-scroll]').forEach((node) => {
+      previousScroll[node.dataset.digestScroll] = {
+        top: node.scrollTop,
+        left: node.scrollLeft,
+      };
+    });
+    clear(container);
+    if (!status || !status.body) {
+      container.append(el('p', { className: 'hint', text: '暂无餐桌与胃的详细信息。' }));
+      return;
+    }
+    const body = status.body;
+    const tps = Number(status.world?.tps) > 0 ? Number(status.world.tps) : 20;
+    const dining = Array.isArray(body.diningTable) ? body.diningTable : [];
+    const stomach = Array.isArray(body.stomach) ? body.stomach : [];
+    const kindLabel = (kind) => (
+      kind === 'glycerin' || kind === 'lactulose' || kind === 'montmorillonite' ? '药品' : '食物'
+    );
+    const durationText = (ticks) => {
+      const count = Math.max(0, Number(ticks) || 0);
+      return `${formatNumber(count)} tick（约 ${formatNumber(count / tps, 1)} 秒）`;
+    };
+
+    const diningBox = el('fieldset', { className: 'digest-box' });
+    diningBox.append(el('legend', { text: `餐桌（${dining.length} 份）` }));
+    if (dining.length === 0) {
+      diningBox.append(el('p', { className: 'hint', text: '餐桌是空的。' }));
+    } else {
+      const table = el('table', { className: 'data-table' });
+      table.append(el('thead', null, el('tr', null,
+        el('th', { scope: 'col', text: '#' }),
+        el('th', { scope: 'col', text: '名称' }),
+        el('th', { scope: 'col', text: '用餐进度' }),
+        el('th', { scope: 'col', text: '状态' }),
+      )));
+      const tbody = el('tbody');
+      dining.forEach((item, index) => {
+        const total = Math.max(1, Number(item.defaultSlice) || 0);
+        const remaining = Math.max(0, Number(item.slice) || 0);
+        const eaten = Math.max(0, total - remaining);
+        const eatenPercent = (eaten / total) * 100;
+        const active = Boolean(item.active);
+        let stateText = '排队中';
+        if (active) {
+          const nextBite = Number(item.nextBiteIn) || 0;
+          stateText = nextBite <= 0 ? '正在吃 · 即将吃下一口' : `正在吃 · 下一口还需 ${durationText(nextBite)}`;
+        }
+        const stateLines = [el('div', { text: stateText })];
+        if (active) {
+          stateLines.push(el('div', {
+            className: 'hint',
+            text: `每口间隔 ${formatNumber(item.takeInterval)} tick · 每口消化 ${formatNumber(item.digestElapse)} tick`,
+          }));
+        }
+        tbody.append(el('tr', null,
+          el('td', { text: String(index + 1) }),
+          el('td', null,
+            el('div', { text: item.displayName || '—' }),
+            el('div', { className: 'hint', text: kindLabel(item.kind) }),
+          ),
+          el('td', null,
+            el('div', { text: `已吃 ${formatNumber(eaten)} / ${formatNumber(total)} 口 · 剩余 ${formatNumber(remaining)} 口` }),
+            progressBarElement('digest-progress', eatenPercent, '', '已吃进度'),
+          ),
+          el('td', null, stateLines),
+        ));
+      });
+      table.append(tbody);
+      diningBox.append(el('div', {
+        className: 'table-scroll has-scrollbar digest-table-scroll',
+        data: { digestScroll: 'dining' },
+      }, table));
+    }
+
+    const stomachBox = el('fieldset', { className: 'digest-box' });
+    stomachBox.append(el('legend', { text: `胃（${stomach.length} 口待消化）` }));
+    if (stomach.length === 0) {
+      stomachBox.append(el('p', { className: 'hint', text: '胃是空的。' }));
+    } else {
+      const table = el('table', { className: 'data-table' });
+      table.append(el('thead', null, el('tr', null,
+        el('th', { scope: 'col', text: '#' }),
+        el('th', { scope: 'col', text: '名称' }),
+        el('th', { scope: 'col', text: '口次' }),
+        el('th', { scope: 'col', text: '消化进度' }),
+        el('th', { scope: 'col', text: '状态' }),
+      )));
+      const tbody = el('tbody');
+      stomach.forEach((item, index) => {
+        const active = Boolean(item.active);
+        const progress = Math.max(0, Math.min(100, Number(item.digestProgress) || 0));
+        let stateText = '等待消化';
+        if (active) {
+          const remainingTicks = item.digestRemainingTicks;
+          stateText = remainingTicks === null || remainingTicks === undefined
+            ? '消化中'
+            : `消化中 · 还需 ${durationText(remainingTicks)}`;
+        } else {
+          stateText = `等待消化 · 约 ${durationText(item.digestElapse)}`;
+        }
+        tbody.append(el('tr', { className: active ? 'digest-active-row' : '' },
+          el('td', { text: String(index + 1) }),
+          el('td', null,
+            el('div', { text: item.displayName || '—' }),
+            el('div', { className: 'hint', text: kindLabel(item.kind) }),
+          ),
+          el('td', { text: `第 ${formatNumber(item.bite)} / ${formatNumber(item.defaultSlice)} 口` }),
+          el('td', null,
+            el('div', { text: `${formatNumber(progress, 1)}%` }),
+            progressBarElement('digest-progress', progress, active ? '' : 'paused', '消化进度'),
+          ),
+          el('td', { text: stateText }),
+        ));
+      });
+      table.append(tbody);
+      stomachBox.append(el('div', {
+        className: 'table-scroll has-scrollbar digest-table-scroll',
+        data: { digestScroll: 'stomach' },
+      }, table));
+    }
+
+    container.append(el('div', { className: 'digest-grid' }, diningBox, stomachBox));
+    container.querySelectorAll('[data-digest-scroll]').forEach((node) => {
+      const previous = previousScroll[node.dataset.digestScroll];
+      if (!previous) return;
+      node.scrollTop = previous.top;
+      node.scrollLeft = previous.left;
+    });
+  }
+
+  function creativeValueFromStatus(status, key) {
+    const body = status?.body;
+    if (!body) return null;
+    if (key === 'saturation') return typeof body.saturation === 'number' ? body.saturation : null;
+    if (key === 'bladderCapacity') {
+      return typeof body.urinaryBladderReflact === 'number' ? body.urinaryBladderReflact : null;
+    }
+    if (key === 'antiBowelSyndrome') {
+      return typeof body.antiBowelSyndrome === 'number' ? body.antiBowelSyndrome : null;
+    }
+    if (key === 'intestineDefense') {
+      return typeof body.intestineDefense === 'number' ? body.intestineDefense : null;
+    }
+    if (key === 'toiletHealth') {
+      return body.toilet && typeof body.toilet.health === 'number' ? body.toilet.health : null;
+    }
+    if (CREATIVE_NUTRIENT_KEYS.has(key)) {
+      const value = body.nutrition?.[key];
+      return typeof value === 'number' ? value : null;
+    }
+    return null;
+  }
+
+  function formatInputNumber(value) {
+    const number = Number(value);
+    if (!Number.isFinite(number)) return '';
+    return String(Number(number.toFixed(4)));
+  }
+
+  function syncCreativeInputsFromStatus(status) {
+    if (!status || !status.body) return;
+    const baseline = {};
+    for (const field of CREATIVE_FIELDS) {
+      const value = creativeValueFromStatus(status, field.key);
+      const control = document.querySelector(`[data-creative-field="${field.key}"]`);
+      if (control) control.value = value === null ? '' : formatInputNumber(value);
+      if (value !== null) baseline[field.key] = value;
+    }
+    state.creative.baseline = baseline;
+  }
+
+  function readCreativeInputValues() {
+    const values = {};
+    document.querySelectorAll('[data-creative-field]').forEach((node) => {
+      const raw = node.value.trim();
+      values[node.dataset.creativeField] = raw === '' ? null : Number(raw);
+    });
+    return values;
+  }
+
+  function creativeNumbersEqual(a, b) {
+    return Number.isFinite(a) && Number.isFinite(b) && Math.abs(a - b) < 1e-9;
+  }
+
+  function creativeInputsDifferFromBaseline() {
+    const baseline = state.creative.baseline;
+    if (!baseline) return false;
+    const current = readCreativeInputValues();
+    return CREATIVE_FIELDS.some((field) => {
+      const value = current[field.key];
+      if (value === null || value === undefined) return false;
+      if (!Number.isFinite(value)) return true;
+      const previous = baseline[field.key];
+      return typeof previous === 'number' && !creativeNumbersEqual(value, previous);
+    });
+  }
+
+  function readCreativeNumber(id, label) {
+    const node = $(id);
+    const raw = node ? node.value.trim() : '';
+    const value = raw === '' ? Number.NaN : Number(raw);
+    if (!Number.isFinite(value)) {
+      toast(`${label}必须是数字。`, 'error');
+      if (node) node.focus();
+      return null;
+    }
+    return value;
+  }
+
+  function readCreativeCount(id, label) {
+    const node = $(id);
+    const value = node ? Number(node.value) : Number.NaN;
+    if (!Number.isInteger(value) || value < 1 || value > 1000) {
+      toast(`${label}必须是 1–1000 的整数。`, 'error');
+      if (node) node.focus();
+      return null;
+    }
+    return value;
+  }
+
+  async function applyCreativeStats() {
+    if (state.actionBusy || state.saving || !state.loaded) return;
+    const current = readCreativeInputValues();
+    const baseline = state.creative.baseline || {};
+    const patch = {};
+    for (const field of CREATIVE_FIELDS) {
+      const value = current[field.key];
+      if (!Number.isFinite(value)) {
+        toast(`${field.label}必须是数字。`, 'error');
+        const control = document.querySelector(`[data-creative-field="${field.key}"]`);
+        if (control) control.focus();
+        return;
+      }
+      const previous = baseline[field.key];
+      if (typeof previous === 'number' && creativeNumbersEqual(value, previous)) continue;
+      patch[field.key] = value;
+    }
+    if (Object.keys(patch).length === 0) {
+      toast('没有修改。', '');
+      return;
+    }
+    const result = await doAction(
+      'creative',
+      { type: 'set', values: patch },
+      `已应用 ${Object.keys(patch).length} 项身体数值。`,
+    );
+    if (result) syncCreativeInputsFromStatus(state.status);
+  }
+
+  function populateCreativePresets() {
+    for (const id of ['creative-dining-preset', 'creative-stomach-preset']) {
+      const select = $(id);
+      if (!select) continue;
+      const previous = select.value;
+      clear(select);
+      for (const preset of state.presets) {
+        select.append(el('option', {
+          value: preset.name,
+          text: preset.displayName || preset.name,
+        }));
+      }
+      if (state.presets.some((preset) => preset.name === previous)) select.value = previous;
+    }
+  }
+
+  async function addCreativePreset(target) {
+    const isDining = target === 'diningTable';
+    const preset = $(isDining ? 'creative-dining-preset' : 'creative-stomach-preset')?.value;
+    if (!preset) {
+      toast('请先选择预设。', 'error');
+      return;
+    }
+    const count = readCreativeCount(
+      isDining ? 'creative-dining-count' : 'creative-stomach-count',
+      isDining ? '份数' : '口数',
+    );
+    if (count === null) return;
+    await doAction(
+      'creative',
+      { type: 'add', target, preset, count },
+      `已向${isDining ? '餐桌' : '胃'}加入 ${count} ${isDining ? '份' : '口'}「${preset}」。`,
+    );
+  }
+
+  async function addCreativeStoolToken() {
+    const mass = readCreativeNumber('creative-stool-mass', '质量');
+    if (mass === null) return;
+    const bristol = readCreativeNumber('creative-stool-bristol', '布里斯托等级');
+    if (bristol === null) return;
+    const fluidP = readCreativeNumber('creative-stool-fluid', '含水率');
+    if (fluidP === null) return;
+    const skatole = readCreativeNumber('creative-stool-skatole', '粪臭素');
+    if (skatole === null) return;
+    await doAction(
+      'creative',
+      { type: 'addToken', kind: 'solid', mass, bristol, fluidP, skatole },
+      '已向大肠添加固体 token。',
+    );
+  }
+
+  async function addCreativeGasToken() {
+    const volume = readCreativeNumber('creative-gas-volume', '体积');
+    if (volume === null) return;
+    const skatole = readCreativeNumber('creative-gas-skatole', '粪臭素');
+    if (skatole === null) return;
+    await doAction(
+      'creative',
+      { type: 'addToken', kind: 'gas', volume, skatole },
+      '已向大肠添加气体 token。',
+    );
+  }
+
+  function removeCreativeItem(target, index, key, label) {
+    void doAction(
+      'creative',
+      { type: 'remove', target, index, expected: key },
+      `已删除${label}。`,
+    );
+  }
+
+  function clearCreativeTarget(target, label) {
+    if (!window.confirm(`确定要清空${label}吗？`)) return;
+    void doAction('creative', { type: 'clear', target }, `已清空${label}。`);
+  }
+
+  function renderCreativeTable(container, listName, headers, rows, emptyMessage) {
+    clear(container);
+    if (rows.length === 0) {
+      container.append(el('p', { className: 'hint', text: emptyMessage }));
+      return;
+    }
+    const table = el('table', { className: 'data-table' });
+    table.append(el('thead', null, el('tr', null,
+      ...headers.map((header) => el('th', { scope: 'col', text: header })),
+    )));
+    table.append(el('tbody', null, rows));
+    container.append(el('div', {
+      className: 'table-scroll has-scrollbar creative-list-scroll',
+      data: { creativeList: listName },
+    }, table));
+  }
+
+  function renderCreativeLists(status) {
+    const root = $('tab-creative');
+    if (!root) return;
+    const previousScroll = {};
+    root.querySelectorAll('[data-creative-list]').forEach((node) => {
+      previousScroll[node.dataset.creativeList] = {
+        top: node.scrollTop,
+        left: node.scrollLeft,
+      };
+    });
+
+    const diningContainer = $('creative-dining-list');
+    const stomachContainer = $('creative-stomach-list');
+    const largeContainer = $('creative-large-list');
+    const body = status?.body;
+    const dining = Array.isArray(body?.diningTable) ? body.diningTable : [];
+    const stomach = Array.isArray(body?.stomach) ? body.stomach : [];
+    const large = Array.isArray(body?.largeIntestine) ? body.largeIntestine : [];
+
+    const diningRows = dining.map((item, index) => {
+      const total = Math.max(1, Number(item.defaultSlice) || 0);
+      const remaining = Math.max(0, Number(item.slice) || 0);
+      const eaten = Math.max(0, total - remaining);
+      return el('tr', null,
+        el('td', { text: String(index + 1) }),
+        el('td', null,
+          el('div', { text: item.displayName || '—' }),
+          el('div', { className: 'hint', text: item.active ? '正在吃' : '排队中' }),
+        ),
+        el('td', { text: `已吃 ${formatNumber(eaten)} / ${formatNumber(total)} 口 · 剩余 ${formatNumber(remaining)} 口` }),
+        el('td', null, el('button', {
+          type: 'button',
+          className: 'js-action',
+          text: '删除',
+          onClick: () => removeCreativeItem(
+            'diningTable',
+            index,
+            item.key,
+            `餐桌的「${item.displayName || '该项'}」`,
+          ),
+        })),
+      );
+    });
+    renderCreativeTable(
+      diningContainer,
+      'dining',
+      ['#', '名称', '用餐进度', '操作'],
+      diningRows,
+      '餐桌是空的。',
+    );
+
+    const stomachRows = stomach.map((item, index) => {
+      const progress = Math.max(0, Math.min(100, Number(item.digestProgress) || 0));
+      return el('tr', null,
+        el('td', { text: String(index + 1) }),
+        el('td', null,
+          el('div', { text: item.displayName || '—' }),
+          el('div', { className: 'hint', text: item.active ? '消化中' : '等待消化' }),
+        ),
+        el('td', { text: `第 ${formatNumber(item.bite)} / ${formatNumber(item.defaultSlice)} 口` }),
+        el('td', { text: `${formatNumber(progress, 1)}%` }),
+        el('td', null, el('button', {
+          type: 'button',
+          className: 'js-action',
+          text: '删除',
+          onClick: () => removeCreativeItem(
+            'stomach',
+            index,
+            item.key,
+            `胃内的「${item.displayName || '该项'}」`,
+          ),
+        })),
+      );
+    });
+    renderCreativeTable(
+      stomachContainer,
+      'stomach',
+      ['#', '名称', '口次', '消化进度', '操作'],
+      stomachRows,
+      '胃是空的。',
+    );
+
+    const largeRows = large.map((token, index) => {
+      const isGas = Boolean(token.isGas);
+      const amount = isGas
+        ? `${formatNumber(token.vol)} mL`
+        : `${formatNumber(token.mess)} g`;
+      const details = isGas
+        ? `粪臭素 ${formatNumber(token.skatole)}`
+        : `布里斯托 ${formatNumber(token.bristolStoolScale / 100, 2)} 级 · 含水 ${formatNumber(token.fluidP)}% · 粪臭素 ${formatNumber(token.skatole)}`;
+      return el('tr', null,
+        el('td', { text: String(index + 1) }),
+        el('td', { text: isGas ? '气体' : '固体' }),
+        el('td', { text: amount }),
+        el('td', { text: details }),
+        el('td', null, el('button', {
+          type: 'button',
+          className: 'js-action',
+          text: '删除',
+          onClick: () => removeCreativeItem(
+            'largeIntestine',
+            index,
+            token.key,
+            `大肠的${isGas ? '气体' : '固体'} token`,
+          ),
+        })),
+      );
+    });
+    renderCreativeTable(
+      largeContainer,
+      'large',
+      ['#', '类型', '数量', '详情', '操作'],
+      largeRows,
+      '大肠是空的。',
+    );
+
+    root.querySelectorAll('[data-creative-list]').forEach((node) => {
+      const previous = previousScroll[node.dataset.creativeList];
+      if (!previous) return;
+      node.scrollTop = previous.top;
+      node.scrollLeft = previous.left;
+    });
+    applyActionState();
+  }
+
+  function fieldInput(field, value, controlId) {
+    if (field.type === 'boolean') {
+      return el('input', {
+        type: 'checkbox',
+        id: controlId,
+        checked: Boolean(value),
+        data: { field: field.id, kind: 'boolean' },
+      });
+    }
+    if (field.type === 'enum') {
+      const select = el('select', {
+        id: controlId,
+        data: { field: field.id, kind: 'enum' },
+      });
+      for (const option of field.options || []) {
+        select.append(el('option', {
+          value: option.value,
+          selected: option.value === value,
+          text: option.label,
+        }));
+      }
+      return select;
+    }
+    if (field.type === 'string') {
+      const isLong = (field.maxLength || 0) >= 200;
+      return el(isLong ? 'textarea' : 'input', {
+        type: isLong ? undefined : 'text',
+        id: controlId,
+        maxlength: field.maxLength,
+        value: value === null || value === undefined ? '' : String(value),
+        data: { field: field.id, kind: 'string' },
+      });
+    }
+    return el('input', {
+      type: 'number',
+      id: controlId,
+      min: field.min,
+      max: field.max,
+      step: field.step === undefined ? 'any' : field.step,
+      value: value === null || value === undefined ? '' : String(value),
+      data: { field: field.id, kind: 'number' },
+    });
+  }
+
+  function renderForm() {
+    const container = $('settings-form');
+    clear(container);
+    for (const group of state.schema) {
+      const fields = [];
+      for (const field of group.fields || []) {
+        const controlId = `field-${fieldSlug(field.id)}`;
+        const control = fieldInput(field, state.values[field.id], controlId);
+        const labelText = el('label', {
+          for: controlId,
+          className: field.type === 'boolean' ? undefined : 'field-label',
+        },
+          el('span', { text: field.label }),
+          field.unit ? el('span', { className: 'field-unit', text: ` (${field.unit})` }) : null,
+        );
+        const wrapper = el('div', {
+          className: [
+            'form-field',
+            field.type === 'boolean' ? 'form-field-inline' : '',
+            field.wide ? 'field-wide' : '',
+            field.advanced ? 'advanced' : '',
+            field.advanced && !state.showAdvanced ? 'is-hidden' : '',
+          ].filter(Boolean).join(' '),
+          data: { fieldWrapper: field.id },
+        });
+        if (field.type === 'boolean') {
+          wrapper.append(control, labelText);
+        } else {
+          wrapper.append(labelText);
+        }
+        if (field.description) {
+          wrapper.append(el('p', { className: 'field-desc', text: field.description }));
+        }
+        if (field.type !== 'boolean') wrapper.append(control);
+        fields.push(wrapper);
+      }
+      container.append(el('fieldset', { className: 'settings-group' },
+        el('legend', { text: group.title }),
+        group.description ? el('p', { className: 'group-desc', text: group.description }) : null,
+        el('div', { className: 'field-grid' }, fields),
+      ));
+    }
+    container.querySelectorAll('input, select, textarea').forEach((node) => {
+      const onChanged = () => {
+        clearFieldError(node.closest('.form-field'));
+        updateDirty();
+      };
+      node.addEventListener('input', onChanged);
+      node.addEventListener('change', onChanged);
+    });
+    updateDirty();
+  }
+
+  function readFormValues() {
+    const values = {};
+    document.querySelectorAll('#settings-form [data-field]').forEach((node) => {
+      const fieldId = node.dataset.field;
+      const kind = node.dataset.kind;
+      let value;
+      if (kind === 'boolean') value = node.checked;
+      else if (kind === 'number') value = node.value === '' ? null : Number(node.value);
+      else value = node.value;
+      values[fieldId] = value;
+    });
+    return values;
+  }
+
+  function valuesEqual(a, b) {
+    if (a === b) return true;
+    if (a === null || a === undefined || b === null || b === undefined) return false;
+    if (typeof a === 'number' && typeof b === 'number') return Math.abs(a - b) < 1e-9;
+    return String(a) === String(b);
+  }
+
+  function updateDirty() {
+    const current = readFormValues();
+    let dirty = false;
+    for (const [key, value] of Object.entries(current)) {
+      if (!valuesEqual(value, state.values[key])) {
+        dirty = true;
+        break;
+      }
+    }
+    state.dirty = dirty;
+    const disabled = state.saving || state.actionBusy || !state.loaded || !dirty;
+    $('save-settings').disabled = disabled;
+    $('reset-form').disabled = disabled;
+  }
+
+  function findFieldWrapper(fieldId) {
+    return Array.from(document.querySelectorAll('#settings-form [data-field-wrapper]'))
+      .find((node) => node.dataset.fieldWrapper === fieldId) || null;
+  }
+
+  function renderPresets() {
+    const container = $('presets');
+    clear(container);
+    if (!state.presets || state.presets.length === 0) {
+      container.append(el('p', { className: 'hint', text: '暂无预设。' }));
+      return;
+    }
+    const table = el('table', { className: 'data-table' });
+    table.append(el('colgroup', null,
+      el('col', { style: 'width:16%' }),
+      el('col', { style: 'width:8%' }),
+      el('col', { style: 'width:50%' }),
+      el('col', { style: 'width:9%' }),
+      el('col', { style: 'width:17%' }),
+    ));
+    table.append(el('thead', null,
+      el('tr', null,
+        el('th', { scope: 'col', text: '名称' }),
+        el('th', { scope: 'col', text: '类型' }),
+        el('th', { scope: 'col', text: '详情' }),
+        el('th', { scope: 'col', text: '允许自动选择' }),
+        el('th', { scope: 'col', text: '操作' }),
+      ),
+    ));
+    const tbody = el('tbody');
+    for (const [index, preset] of state.presets.entries()) {
+      const kindLabel = preset.kind === 'glycerin' || preset.kind === 'lactulose' || preset.kind === 'montmorillonite'
+        ? '药品' : (preset.source === 'custom' ? '自定义食物' : '食物');
+      const details = [];
+      details.push(el('div', { text: preset.nutritionText }));
+      if (preset.effect) {
+        details.push(el('div', { className: 'hint', text: `效果：${preset.effect}` }));
+      } else {
+        details.push(el('div', {
+          className: 'hint',
+          text: `固体 ${formatNumber(preset.solidMass, 1)}g · 预计布里斯托 ${formatNumber(preset.bristolStoolScale / 100, 2)} 级 · 产气 ${formatNumber(preset.gasPoss, 0)}% / ${formatNumber(preset.gasVolume, 0)}mL · 尿 ${formatNumber(preset.urine, 0)}mL`,
+        }));
+      }
+      details.push(el('div', {
+        className: 'hint',
+        text: `${preset.slice} 口 · 每口间隔 ${preset.takeInterval} tick · 消化 ${preset.digestElapse} tick`,
+      }));
+      const rowActions = [
+        el('button', {
+          type: 'button',
+          className: 'js-action',
+          text: '加入餐桌 1 份',
+          onClick: () => doAction('eat', { preset: preset.name, count: 1 }, `已向餐桌加入「${preset.displayName}」。`),
+        }),
+      ];
+      if (preset.source === 'custom') {
+        rowActions.push(el('button', {
+          type: 'button',
+          className: 'js-action',
+          text: '删除',
+          onClick: () => removeCustomFood(preset),
+        }));
+      }
+      const autoSelectId = `preset-auto-select-${index}`;
+      tbody.append(el('tr', null,
+        el('td', null, el('strong', { text: preset.displayName }), preset.source === 'custom' ? el('div', { className: 'hint', text: '自定义' }) : null),
+        el('td', { text: kindLabel }),
+        el('td', null, details),
+        el('td', { className: 'preset-auto' }, el('span', { className: 'check-control' },
+          el('input', {
+            id: autoSelectId,
+            type: 'checkbox',
+            checked: Boolean(preset.autoSelect),
+            'aria-label': `允许自动选择 ${preset.displayName}`,
+            onChange: (event) => togglePresetAutoSelect(preset, event.target),
+          }),
+          el('label', {
+            for: autoSelectId,
+            'aria-label': `允许自动选择 ${preset.displayName}`,
+            title: `允许自动选择 ${preset.displayName}`,
+          }),
+        )),
+        el('td', null, el('div', { className: 'preset-actions' }, rowActions)),
+      ));
+    }
+    table.append(tbody);
+    container.append(el('div', { className: 'table-scroll has-scrollbar' }, table));
+    applyActionState();
+  }
+
+  function resetCustomFoodForm() {
+    $('custom-food-name').value = '';
+    const numeric = [
+      ['custom-food-carbohydrate', 'carbohydrate'],
+      ['custom-food-protein', 'protein'],
+      ['custom-food-fat', 'fat'],
+      ['custom-food-vitaminD', 'vitaminD'],
+      ['custom-food-water', 'water'],
+      ['custom-food-fiber', 'fiber'],
+      ['custom-food-default-slice', 'defaultSlice'],
+      ['custom-food-take-interval', 'takeInterval'],
+      ['custom-food-digest-elapse', 'digestElapse'],
+      ['custom-food-gas-poss', 'gasPoss'],
+      ['custom-food-gas-vol', 'gasVol'],
+      ['custom-food-urine-ratio', 'urineRatio'],
+    ];
+    for (const [id, key] of numeric) $(id).value = String(CUSTOM_FOOD_DEFAULTS[key]);
+    $('custom-food-auto-select').checked = true;
+  }
+
+  function syncAutoEatEnabledControls() {
+    const enabled = state.values['world.autoEatEnabled'] !== false;
+    const master = $('auto-eat-enabled');
+    if (master) master.checked = enabled;
+    const formControl = document.querySelector('#settings-form [data-field="world.autoEatEnabled"]');
+    if (formControl instanceof HTMLInputElement && formControl.type === 'checkbox') {
+      formControl.checked = enabled;
+    }
+  }
+
+  async function toggleAutoEatEnabled(checkbox) {
+    if (state.actionBusy || state.saving || !state.loaded) {
+      checkbox.checked = !checkbox.checked;
+      return;
+    }
+    const enabled = checkbox.checked;
+    checkbox.disabled = true;
+    try {
+      const result = await api('/api/settings', {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Supermanure-Request': '1',
+        },
+        body: JSON.stringify({ patch: { 'world.autoEatEnabled': enabled } }),
+      });
+      if (result.ok === false) {
+        const detail = Array.isArray(result.errors)
+          ? result.errors.map((item) => `${item.field}: ${item.message}`).join('；')
+          : '设置未应用';
+        throw new Error(detail);
+      }
+      state.values = result.values || {
+        ...state.values,
+        'world.autoEatEnabled': enabled,
+      };
+      syncAutoEatEnabledControls();
+      toast(`已${enabled ? '开启' : '关闭'}自动选择食物。`, 'ok');
+    } catch (error) {
+      checkbox.checked = !enabled;
+      if (error.status === 401) showConnectionWarning(AUTH_WARNING);
+      toast(error.message || String(error), 'error');
+    } finally {
+      applyActionState();
+    }
+  }
+
+  function readCustomFoodNumber(id, label) {
+    const raw = $(id).value.trim();
+    if (raw === '') throw new Error(`${label}不能为空。`);
+    const value = Number(raw);
+    if (!Number.isFinite(value)) throw new Error(`${label}必须是数字。`);
+    return value;
+  }
+
+  async function saveCustomFood() {
+    try {
+      const name = $('custom-food-name').value.trim();
+      if (name === '') throw new Error('请填写自定义食物名称。');
+      const custom = {
+        displayName: name,
+        nutrition: {
+          carbohydrate: readCustomFoodNumber('custom-food-carbohydrate', '碳水化合物'),
+          protein: readCustomFoodNumber('custom-food-protein', '蛋白质'),
+          fat: readCustomFoodNumber('custom-food-fat', '脂肪'),
+          vitaminD: readCustomFoodNumber('custom-food-vitaminD', '维生素D'),
+          hydrogenoxide: readCustomFoodNumber('custom-food-water', '水'),
+          fiber: readCustomFoodNumber('custom-food-fiber', '膳食纤维'),
+        },
+        defaultSlice: readCustomFoodNumber('custom-food-default-slice', '每份口数'),
+        takeInterval: readCustomFoodNumber('custom-food-take-interval', '每口间隔'),
+        digestElapse: readCustomFoodNumber('custom-food-digest-elapse', '每口消化耗时'),
+        gasPoss: readCustomFoodNumber('custom-food-gas-poss', '产气概率'),
+        gasVol: readCustomFoodNumber('custom-food-gas-vol', '满产气量'),
+        urineRatio: readCustomFoodNumber('custom-food-urine-ratio', '尿液比例'),
+        autoSelect: $('custom-food-auto-select').checked,
+      };
+      const result = await doAction(
+        'save_custom_consumable',
+        { custom },
+        `已添加自定义食物「${name}」。`,
+      );
+      if (!result) return;
+      resetCustomFoodForm();
+      const details = $('custom-food-details');
+      if (details) details.open = false;
+    } catch (error) {
+      toast(error.message || String(error), 'error');
+    }
+  }
+
+  async function togglePresetAutoSelect(preset, checkbox) {
+    const enabled = checkbox.checked;
+    const result = await doAction(
+      'set_auto_select',
+      { name: preset.name, enabled },
+      `已${enabled ? '允许' : '禁止'}自动选择「${preset.displayName}」。`,
+    );
+    if (!result) checkbox.checked = !enabled;
+  }
+
+  async function removeCustomFood(preset) {
+    if (!window.confirm(`确定删除自定义食物「${preset.displayName}」吗？已加入餐桌或消化道的内容不受影响。`)) return;
+    await doAction(
+      'delete_custom_consumable',
+      { name: preset.name },
+      `已删除自定义食物「${preset.displayName}」。`,
+    );
+  }
+
+  function populateTimelineKinds() {
+    const select = $('timeline-kind');
+    if (!select) return;
+    clear(select);
+    select.append(el('option', { value: '', text: '全部' }));
+    for (const item of state.timelineKinds) {
+      select.append(el('option', { value: item.value, text: item.label }));
+    }
+    select.value = state.timeline.kind || '';
+  }
+
+  function setTimelineError(error) {
+    const box = $('timeline-error');
+    clear(box);
+    if (!error) {
+      box.classList.add('is-hidden');
+      return;
+    }
+    box.classList.remove('is-hidden');
+    box.append(
+      el('span', {
+        text: error.status === 401
+          ? AUTH_WARNING
+          : `时间线加载失败：${error.message || String(error)}`,
+      }),
+      el('button', {
+        type: 'button',
+        text: '重试',
+        onClick: () => refreshTimeline({ initial: !state.timeline.loaded }),
+      }),
+    );
+  }
+
+  function renderTimeline(options) {
+    const opts = options || {};
+    const tbody = $('timeline-body');
+    clear(tbody);
+    const events = state.timeline.events || [];
+    const hasFilter = Boolean(state.timeline.kind);
+    if (events.length === 0) {
+      tbody.append(el('tr', null, el('td', {
+        colspan: '5',
+        className: 'hint',
+        text: hasFilter ? '没有符合当前筛选条件的事件。' : '暂无事件。',
+      })));
+    } else {
+      for (const event of events) {
+        const label = event.label
+          || state.timelineKindLabels[event.kind]
+          || event.kind
+          || '—';
+        const llmChildren = [];
+        if (!state.timeline.includeLLM) {
+          llmChildren.push('—');
+        } else if (event.llmError) {
+          llmChildren.push(el('span', { className: 'llm-error', text: `失败：${event.llmError}` }));
+        } else if (event.llmText) {
+          llmChildren.push(event.llmText);
+        } else if (event.llmPending) {
+          llmChildren.push(el('span', { className: 'llm-pending', text: '生成中…' }));
+        } else {
+          llmChildren.push('—');
+        }
+        const pending = Boolean(event.llmPending);
+        const actionLabel = pending
+          ? '生成中…'
+          : (event.llmError ? '重试' : (event.llmText ? '重新生成' : '生成叙事'));
+        const actionButton = el('button', {
+          type: 'button',
+          className: pending ? undefined : 'js-action timeline-generate',
+          disabled: pending,
+          text: actionLabel,
+          onClick: () => requestTimelineNarration(event.id),
+        });
+        tbody.append(el('tr', null,
+          el('td', { className: 'timeline-time', text: formatEventTime(event) }),
+          el('td', { className: 'timeline-kind', text: label }),
+          el('td', { text: event.text || '（无文本）' }),
+          el('td', null, llmChildren),
+          el('td', { className: 'timeline-action' }, actionButton),
+        ));
+      }
+    }
+
+    const meta = state.timeline.meta;
+    const metaNode = $('timeline-meta');
+    if (meta) {
+      const parts = [`共 ${formatNumber(meta.total)} 条事件`];
+      if (hasFilter) parts.push(`当前筛选 ${formatNumber(meta.filteredTotal)} 条`);
+      parts.push(`正在显示 ${events.length} 条`);
+      if (meta.dropped > 0) parts.push(`已滚动丢弃最早的 ${formatNumber(meta.dropped)} 条`);
+      if (meta.maxEvents) parts.push(`上限 ${formatNumber(meta.maxEvents)} 条`);
+      metaNode.textContent = parts.join(' · ');
+    } else {
+      metaNode.textContent = '';
+    }
+
+    const scroller = $('timeline-scroll');
+    if (opts.initial || state.timeline.stickToBottom) {
+      requestAnimationFrame(() => {
+        scroller.scrollTop = scroller.scrollHeight;
+      });
+    }
+    applyActionState();
+  }
+
+  async function requestTimelineNarration(eventId) {
+    if (state.actionBusy || state.saving || !state.loaded) return;
+    const result = await doAction('narrate', { eventId }, '已请求生成叙事文本。');
+    if (!result) return;
+    await refreshTimeline({ initial: false });
+  }
+
+  async function refreshTimeline(options) {
+    const opts = options || {};
+    const timeline = state.timeline;
+    const requestId = ++timeline.requestId;
+    timeline.loading = true;
+    setTimelineError(null);
+    if (opts.initial && !timeline.loaded) {
+      $('timeline-meta').textContent = '正在读取时间线…';
+    }
+    const params = new URLSearchParams();
+    params.set('limit', String(timeline.limit));
+    if (timeline.kind) params.set('kind', timeline.kind);
+    if (!timeline.includeLLM) params.set('includeLLM', '0');
+    try {
+      const data = await api(`/api/timeline?${params.toString()}`);
+      if (requestId !== timeline.requestId) return;
+      timeline.events = Array.isArray(data.events) ? data.events : [];
+      timeline.meta = data;
+      timeline.loaded = true;
+      timeline.loading = false;
+      if (data.kindLabels && Object.keys(data.kindLabels).length > 0) {
+        state.timelineKindLabels = Object.assign({}, state.timelineKindLabels, data.kindLabels);
+        if (!state.timelineKinds || state.timelineKinds.length === 0) {
+          state.timelineKinds = Object.entries(data.kindLabels).map(([value, label]) => ({ value, label }));
+          populateTimelineKinds();
+        }
+      }
+      setTimelineError(null);
+      renderTimeline({ initial: Boolean(opts.initial) });
+    } catch (error) {
+      if (requestId !== timeline.requestId) return;
+      timeline.loading = false;
+      if (error.status === 401) showConnectionWarning(AUTH_WARNING);
+      setTimelineError(error);
+      if (!timeline.loaded) {
+        clear($('timeline-body'));
+        $('timeline-meta').textContent = '时间线加载失败';
+      }
+    }
+  }
+
+  function tabIdFromButton(button) {
+    const controls = button.getAttribute('aria-controls') || '';
+    return controls.startsWith('tab-') ? controls.slice(4) : 'status';
+  }
+
+  function tabIdFromHash() {
+    const hash = window.location.hash.replace(/^#/, '');
+    if (!hash.startsWith('view-')) return null;
+    const id = hash.slice('view-'.length);
+    return TAB_IDS.includes(id) ? id : null;
+  }
+
+  function rememberTab(tabId) {
+    const hash = `#view-${tabId}`;
+    if (window.location.hash === hash) return;
+    window.history.replaceState(null, '', hash);
+  }
+
+  function setActiveTab(tabId) {
+    if (!TAB_IDS.includes(tabId)) tabId = 'status';
+    state.activeTab = tabId;
+    const buttons = Array.from(document.querySelectorAll('#app [role="tab"]'));
+    for (const button of buttons) {
+      const id = tabIdFromButton(button);
+      const selected = id === tabId;
+      button.setAttribute('aria-selected', selected ? 'true' : 'false');
+      button.tabIndex = selected ? 0 : -1;
+      const panel = document.getElementById(`tab-${id}`);
+      if (panel) panel.hidden = !selected;
+    }
+    if (tabId === 'timeline') {
+      refreshTimeline({ initial: true });
+    }
+    if (tabId === 'creative') {
+      syncCreativeInputsFromStatus(state.status);
+    }
+  }
+
+  function initTabs() {
+    const buttons = Array.from(document.querySelectorAll('#app [role="tab"]'));
+    for (const button of buttons) {
+      button.addEventListener('click', () => {
+        const tabId = tabIdFromButton(button);
+        setActiveTab(tabId);
+        rememberTab(tabId);
+      });
+      button.addEventListener('keydown', (event) => {
+        const current = buttons.indexOf(button);
+        let next = current;
+        if (event.key === 'ArrowRight' || event.key === 'ArrowDown') next = (current + 1) % buttons.length;
+        else if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') next = (current - 1 + buttons.length) % buttons.length;
+        else if (event.key === 'Home') next = 0;
+        else if (event.key === 'End') next = buttons.length - 1;
+        else return;
+        event.preventDefault();
+        const target = buttons[next];
+        target.focus();
+        const tabId = tabIdFromButton(target);
+        setActiveTab(tabId);
+        rememberTab(tabId);
+      });
+    }
+    window.addEventListener('hashchange', () => {
+      const tabId = tabIdFromHash();
+      if (tabId && tabId !== state.activeTab) setActiveTab(tabId);
+    });
+    setActiveTab(tabIdFromHash() || 'status');
+  }
+
+  let pollingStarted = false;
+
+  function ensurePolling() {
+    if (pollingStarted) return;
+    pollingStarted = true;
+    setInterval(() => {
+      refreshStatus();
+      if (state.activeTab === 'timeline' && state.timeline.auto) {
+        refreshTimeline({ initial: false });
+      }
+    }, 2000);
+  }
+
+  async function refreshStatus() {
+    try {
+      const status = await api('/api/status');
+      state.status = status;
+      state.lastUpdatedAt = new Date();
+      hideConnectionWarning();
+      renderStatus();
+      applyActionState();
+      setFooterStatus('已连接 · 超级肥料插件');
+    } catch (error) {
+      setFooterStatus('连接中断');
+      const last = state.lastUpdatedAt ? state.lastUpdatedAt.toLocaleTimeString() : '未知';
+      if (error.status === 401) {
+        showConnectionWarning(AUTH_WARNING);
+      } else {
+        showConnectionWarning(`与设置服务器的连接已中断（最后更新：${last}）。正在自动重试…`);
+      }
+    }
+  }
+
+  async function loadBootstrap() {
+    const data = await api('/api/bootstrap');
+    state.schema = [
+      ...(data.schema || []),
+      ...(data.adapterSchema || []),
+    ];
+    state.values = {
+      ...(data.values || {}),
+      ...(data.adapterValues || {}),
+    };
+    state.status = data.status || null;
+    state.presets = data.presets || [];
+    state.info = data.info || null;
+    state.timelineKinds = Array.isArray(data.timelineKinds) ? data.timelineKinds : [];
+    state.timelineKindLabels = {};
+    for (const item of state.timelineKinds) state.timelineKindLabels[item.value] = item.label;
+    state.fieldLabels = new Map();
+    for (const group of state.schema) {
+      for (const field of group.fields || []) {
+        state.fieldLabels.set(field.id, field.label);
+      }
+    }
+    state.loaded = true;
+    state.lastUpdatedAt = new Date();
+    hideConnectionWarning();
+    renderAdapterInfo();
+    renderStatus();
+    renderForm();
+    syncAutoEatEnabledControls();
+    renderPresets();
+    populateCreativePresets();
+    syncCreativeInputsFromStatus(state.status);
+    populateTimelineKinds();
+    applyActionState();
+    setFooterStatus('已连接 · 超级肥料插件');
+  }
+
+  async function doAction(action, args, successMessage) {
+    if (state.actionBusy || state.saving || !state.loaded) return null;
+    state.actionBusy = true;
+    applyActionState();
+    updateDirty();
+    toast('正在执行…', '');
+    try {
+      const result = await api('/api/action', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Supermanure-Request': '1',
+        },
+        body: JSON.stringify(Object.assign({ action }, args || {})),
+      });
+      if (result.status) {
+        state.status = result.status;
+        state.lastUpdatedAt = new Date();
+        hideConnectionWarning();
+        renderStatus();
+      } else {
+        await refreshStatus();
+      }
+      if (result.data && Array.isArray(result.data.presets)) {
+        state.presets = result.data.presets;
+        renderPresets();
+        populateCreativePresets();
+      }
+      applyActionState();
+      toast(successMessage || result.message || '完成。', 'ok');
+      return result;
+    } catch (error) {
+      if (error.status === 401) showConnectionWarning(AUTH_WARNING);
+      toast(error.message || String(error), 'error');
+      return null;
+    } finally {
+      state.actionBusy = false;
+      applyActionState();
+      updateDirty();
+    }
+  }
+
+  async function saveSettings() {
+    if (state.saving || state.actionBusy) return;
+    const current = readFormValues();
+    const patch = {};
+    for (const [key, value] of Object.entries(current)) {
+      if (!valuesEqual(value, state.values[key])) patch[key] = value;
+    }
+    if (Object.keys(patch).length === 0) {
+      toast('没有修改。', '');
+      return;
+    }
+    clearAllFieldErrors();
+    state.saving = true;
+    updateDirty();
+    applyActionState();
+    setFormDisabled(true);
+    const saveButton = $('save-settings');
+    saveButton.textContent = '保存中…';
+    toast('正在保存…', '');
+    try {
+      const result = await api('/api/settings', {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Supermanure-Request': '1',
+        },
+        body: JSON.stringify({ patch }),
+      });
+      state.values = result.values || state.values;
+      state.saving = false;
+      applyActionState();
+      setFormDisabled(false);
+      saveButton.textContent = '应用并保存';
+      await refreshStatus();
+      renderForm();
+      syncAutoEatEnabledControls();
+      const firstControl = document.querySelector('#settings-form input, #settings-form select, #settings-form textarea');
+      if (firstControl) firstControl.focus({ preventScroll: true });
+      toast(`已应用并保存（${(result.applied || []).length} 项）。`, 'ok');
+    } catch (error) {
+      state.saving = false;
+      applyActionState();
+      setFormDisabled(false);
+      saveButton.textContent = '应用并保存';
+      if (error.body && Array.isArray(error.body.errors)) {
+        const messages = [];
+        let firstInvalidWrapper = null;
+        let revealHidden = false;
+        for (const item of error.body.errors) {
+          const label = state.fieldLabels.get(item.field) || item.field;
+          messages.push(`${label}：${item.message}`);
+          const wrapper = findFieldWrapper(item.field);
+          if (wrapper) {
+            if (!firstInvalidWrapper) firstInvalidWrapper = wrapper;
+            if (wrapper.classList.contains('advanced') && wrapper.classList.contains('is-hidden')) {
+              revealHidden = true;
+            }
+            wrapper.classList.add('invalid');
+            const control = wrapper.querySelector('input, select, textarea');
+            let errorNode = wrapper.querySelector('.field-error');
+            if (!errorNode) {
+              errorNode = el('span', { className: 'field-error' });
+              wrapper.append(errorNode);
+            }
+            errorNode.id = `error-${fieldSlug(item.field)}`;
+            errorNode.textContent = item.message;
+            if (control) {
+              control.setAttribute('aria-invalid', 'true');
+              control.setAttribute('aria-describedby', errorNode.id);
+            }
+          }
+        }
+        if (revealHidden) {
+          state.showAdvanced = true;
+          const toggle = $('show-advanced');
+          if (toggle) toggle.checked = true;
+          document.querySelectorAll('#settings-form .form-field.advanced')
+            .forEach((node) => node.classList.remove('is-hidden'));
+        }
+        toast(messages.join('\n'), 'error');
+        if (firstInvalidWrapper) {
+          firstInvalidWrapper.scrollIntoView({ block: 'center', behavior: 'smooth' });
+          const control = firstInvalidWrapper.querySelector('input, select, textarea');
+          if (control) control.focus({ preventScroll: true });
+        }
+      } else {
+        toast(error.message || String(error), 'error');
+        if (error.status === 401) showConnectionWarning(AUTH_WARNING);
+      }
+      updateDirty();
+    }
+  }
+
+  async function retryConnection() {
+    toast('正在重试…', '');
+    if (state.loaded) {
+      await refreshStatus();
+      if (state.activeTab === 'timeline') {
+        await refreshTimeline({ initial: !state.timeline.loaded });
+      }
+      return;
+    }
+    try {
+      await loadBootstrap();
+      ensurePolling();
+      if (state.activeTab === 'timeline') refreshTimeline({ initial: true });
+    } catch (error) {
+      if (error.status === 401) {
+        showConnectionWarning(AUTH_WARNING);
+      } else {
+        showConnectionWarning(`连接失败：${error.message || String(error)}`);
+      }
+    }
+  }
+
+  function bindUi() {
+    $('save-settings').addEventListener('click', saveSettings);
+    $('reset-form').addEventListener('click', () => {
+      renderForm();
+      syncAutoEatEnabledControls();
+      toast('已还原未应用的修改。', '');
+    });
+    $('show-advanced').addEventListener('change', (event) => {
+      state.showAdvanced = event.target.checked;
+      document.querySelectorAll('#settings-form .form-field.advanced').forEach((node) => {
+        node.classList.toggle('is-hidden', !state.showAdvanced);
+      });
+    });
+    $('pause-toggle').addEventListener('click', () => {
+      if (!state.status) return;
+      const action = state.status.paused ? 'resume' : 'pause';
+      doAction(
+        action,
+        {},
+        action === 'pause' ? '已暂停推进（仅本次运行有效）。' : '已继续推进。',
+      );
+    });
+    $('action-flush').addEventListener('click', () => {
+      doAction('flush', {});
+    });
+    $('action-unblock').addEventListener('click', () => {
+      doAction('unblock', {});
+    });
+    $('action-append-registry').addEventListener('click', () => {
+      doAction('append_registry', {});
+    });
+    $('action-reset').addEventListener('click', () => {
+      if (!window.confirm('确定要重置世界吗？当前全部身体状态、时间线和餐食都会被清空；未保存的设置修改也会丢失。')) return;
+      doAction('reset', {}, '已重置世界。').then((result) => {
+        if (!result) return;
+        state.timeline.loaded = false;
+        state.timeline.events = [];
+        state.timeline.meta = null;
+        state.timeline.stickToBottom = true;
+        loadBootstrap()
+          .then(() => {
+            if (state.activeTab === 'timeline') refreshTimeline({ initial: true });
+          })
+          .catch((error) => {
+            toast(`刷新设置失败：${error.message || String(error)}`, 'error');
+            if (error.status === 401) showConnectionWarning(AUTH_WARNING);
+          });
+      });
+    });
+    $('connection-retry').addEventListener('click', retryConnection);
+
+    $('timeline-kind').addEventListener('change', (event) => {
+      state.timeline.kind = event.target.value;
+      state.timeline.stickToBottom = true;
+      refreshTimeline({ initial: true });
+    });
+    $('timeline-limit').addEventListener('change', (event) => {
+      state.timeline.limit = Number(event.target.value) || DEFAULT_TIMELINE_LIMIT;
+      state.timeline.stickToBottom = true;
+      refreshTimeline({ initial: true });
+    });
+    $('timeline-auto').addEventListener('change', (event) => {
+      state.timeline.auto = event.target.checked;
+    });
+    $('timeline-llm').addEventListener('change', (event) => {
+      state.timeline.includeLLM = event.target.checked;
+      state.timeline.stickToBottom = true;
+      refreshTimeline({ initial: true });
+    });
+    $('timeline-refresh').addEventListener('click', () => {
+      refreshTimeline({ initial: false });
+    });
+    $('timeline-scroll').addEventListener('scroll', () => {
+      const scroller = $('timeline-scroll');
+      state.timeline.stickToBottom = scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight < 48;
+    });
+
+    $('creative-refresh').addEventListener('click', () => {
+      if (!state.status || !state.status.body) {
+        toast('状态尚未加载。', 'error');
+        return;
+      }
+      syncCreativeInputsFromStatus(state.status);
+      toast('已读取当前身体数值。', 'ok');
+    });
+    $('creative-apply-stats').addEventListener('click', applyCreativeStats);
+    $('creative-add-dining').addEventListener('click', () => addCreativePreset('diningTable'));
+    $('creative-add-stomach').addEventListener('click', () => addCreativePreset('stomach'));
+    $('creative-add-stool').addEventListener('click', addCreativeStoolToken);
+    $('creative-add-gas').addEventListener('click', addCreativeGasToken);
+    $('creative-clear-dining').addEventListener('click', () => clearCreativeTarget('diningTable', '餐桌'));
+    $('creative-clear-stomach').addEventListener('click', () => clearCreativeTarget('stomach', '胃'));
+    $('creative-clear-large').addEventListener('click', () => clearCreativeTarget('largeIntestine', '大肠'));
+    $('custom-food-save').addEventListener('click', saveCustomFood);
+    $('custom-food-cancel').addEventListener('click', () => {
+      resetCustomFoodForm();
+      toast('已清空自定义食物表单。', '');
+    });
+    $('auto-eat-enabled').addEventListener('change', (event) => {
+      toggleAutoEatEnabled(event.target);
+    });
+
+    window.addEventListener('beforeunload', (event) => {
+      if (!state.dirty && !creativeInputsDifferFromBaseline()) return;
+      event.preventDefault();
+      event.returnValue = '';
+    });
+    document.addEventListener('keydown', (event) => {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 's') {
+        if (!$('save-settings').disabled) {
+          event.preventDefault();
+          saveSettings();
+        }
+      }
+    });
+    initTabs();
+  }
+
+  async function boot() {
+    bindUi();
+    applyActionState();
+    const form = $('settings-form');
+    clear(form);
+    form.append(el('p', { className: 'hint', text: '正在加载设置…' }));
+    try {
+      await loadBootstrap();
+      ensurePolling();
+    } catch (error) {
+      if (error.status === 401) {
+        showConnectionWarning(AUTH_WARNING);
+      } else {
+        showConnectionWarning(`加载设置失败：${error.message || String(error)}。可点击“重试”。`);
+      }
+      const formNode = $('settings-form');
+      clear(formNode);
+      formNode.append(el('p', { className: 'hint', text: '设置加载失败，请点击上方“重试”。' }));
+      toast(`加载失败：${error.message || String(error)}`, 'error');
+    }
+  }
+
+  boot();
+})();
+
+</script>

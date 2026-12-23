@@ -1,0 +1,20 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "supermanure-settings-server-py"
+version = "0.1.0"
+description = "Python port of @supermanure/settings-server: standalone local WebUI and HTTP API for SuperManure-compatible simulation backends"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = ["supermanure-core-py>=0.1.0"]
+
+[tool.setuptools]
+# This project root *is* the package directory (settings_server_py/__init__.py, ...).
+packages = ["settings_server_py"]
+package-dir = { settings_server_py = "." }
+include-package-data = false
+
+[tool.setuptools.package-data]
+settings_server_py = ["ui/*"]

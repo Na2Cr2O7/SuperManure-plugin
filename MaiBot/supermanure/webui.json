@@ -1,0 +1,65 @@
+{
+  "schema_version": 2,
+  "required_capabilities": [
+    "custom_pages",
+    "structured_arguments"
+  ],
+  "pages": [
+    {
+      "id": "settings",
+      "mode": "custom",
+      "title": "超级肥料插件 · 设置",
+      "description": "内嵌完整 SuperManure 7.css 设置界面（状态、设置、时间线、预设、创造）。",
+      "icon": "puzzle",
+      "entry": "views/embedded.html",
+      "layout": "viewport",
+      "queries": {
+        "webui_get": {
+          "api": "webui_get",
+          "version": "1",
+          "parameters": {
+            "path": {
+              "type": "string",
+              "required": true,
+              "max_length": 64
+            },
+            "queryJson": {
+              "type": "string",
+              "required": false,
+              "max_length": 16384
+            }
+          }
+        }
+      },
+      "actions": {
+        "webui_patch": {
+          "api": "webui_patch",
+          "version": "1",
+          "parameters": {
+            "patchJson": {
+              "type": "string",
+              "required": true,
+              "max_length": 65536
+            }
+          }
+        },
+        "webui_action": {
+          "api": "webui_action",
+          "version": "1",
+          "parameters": {
+            "action": {
+              "type": "string",
+              "required": true,
+              "max_length": 64
+            },
+            "argsJson": {
+              "type": "string",
+              "required": false,
+              "max_length": 65536
+            }
+          }
+        }
+      }
+    }
+  ]
+}

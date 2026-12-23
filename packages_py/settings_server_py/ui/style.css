@@ -4,6 +4,42 @@
   --app-muted: #516a80;
 }
 
+/* 宿主（如 MaiBot 深色主题）可能设置 color-scheme: dark 或内联 colorScheme，
+   会把输入框文字和下拉项渲染成深色底/白色文字。此页面固定为浅色表单控件。 */
+html {
+  color-scheme: light !important;
+}
+
+input,
+textarea,
+select,
+option,
+optgroup,
+button {
+  color-scheme: light !important;
+}
+
+input[type="text"],
+input[type="number"],
+input[type="password"],
+input[type="email"],
+input[type="url"],
+textarea {
+  color: #1b1b1b;
+  background-color: #fff;
+}
+
+select:not([multiple]),
+option,
+optgroup {
+  color: #1b1b1b;
+}
+
+option,
+optgroup {
+  background-color: #fff;
+}
+
 html {
   min-height: 100%;
 }

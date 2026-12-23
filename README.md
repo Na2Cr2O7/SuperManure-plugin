@@ -3,7 +3,7 @@
 
 
 一个以 tick 驱动的消化道/排泄模拟原型：食物进入餐桌 → 逐口进食 → 胃内 FIFO 消化 → 大肠内产气、失水、产粪臭素、整理与排出 → 厕所/失禁/冲水结算。所有状态都由数值驱动。
-具有跨 Agent 框架复用的组件(普惠众Agent?)，并提供 DeepSeek Harness（DSH）、OpenCode、AstrBot 适配插件，以及独立的 LiveMCP 服务端与 ManureCopilot Agent 宿主。原原型位于 `.\Origin\superManure`，本仓库不修改它。
+具有跨 Agent 框架复用的组件(普惠众Agent?)，并提供 DeepSeek Harness（DSH）、OpenCode、AstrBot、MaiBot 适配插件，以及独立的 LiveMCP 服务端与 ManureCopilot Agent 宿主。原原型位于 `.\Origin\superManure`，本仓库不修改它。
 > **潜在的"工作场所不宜"提示:** 
 > 使用LLM生成文本时可能出现NSFW的结果。
 >
@@ -33,6 +33,8 @@
 
 - **AstrBot 适配**：`AstrBot/` 是 AstrBot v4.30.5 插件（`main.py` 继承 `Star`，`runtime.py` 承载框架无关运行时），直接复用 `packages_py/core_py` 与 `packages_py/settings_server_py`。安装时把插件文件复制到 `AstrBot/AstrBot/data/plugins/supermanure/`；插件默认启用并注册 15 个 `/supermanure*` 命令与 `supermanure` FunctionTool。插件专属设置（`config.schema.json`）提供启用推进、`叙事模型`（`select_provider`）、`叙事人格`（`select_persona`）、`叙事最大输出`（整数 tokens，默认 1024，范围 64–32768）、设置页端口与数据目录；叙事默认跟随 AstrBot 当前默认对话模型与默认人格，也可在设置页“叙事模型与人格（AstrBot 适配器）”分组中单独选择，生成时把所选人格提示词与叙事系统提示词组合后发送。每次叙事请求携带“叙事最大输出”：因 `max-tokens` 被截断会自动提高上限重试（最多 3 次，达到 32768 上限即停止），仍截断则报错且不保存半截文本。`supermanure` 工具包含全部 core 操作（含 `save_custom_consumable` / `delete_custom_consumable` / `set_auto_select` 与创造模式六大营养素调整），每次主会话 `on_llm_request` 会把角色状态快照与常驻提醒注入 `system_prompt`。WebUI 侧边栏的“超级肥料插件”页面展示状态摘要、暂停/恢复/保存/重置按钮，并引导复制独立设置页链接（受插件页 iframe 沙箱限制不能直接打开新标签页）。在 WebUI 保存插件配置会热重载插件并保留世界快照与设置令牌。详见 [AstrBot/README.md](AstrBot/README.md)
 
+- **MaiBot 适配**：`MaiBot/supermanure/` 是 MaiBot SDK v2 插件（`_manifest.json` + `plugin.py` + `runtime.py`），自包含内嵌 `packages_py/core_py` 与 `packages_py/settings_server_py`。安装到实例目录 `bots/<id>/plugins/supermanure/` 后即自动注册 14 个 `/supermanure*` 命令、`supermanure` LLM 工具、`maisaka.replyer.before_request` 角色状态注入 Hook 与惰性叙事（走 `ctx.llm.generate`，默认 `utils` 任务）。新建世界时把 MaiBot `bot.nickname` 作为角色名、`personality.personality` 作为人设描述（已自定义人设不会被覆盖）；提供 `[plugin] enabled`、`[simulation] enabled`（推进开关）、`[persona] sync_from_maibot`、`[persona] inject_role_state` 开关，设置页「MaiBot 适配器设置」分组亦可实时调整。**内嵌设置 WebUI**：MaiBot 控制台「插件扩展 → 超级肥料插件 · 设置」通过 `webui.json` 自定义页直接渲染完整 7.css 设置界面（`views/embedded.html` 内联 UI 资源并以 `fetch` 桥接 `window.maibot.query/action`，绕开 iframe 沙箱的同源/CSP 限制），同时保留 38471 独立设置页。详见 [MaiBot/supermanure/README.md](MaiBot/supermanure/README.md)。
+
 - **LiveMCP 独立服务端**：`LiveMCP/` 是独立的 TypeScript MCP 服务端（不依赖任何 Agent 框架），单进程持有 World、推进 tick、执行叙事并启动本地设置 WebUI，浏览器直连该设置页。MCP 接口提供 `supermanure`（全部 17 项 core 操作）、`role_state`、`narrate` 工具与 `supermanure://role-state` 资源；支持 stdio 与 Streamable HTTP 两种传输（HTTP 端口默认 38470，设置页默认 38472 以避开 DSH 占用的 38471）。叙事走 OpenAI 兼容 chat completions，配置从 `config.json` 每次请求前热重载（apiKey/model/endpoint/maxTokens，key 不进入日志与 API）；HTTP 模式每个会话一个独立 server/transport 实例，可安全断开重连。**上下文注入**：MCP 协议无每轮请求前钩子，故只提供可拉取的 `role_state` 工具与 resource，不自动前置注入。详见 [LiveMCP/README.md](LiveMCP/README.md)。
 
 - **ManureCopilot 独立 Agent 宿主**：`ManureCopilot/` 是独立的 TypeScript AI Agent 宿主（不依赖任何 Agent 框架），单进程持有 World、推进 tick、持久化、执行惰性叙事并启动本地设置 WebUI（默认 `127.0.0.1:38500`，设置页默认 38471、端口顺延）。提供 React + assistant-ui 聊天页（按提供商分组的多模型下拉、图片附件、工具调用过程可见）、服务端角色状态注入与 `supermanure` 工具 Agent loop（≤8 轮工具回灌、重复调用熔断）；叙事走自带 SSE 客户端副本，配置每次请求前热重载、截断自动翻倍重试并写回时间线 `llmText`。配置支持多提供商 × 多模型（`providers[]` + `active`，各提供商独立 endpoint/apiKey/models），密钥不进入前端、日志与 API。对外还提供 OpenAI 兼容端口 `GET /v1/models`、`POST /v1/chat/completions`（流式/非流式、`serverToken` Bearer 鉴权、三态 `externalMode`、`provider/model` 路由），标准 OpenAI SDK 将 `baseURL` 设为 `http://127.0.0.1:38500/v1` 即可接入。详见 [ManureCopilot/README.md](ManureCopilot/README.md)。
@@ -53,6 +55,7 @@
 | `Deepseek Harness` | DSH 插件包：工具、斜杠命令、定时推进、状态持久化、DSH LLM 叙事、设置页面入口、客户端设置区链接和命令结果浮层。 |
 | `OpenCode` | OpenCode V2 适配插件包：`Plugin.define` 入口、`supermanure` 工具与斜杠命令、定时推进、状态持久化、OpenCode 无状态文本生成叙事、设置页面入口与叙事模型选择。 |
 | `AstrBot` | AstrBot 适配插件（Python）：`Star` 插件入口、`/supermanure*` 命令、`supermanure` FunctionTool、tick/保存/惰性叙事运行时、插件专属配置（`config.schema.json`）、WebUI 控制台页面（`views/panel`）与独立设置页适配设置（叙事模型/人格复用/叙事最大输出）。目录内同时包含 AstrBot 源码；详见 [AstrBot/README.md](AstrBot/README.md)。 |
+| `MaiBot/supermanure` | MaiBot SDK v2 适配插件（Python）：`_manifest.json`、`plugin.py`、`runtime.py`、`webui.json` 与内嵌完整 7.css 设置页（`views/embedded.html`），内置 `packages_py`；MaiBot 名称/人设同步、开关、命令、工具、角色状态注入 Hook 与惰性叙事。详见 [MaiBot/supermanure/README.md](MaiBot/supermanure/README.md)。 |
 | `LiveMCP` | 独立 MCP 服务端（TypeScript）：单进程持有 World、tick、持久化与叙事，提供 `supermanure`/`role_state`/`narrate` 工具与 `supermanure://role-state` 资源，支持 stdio/HTTP 传输，配置从 `config.json` 热重载，自带设置页直连。详见 [LiveMCP/README.md](LiveMCP/README.md)。 |
 | `ManureCopilot` | 独立 AI Agent 宿主（TypeScript + React/assistant-ui）：单进程持有 World、tick、持久化与叙事，多提供商多模型聊天与图片附件、`supermanure` 工具 Agent loop、对外 OpenAI 兼容 `/v1` 端口与设置页直连。详见 [ManureCopilot/README.md](ManureCopilot/README.md)。 |
 | `packages/core/test`、`packages/settings-server/test`、`Deepseek Harness/test`、`OpenCode/test`、`AstrBot/tests`、`LiveMCP/test`、`ManureCopilot/test`、`packages_py/core_py/tests`、`packages_py/settings_server_py/tests` | 数值/行为/快照/设置 API/适配器测试，以及 Python 移植包的单元、HTTP 与跨语言 parity 测试。 |
@@ -96,6 +99,7 @@ Python 移植包与 AstrBot 适配器测试（在仓库根目录）：
 D:/SuperManure/ProjectPython/python.exe -m unittest discover -s packages_py/core_py/tests -t packages_py
 D:/SuperManure/ProjectPython/python.exe -m unittest discover -s packages_py/settings_server_py/tests -t packages_py
 D:/SuperManure/ProjectPython/python.exe -m unittest discover -s AstrBot/tests -t .
+E:/SuperManure/ProjectPython/python.exe -m unittest discover -s MaiBot/supermanure/tests -t MaiBot/supermanure
 ```
 
 当前环境的 `npm` 命令行本身可能不可用（Node 安装路径问题），可直接执行：

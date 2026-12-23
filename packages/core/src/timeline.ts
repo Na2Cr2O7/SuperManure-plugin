@@ -139,7 +139,9 @@ export class Timeline {
   }
 
   at(index: number): TimelineEvent | undefined {
-    return this.events.at(index);
+    // Avoid Array.prototype.at (Chrome 92+) for legacy Android WebView 81.
+    const i = index < 0 ? this.events.length + index : index;
+    return this.events[i];
   }
 
   [Symbol.iterator](): Iterator<TimelineEvent> {

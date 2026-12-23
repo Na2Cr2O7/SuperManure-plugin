@@ -36,9 +36,10 @@ export function renderNarrationSystemPrompt(
   name: string,
   description: string,
 ): string {
+  // Avoid String.prototype.replaceAll (Chrome 85+) for legacy Android WebView 81.
   return template
-    .replaceAll('{{name}}', name)
-    .replaceAll('{{description}}', description);
+    .split('{{name}}').join(name)
+    .split('{{description}}').join(description);
 }
 
 export function gasNarrationPrompt(args: {

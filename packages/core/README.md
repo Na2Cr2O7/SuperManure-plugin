@@ -44,3 +44,12 @@ Key exports:
 - `prompts.ts` holds the provisional narration prompt templates.
 
 `packages/core` is the single source package; host adapters consume it through the workspace dependency `@supermanure/core`. There is no top-level source copy to synchronize.
+
+## Android WebView 81 compatibility（Android 低版本 WebView 兼容）
+
+`core` avoids ES2021+ built-in methods that are missing on Android System WebView 81 (Chromium 81), so the Android WebView host does not need global prototype polyfills:
+
+- `prompts.ts` — `renderNarrationSystemPrompt()` uses `split().join()` instead of `String.prototype.replaceAll()`（Chrome 85+，影响叙事提示词渲染）。
+- `timeline.ts` — `Timeline.at()` computes negative indices manually instead of `Array.prototype.at()`（Chrome 92+，影响时间线与创意模式删除 token）。
+
+Behaviour is identical to the native APIs (including negative indices and literal replacement). `TokenQueue.replaceAll()` is a core-defined queue method, not `String.prototype.replaceAll`, and is unchanged. Keep this constraint when adding new core code that runs in the Android WebView host.

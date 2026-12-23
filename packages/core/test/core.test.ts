@@ -234,7 +234,9 @@ test('Auto-select follows hunger and meal targets and only uses enabled foods', 
   world.tick(1);
   assert.ok(body.timeline.events.some((event) => event.kind === 'autoEat' && event.data.name === '小饼干'));
   assert.ok(buildRoleStateReport(world, body.id).includes('角色：N'));
-  assert.ok(buildRoleStateReport(world, body.id).includes('自动进餐'));
+  const roleReport = buildRoleStateReport(world, body.id);
+  assert.ok(roleReport.includes('进餐：'));
+  assert.ok(!roleReport.includes('自动'));
 
   const autoEatCount = body.timeline.events.filter((event) => event.kind === 'autoEat').length;
   body.saturation = 10;
@@ -278,7 +280,7 @@ test('Scheduled hydration serves four randomly timed white-water portions per da
     assert.equal(event.data.scheduledTick, event.tick);
     assert.equal(event.data.name, '白开水');
     assert.equal(event.data.source, 'builtin');
-    assert.ok(event.text.includes('每4小时定时补水'));
+    assert.equal(event.text, '选择「白开水」');
   }
   assert.deepEqual(body.waterPlan, [-1, -1, -1, -1]);
   assert.ok(Math.abs(body.nutrition.hydrogenoxide - 2000) < 1e-9);
@@ -603,7 +605,7 @@ test('Auto-flush clears the toilet after leaving and reports blocked attempts', 
   const firstAutoFlush = body.timeline.events.find((event) => (
     event.kind === 'flush' && event.data.auto === true && event.data.failed !== true
   ));
-  assert.ok(firstAutoFlush?.text.startsWith('自动冲水：'));
+  assert.ok(firstAutoFlush?.text.startsWith('冲水：'));
 
   const beforeDisabled = body.timeline.events.filter((event) => event.kind === 'flush').length;
   body.autoFlushToilet = false;
@@ -627,7 +629,7 @@ test('Auto-flush clears the toilet after leaving and reports blocked attempts', 
   ));
   assert.equal(failed.length, 1);
   assert.equal(failed[0]!.data.reason, 'noWater');
-  assert.ok(failed[0]!.text.startsWith('自动冲水失败：'));
+  assert.ok(failed[0]!.text.startsWith('冲水失败：'));
 });
 
 test('Toilet visit time is applied after leaving and visit events are retimed', () => {
@@ -903,6 +905,39 @@ test('Lazy narration builds prompts on request, renders the system prompt, and g
   assert.ok(leaveRequest?.prompt.includes('前往厕所'));
   assert.ok(leaveRequest?.prompt.includes('排尿'));
   assert.ok(leaveRequest?.prompt.includes('离开厕所'));
+});
+
+test('Narration prompts strip legacy auto wording from existing events', () => {
+  const world = newWorld();
+  const body = newBody(world);
+  const oldAutoEat = body.recordEvent(
+    'autoEat',
+    '自动选择「白米饭」（饥饿，目标饱腹 ≥30）',
+    { name: '白米饭', reason: 'hunger' },
+  );
+  assert.equal(world.requestNarrationForEvent(body.id, oldAutoEat.id).ok, true);
+  const [autoRequest] = world.takeNarrationRequests();
+  assert.ok(autoRequest?.prompt.includes('类型：选食'));
+  assert.ok(autoRequest?.prompt.includes('事件：选择「白米饭」'));
+  assert.ok(!autoRequest?.prompt.includes('自动'));
+
+  const oldFlush = body.recordEvent(
+    'flush',
+    '自动冲水：冲走尿液 100.0mL；健康值 90.0 → 90.0（未消耗）',
+    { auto: true },
+  );
+  assert.equal(world.requestNarrationForEvent(body.id, oldFlush.id).ok, true);
+  const [flushRequest] = world.takeNarrationRequests();
+  assert.ok(flushRequest?.prompt.includes('事件：冲水：冲走尿液'));
+  assert.ok(!flushRequest?.prompt.includes('自动'));
+
+  body.recordEvent('toilet', '前往厕所（排尿反射）', { phase: 'enter' });
+  body.recordEvent('flush', '自动冲水失败：厕所停水中', { auto: true, failed: true });
+  const leave = body.recordEvent('toilet', '离开厕所', { phase: 'leave' });
+  assert.equal(world.requestNarrationForEvent(body.id, leave.id).ok, true);
+  const [visitRequest] = world.takeNarrationRequests();
+  assert.ok(visitRequest?.prompt.includes('冲水失败：厕所停水中'));
+  assert.ok(!visitRequest?.prompt.includes('自动'));
 });
 
 test('World snapshots restore deterministically and continue identically', () => {

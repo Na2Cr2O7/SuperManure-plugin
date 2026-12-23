@@ -261,7 +261,9 @@ export function setConsumableAutoSelect(
       else world.autoSelectPresets.delete(name);
       return {
         ok: true,
-        text: `已${rawEnabled ? '允许' : '禁止'}自动选择「${name}」。`,
+        text: rawEnabled
+          ? `已允许将「${name}」列入选择范围。`
+          : `已将「${name}」移出选择范围。`,
         data: { name, source: 'builtin', autoSelect: rawEnabled },
       };
     }
@@ -270,7 +272,9 @@ export function setConsumableAutoSelect(
     custom.autoSelect = rawEnabled;
     return {
       ok: true,
-      text: `已${rawEnabled ? '允许' : '禁止'}自动选择「${name}」。`,
+      text: rawEnabled
+        ? `已允许将「${name}」列入选择范围。`
+        : `已将「${name}」移出选择范围。`,
       data: { name, source: 'custom', autoSelect: rawEnabled },
     };
   } catch (error) {

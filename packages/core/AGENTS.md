@@ -142,6 +142,7 @@ core 不知道 DSH 的模型目录、设置服务端口或页面标签；适配�
 
 ## 5.1 自动选食与自定义消耗物
 
+- **叙事措辞**：事件文本、`buildRoleStateReport()`、`EAgentstatus()`、`EPresetList()`、`TIMELINE_KIND_LABELS` 中，选食/补水/冲水一律用中性动作词（`选择「…」`、`进餐：…`、`冲水：…`、`冲水失败：…`、`选食`），不要再写“自动选择/自动冲水/自动进餐”，否则叙事模型会把角色行为理解成系统任务。`genericPrompt()` 展示 `autoEat` 类型时用“选食”，不直接暴露原始 kind。设置 schema 里的开关标签属于配置说明，可保留“自动”。
 - 总开关是 `world.settings.autoEatEnabled`（设置 ID `world.autoEatEnabled`，默认 `true`）。关闭时 `_autoSelectFood()` 会把 `autoEatTarget` 清为 `null` 并直接返回；各消耗物的 `autoSelect` / `autoSelectPresets` 状态保留。重新开启后不会沿用旧目标，只在当前再次满足饥饿/正餐条件时触发。持久化 `WorldData.settings` 时别漏掉它，旧快照缺失时使用默认 `true`。
 - 饥饿规则：`body.saturation < 20` 时开始一次自动进餐，保存 `autoEatTarget = 30`；之后每个 tick 检查，直到实际饱腹度 `>= 30` 才清空目标（不能在 20–29 之间因衰减反复触发）。
 - 正餐规则：在游戏内 `dayTick` 恰为 `MEAL_TICKS`（07:30 / 12:30 / 18:30，即 27000 / 45000 / 66600）且当前 `saturation < 90` 时，将目标设为 90（即使不饿）。使用 `body.dayTick`，不是宿主现实时间。

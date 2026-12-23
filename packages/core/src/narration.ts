@@ -49,11 +49,11 @@ function timeTextFromTicks(ticks: number | null): string {
 
 /** Rebuild a readable excretion line from structured data, including old events. */
 function visitEventText(item: TimelineEvent): string {
-  if (item.kind !== 'defecate') return item.text;
+  if (item.kind !== 'defecate') return narrationEventText(item);
   const data = item.data ?? {};
   const mess = readNumber(data, 'mess');
   const bristol = readNumber(data, 'bristolStoolScale');
-  if (mess === null || bristol === null) return item.text;
+  if (mess === null || bristol === null) return narrationEventText(item);
   const stool = new StoolToken({
     mess,
     vol: 0,
@@ -97,12 +97,20 @@ function toiletVisitPrompt(body: Body, eventIndex: number): string | null {
   );
 }
 
+/** Historical events may still contain the old “自动…” wording. */
+function narrationEventText(event: TimelineEvent): string {
+  if (event.kind === 'autoEat') return event.text.replace(/^自动选择/, '选择');
+  if (event.kind === 'flush') return event.text.replace(/^自动冲水/, '冲水');
+  return event.text;
+}
+
 function genericPrompt(body: Body, event: TimelineEvent): string {
+  const kindLabel = event.kind === 'autoEat' ? '选食' : (event.kind || '事件');
   return [
     `请根据下面这条事件，为${body.name}写一段简短的叙事文本。`,
     `时间：${event.timestamp}`,
-    `类型：${event.kind || '事件'}`,
-    `事件：${event.text}`,
+    `类型：${kindLabel}`,
+    `事件：${narrationEventText(event)}`,
     '只描述这条事件，不要补充没有发生的内容。',
   ].join('\n');
 }

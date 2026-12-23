@@ -58,15 +58,28 @@ def _time_text_from_ticks(ticks: float | None) -> str:
     return f"本次排出预计用时约{format_duration(ticks)}。"
 
 
+def _narration_event_text(event: "TimelineEvent") -> str:
+    """Historical events may still contain the old “自动…” wording."""
+    if event.kind == "autoEat":
+        if event.text.startswith("自动选择"):
+            return "选择" + event.text[len("自动选择"):]
+        return event.text
+    if event.kind == "flush":
+        if event.text.startswith("自动冲水"):
+            return "冲水" + event.text[len("自动冲水"):]
+        return event.text
+    return event.text
+
+
 def _visit_event_text(item: "TimelineEvent") -> str:
     """Rebuild a readable excretion line from structured data, including old events."""
     if item.kind != "defecate":
-        return item.text
+        return _narration_event_text(item)
     data = item.data or {}
     mess = _read_number(data, "mess")
     bristol = _read_number(data, "bristolStoolScale")
     if mess is None or bristol is None:
-        return item.text
+        return _narration_event_text(item)
     fluid_p = _read_number(data, "fluidP")
     skatole = _read_number(data, "skatole")
     elapsed = _read_number(data, "elapsed")
@@ -119,8 +132,8 @@ def _generic_prompt(body: "Body", event: "TimelineEvent") -> str:
         [
             f"请根据下面这条事件，为{body.name}写一段简短的叙事文本。",
             f"时间：{event.timestamp}",
-            f"类型：{event.kind or '事件'}",
-            f"事件：{event.text}",
+            f"类型：{'选食' if event.kind == 'autoEat' else (event.kind or '事件')}",
+            f"事件：{_narration_event_text(event)}",
             "只描述这条事件，不要补充没有发生的内容。",
         ]
     )

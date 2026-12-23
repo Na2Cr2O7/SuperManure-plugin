@@ -332,7 +332,9 @@ def set_consumable_auto_select(
                 world.autoSelectPresets.pop(name, None)
             return CatalogMutationResult(
                 True,
-                f"已{'允许' if raw_enabled else '禁止'}自动选择「{name}」。",
+                f"已允许将「{name}」列入选择范围。"
+                if raw_enabled
+                else f"已将「{name}」移出选择范围。",
                 {"name": name, "source": "builtin", "autoSelect": raw_enabled},
             )
         custom = get_custom_consumable(world, name)
@@ -341,7 +343,9 @@ def set_consumable_auto_select(
         custom.autoSelect = raw_enabled
         return CatalogMutationResult(
             True,
-            f"已{'允许' if raw_enabled else '禁止'}自动选择「{name}」。",
+            f"已允许将「{name}」列入选择范围。"
+            if raw_enabled
+            else f"已将「{name}」移出选择范围。",
             {"name": name, "source": "custom", "autoSelect": raw_enabled},
         )
     except Exception as error:  # noqa: BLE001

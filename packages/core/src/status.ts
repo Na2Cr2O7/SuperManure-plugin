@@ -285,7 +285,7 @@ export function EAgentstatus(world: World, body: Body): string {
       + `（每 ${body.DefenseRecoverDays} 天恢复 1），`
       + `失水阻力：${fixed(body.getStoolDehydrationResistance(), 1)}`,
     `位置：${body.inToilet ? '在厕所' : '不在厕所'}`,
-    `自动冲水：${body.autoFlushToilet ? '离开厕所后开启' : '关闭（仅手动）'}`,
+    `冲水：${body.autoFlushToilet ? '离开厕所后开启' : '关闭'}`,
     `饱腹：${saturationText}`,
     vitaminDLine,
     `菜单：${body.Menu.length > 0 ? body.Menu.map((item) => item.displayName).join('、') : '空'}`,
@@ -309,7 +309,7 @@ export const TIMELINE_KIND_LABELS: Record<string, string> = {
   clog: '堵塞',
   overflow: '溢出',
   unblock: '疏通',
-  autoEat: '自动选食',
+  autoEat: '选食',
 };
 
 function timelineLLMLines(event: TimelineEvent, indent: string): string[] {
@@ -413,12 +413,12 @@ export function EPresetList(world: World): string {
         + `满产气体 ${(c.GasVol * settings.Duplication).toFixed(0)}mL（${c.GasPoss.toFixed(0)}%/份）；`
         + `尿 ${(c.urination * settings.Duplication).toFixed(0)}mL`;
     }
-    lines.push(`- ${name}${world.autoSelectPresets.has(name) ? '（自动选择）' : ''}：${detail}`);
+    lines.push(`- ${name}${world.autoSelectPresets.has(name) ? '（选择）' : ''}：${detail}`);
   }
   for (const c of world.customConsumables) {
     const stool = previewStool(c, settings);
     lines.push(
-      `- [自定义] ${c.displayName}${c.autoSelect ? '（自动选择）' : ''}：${c.nutrition}；`
+      `- [自定义] ${c.displayName}${c.autoSelect ? '（选择）' : ''}：${c.nutrition}；`
       + `饱和度 ${fixed(c.saturation, 1)}；固体 ${fixed(stool.mess, 1)}g；`
       + `${c.DefaultSlice} 口/份，每口 ${c.TakeInterval} tick，消化 ${c.DigestElapse} tick`,
     );

@@ -466,7 +466,7 @@ test('DSH adapter registers tools/commands, runs actions, and starts its setting
       name: '自动化测试餐',
       enabled: false,
     });
-    assert.ok(disabledCustom.includes('已禁止自动选择「自动化测试餐」'));
+    assert.ok(disabledCustom.includes('已将「自动化测试餐」移出选择范围'));
     const deletedCustom = await fake.tool.execute({
       action: 'delete_custom_consumable',
       name: '自动化测试餐',

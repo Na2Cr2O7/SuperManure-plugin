@@ -305,7 +305,7 @@ export class Body {
       added += 1;
       this.recordEvent(
         'autoEat',
-        `自动选择「${candidate.name}」（${target >= AUTO_EAT_MEAL_TARGET ? '正餐' : '饥饿'}，目标饱腹 ≥${target}）`,
+        `选择「${candidate.name}」（${target >= AUTO_EAT_MEAL_TARGET ? '正餐' : '饥饿'}，目标饱腹 ≥${target}）`,
         {
           name: candidate.name,
           source: candidate.source,
@@ -349,7 +349,7 @@ export class Body {
     const water = createConsumablesForWorld(this.world, '白开水', 1)[0];
     if (!water) return;
     this.diningTable.push(water);
-    this.recordEvent('autoEat', '自动选择「白开水」（每4小时定时补水）', {
+    this.recordEvent('autoEat', '选择「白开水」', {
       name: '白开水',
       source: 'builtin',
       reason: 'hydration',
@@ -683,7 +683,7 @@ export class Body {
     if (toilet.locked) {
       toilet.reportEvent(
         'flush',
-        `自动冲水失败：厕所已堵塞（健康值 ${fixed(toilet.health, 1)}/100），需先 unBlock() 疏通`,
+        `冲水失败：厕所已堵塞（健康值 ${fixed(toilet.health, 1)}/100），需先疏通`,
         { failed: true, reason: 'locked', health: toilet.health, auto: true },
       );
       return;
@@ -691,7 +691,7 @@ export class Body {
     if (!toilet.CanFlush) {
       toilet.reportEvent(
         'flush',
-        `自动冲水失败：厕所停水中（CanFlush=False），桶内 ${toilet.storedItemCount()} 件内容物滞留，`
+        `冲水失败：厕所停水中，桶内 ${toilet.storedItemCount()} 件内容物滞留，`
           + `臭味 ${fixed(toilet.stink, 1)}/100`,
         {
           failed: true,
@@ -706,7 +706,7 @@ export class Body {
     if (toilet.flush(true) === null) {
       toilet.reportEvent(
         'flush',
-        '自动冲水失败：厕所状态异常',
+        '冲水失败：厕所状态异常',
         { failed: true, reason: 'unknown', auto: true },
       );
     }

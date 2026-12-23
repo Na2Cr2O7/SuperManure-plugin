@@ -660,6 +660,40 @@ class TimelineNarrationTest(unittest.TestCase):
         self.assertIn("排尿", leave_request.prompt)
         self.assertIn("离开厕所", leave_request.prompt)
 
+    def test_narration_prompts_strip_legacy_auto_wording_from_existing_events(self) -> None:
+        world = new_world()
+        body = new_body(world)
+        old_auto_eat = body.record_event(
+            "autoEat",
+            "自动选择「白米饭」（饥饿，目标饱腹 ≥30）",
+            {"name": "白米饭", "reason": "hunger"},
+        )
+        self.assertTrue(world.request_narration_for_event(body.id, old_auto_eat.id).ok)
+        auto_request = world.take_narration_requests()[0]
+        self.assertIn("类型：选食", auto_request.prompt)
+        self.assertIn("事件：选择「白米饭」", auto_request.prompt)
+        self.assertNotIn("自动", auto_request.prompt)
+
+        old_flush = body.record_event(
+            "flush",
+            "自动冲水：冲走尿液 100.0mL；健康值 90.0 → 90.0（未消耗）",
+            {"auto": True},
+        )
+        self.assertTrue(world.request_narration_for_event(body.id, old_flush.id).ok)
+        flush_request = world.take_narration_requests()[0]
+        self.assertIn("事件：冲水：冲走尿液", flush_request.prompt)
+        self.assertNotIn("自动", flush_request.prompt)
+
+        body.record_event("toilet", "前往厕所（排尿反射）", {"phase": "enter"})
+        body.record_event(
+            "flush", "自动冲水失败：厕所停水中", {"auto": True, "failed": True}
+        )
+        leave = body.record_event("toilet", "离开厕所", {"phase": "leave"})
+        self.assertTrue(world.request_narration_for_event(body.id, leave.id).ok)
+        visit_request = world.take_narration_requests()[0]
+        self.assertIn("冲水失败：厕所停水中", visit_request.prompt)
+        self.assertNotIn("自动", visit_request.prompt)
+
 
 class SnapshotTest(unittest.TestCase):
     def test_world_snapshots_restore_deterministically_and_continue_identically(self) -> None:
@@ -1169,7 +1203,8 @@ class CatalogAndAutoEatTest(unittest.TestCase):
         )
         report = core.build_role_state_report(world, body.id)
         self.assertIn("角色：N", report)
-        self.assertIn("自动进餐", report)
+        self.assertIn("进餐", report)
+        self.assertNotIn("自动", report)
 
         auto_eat_count = sum(1 for event in body.timeline.events if event.kind == "autoEat")
         body.saturation = 10
@@ -1213,7 +1248,7 @@ class CatalogAndAutoEatTest(unittest.TestCase):
             self.assertEqual(event.data["scheduledTick"], event.tick)
             self.assertEqual(event.data["name"], "白开水")
             self.assertEqual(event.data["source"], "builtin")
-            self.assertIn("每4小时定时补水", event.text)
+            self.assertEqual(event.text, "选择「白开水」")
         self.assertEqual(body.waterPlan, [-1, -1, -1, -1])
         self.assertAlmostEqual(body.nutrition.hydrogenoxide, 2000, places=9)
 
@@ -1329,7 +1364,7 @@ class CatalogAndAutoEatTest(unittest.TestCase):
         )
         self.assertIsNotNone(first_auto_flush)
         assert first_auto_flush is not None
-        self.assertTrue(first_auto_flush.text.startswith("自动冲水："))
+        self.assertTrue(first_auto_flush.text.startswith("冲水："))
 
         before_disabled = sum(
             1 for event in body.timeline.events if event.kind == "flush"
@@ -1359,7 +1394,7 @@ class CatalogAndAutoEatTest(unittest.TestCase):
         ]
         self.assertEqual(len(failed), 1)
         self.assertEqual(failed[0].data.get("reason"), "noWater")
-        self.assertTrue(failed[0].text.startswith("自动冲水失败："))
+        self.assertTrue(failed[0].text.startswith("冲水失败："))
 
 
 class CompatAliasTest(unittest.TestCase):

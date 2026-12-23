@@ -340,7 +340,7 @@ def e_agent_status(world: "World", body: "Body") -> str:
         f"（每 {body.DefenseRecoverDays} 天恢复 1），"
         f"失水阻力：{fixed(body.get_stool_dehydration_resistance(), 1)}",
         f"位置：{'在厕所' if body.inToilet else '不在厕所'}",
-        f"自动冲水：{'离开厕所后开启' if body.autoFlushToilet else '关闭（仅手动）'}",
+        f"冲水：{'离开厕所后开启' if body.autoFlushToilet else '关闭'}",
         f"饱腹：{saturation_text}",
         vitamin_d_line,
         f"菜单：{'、'.join(item.displayName for item in body.Menu) if body.Menu else '空'}",
@@ -364,7 +364,7 @@ TIMELINE_KIND_LABELS: dict[str, str] = {
     "clog": "堵塞",
     "overflow": "溢出",
     "unblock": "疏通",
-    "autoEat": "自动选食",
+    "autoEat": "选食",
 }
 
 
@@ -474,12 +474,12 @@ def e_preset_list(world: "World") -> str:
                 f"尿 {fixed(c.urination * settings.Duplication, 0)}mL"
             )
         lines.append(
-            f"- {name}{'（自动选择）' if name in world.autoSelectPresets else ''}：{detail}"
+            f"- {name}{'（选择）' if name in world.autoSelectPresets else ''}：{detail}"
         )
     for c in world.customConsumables:
         stool = preview_stool(c, settings)
         lines.append(
-            f"- [自定义] {c.displayName}{'（自动选择）' if c.autoSelect else ''}：{c.nutrition}；"
+            f"- [自定义] {c.displayName}{'（选择）' if c.autoSelect else ''}：{c.nutrition}；"
             f"饱和度 {fixed(c.saturation, 1)}；固体 {fixed(stool.mess, 1)}g；"
             f"{c.DefaultSlice} 口/份，每口 {c.TakeInterval} tick，消化 {c.DigestElapse} tick"
         )

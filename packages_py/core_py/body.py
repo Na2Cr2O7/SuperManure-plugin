@@ -267,7 +267,7 @@ class Body:
             added += 1
             self.record_event(
                 "autoEat",
-                f"自动选择「{candidate.name}」（{'正餐' if target >= AUTO_EAT_MEAL_TARGET else '饥饿'}，"
+                f"选择「{candidate.name}」（{'正餐' if target >= AUTO_EAT_MEAL_TARGET else '饥饿'}，"
                 f"目标饱腹 ≥{js_num(target)}）",
                 {
                     "name": candidate.name,
@@ -320,7 +320,7 @@ class Body:
         self.diningTable.push(water_items[0])
         self.record_event(
             "autoEat",
-            "自动选择「白开水」（每4小时定时补水）",
+            "选择「白开水」",
             {
                 "name": "白开水",
                 "source": "builtin",
@@ -672,15 +672,15 @@ class Body:
         if toilet.locked:
             toilet.report_event(
                 "flush",
-                f"自动冲水失败：厕所已堵塞（健康值 {fixed(toilet.health, 1)}/100），"
-                "需先 unBlock() 疏通",
+                f"冲水失败：厕所已堵塞（健康值 {fixed(toilet.health, 1)}/100），"
+                "需先疏通",
                 {"failed": True, "reason": "locked", "health": toilet.health, "auto": True},
             )
             return
         if not toilet.CanFlush:
             toilet.report_event(
                 "flush",
-                f"自动冲水失败：厕所停水中（CanFlush=False），桶内 "
+                "冲水失败：厕所停水中，桶内 "
                 f"{toilet.stored_item_count()} 件内容物滞留，"
                 f"臭味 {fixed(toilet.stink, 1)}/100",
                 {
@@ -695,7 +695,7 @@ class Body:
         if toilet.flush(True) is None:
             toilet.report_event(
                 "flush",
-                "自动冲水失败：厕所状态异常",
+                "冲水失败：厕所状态异常",
                 {"failed": True, "reason": "unknown", "auto": True},
             )
 

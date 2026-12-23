@@ -257,7 +257,7 @@ export class Toilet {
       : '（未消耗）';
     this.reportEvent(
       'flush',
-      `${auto ? '自动冲水' : '冲水'}：冲走${parts.join('、')}；健康值 ${fixed(result.healthBefore, 1)} → `
+      `冲水：冲走${parts.join('、')}；健康值 ${fixed(result.healthBefore, 1)} → `
         + `${fixed(result.healthAfter, 1)}${lossText}`,
       {
         auto,

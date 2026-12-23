@@ -380,8 +380,8 @@ export function buildRoleStateReport(world: World, bodyId = 'default'): string {
     : '';
   return [
     `角色：${summary.name}`,
-    `时间：第 ${summary.day + 1} 天 ${formatHMS(summary.dayTick)}｜饱腹度 ${fixed(summary.saturation, 1)}/100${hunger}｜自动进餐：${autoEat}`,
-    `消化：餐桌待食 ${summary.diningCount} 份${eating}；胃内 ${summary.stomachCount} 口｜${summary.inToilet ? '在厕所' : '不在厕所'}｜自动冲水：${summary.autoFlushToilet ? '开' : '关'}`,
+    `时间：第 ${summary.day + 1} 天 ${formatHMS(summary.dayTick)}｜饱腹度 ${fixed(summary.saturation, 1)}/100${hunger}｜进餐：${autoEat}`,
+    `消化：餐桌待食 ${summary.diningCount} 份${eating}；胃内 ${summary.stomachCount} 口｜${summary.inToilet ? '在厕所' : '不在厕所'}｜冲水：${summary.autoFlushToilet ? '开' : '关'}`,
     `排泄：膀胱 ${fixed(summary.urination, 1)}/${fixed(summary.urinaryBladderReflact, 1)} mL；大肠固体 ${fixed(summary.solidMass, 1)}/${fixed(summary.defecationReflact, 1)} g；${toilet}`,
     `身体：抗肠易激 ${fixed(summary.antiBowelSyndrome, 1)}/100，肠防御 ${fixed(summary.intestineDefense, 2)}`,
   ].join('\n');

@@ -35,6 +35,14 @@ export function bristolWaterPercent(bristolStoolScale: number): number {
   return 75 + (scale - 400) * (17 / 300);
 }
 
+/** Inverse of {@link bristolWaterPercent}: water percentage to Bristol ×100. */
+export function bristolStoolScaleFromWaterPercent(fluidP: number): number {
+  const value = Number.isFinite(fluidP) ? fluidP : 75;
+  const water = Math.max(55, Math.min(92, value));
+  if (water <= 75) return 100 + (water - 55) * (300 / 20);
+  return 400 + (water - 75) * (300 / 17);
+}
+
 /** Human-readable summary for one excretion event, shared by events and prompts. */
 export function formatStoolEmission(
   stool: StoolToken,
@@ -157,9 +165,20 @@ export class StoolToken {
     this.modified += 1;
     if (!this.isGas) {
       const resistance = Math.max(1.0, this.dehydrationResistance);
-      this.fluidP = Math.max(
+      const beforeFluidP = this.fluidP;
+      const nextFluidP = Math.max(
         0.0,
-        this.fluidP - StoolToken.DEHYDRATION_RATE * (100.0 / resistance),
+        beforeFluidP - StoolToken.DEHYDRATION_RATE * (100.0 / resistance),
+      );
+      // Dehydration hardens the stool gradually. Adding the inverse-map delta
+      // preserves the initial offset from digest/medicine, so there is no jump
+      // on the first large-intestine tick.
+      const bristolDelta = bristolStoolScaleFromWaterPercent(nextFluidP)
+        - bristolStoolScaleFromWaterPercent(beforeFluidP);
+      this.fluidP = nextFluidP;
+      this.bristolStoolScale = Math.max(
+        100,
+        Math.min(700, this.bristolStoolScale + bristolDelta),
       );
     }
     const moisture = Math.max(0.0, 1.0 - Math.abs(this.fluidP - 60.0) / 60.0);

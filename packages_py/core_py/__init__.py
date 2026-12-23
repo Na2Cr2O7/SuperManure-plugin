@@ -169,6 +169,7 @@ from .stool import (
     BRISTOL_DESCRIPTIONS,
     StoolToken,
     bristol_stool_grade,
+    bristol_stool_scale_from_water_percent,
     bristol_water_percent,
     describe_bristol_stool_scale,
     estimate_defecation_ticks,
@@ -265,6 +266,7 @@ __all__ = [
     "bristol_stool_grade",
     "describe_bristol_stool_scale",
     "bristol_water_percent",
+    "bristol_stool_scale_from_water_percent",
     "format_stool_emission",
     "estimate_defecation_ticks",
     "merge_stool_tokens",
@@ -422,6 +424,7 @@ estimateBristolStoolScale = estimate_bristol_stool_scale
 bristolStoolGrade = bristol_stool_grade
 describeBristolStoolScale = describe_bristol_stool_scale
 bristolWaterPercent = bristol_water_percent
+bristolStoolScaleFromWaterPercent = bristol_stool_scale_from_water_percent
 formatStoolEmission = format_stool_emission
 estimateDefecationTicks = estimate_defecation_ticks
 roundTo = round_to

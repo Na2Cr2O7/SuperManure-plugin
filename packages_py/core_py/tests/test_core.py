@@ -63,7 +63,7 @@ class NutritionAndTokenTest(unittest.TestCase):
     def test_nutrition_factors_keep_calibrated_prototype_values(self) -> None:
         daily = core.Nutrition()
         self.assertEqual(daily.stool_mess_factor(), 2.9368)
-        self.assertAlmostEqual(daily.saturation_factor(), 724.8, places=9)
+        self.assertAlmostEqual(daily.saturation_factor(), 72.48, places=9)
         test_food = core.Nutrition(
             {
                 "carbohydrate": 20,
@@ -75,7 +75,23 @@ class NutritionAndTokenTest(unittest.TestCase):
             }
         )
         self.assertEqual(test_food.stool_mess_factor(), 0.2826)
-        self.assertAlmostEqual(test_food.saturation_factor(), 91.6, places=9)
+        self.assertAlmostEqual(test_food.saturation_factor(), 9.16, places=9)
+        rice = core.Nutrition(
+            {
+                "carbohydrate": 56,
+                "protein": 5,
+                "fat": 0.6,
+                "vitaminD": 0,
+                "hydrogenoxide": 230,
+                "fiber": 0.6,
+            }
+        )
+        rice_food = core.Consumable("白米饭", rice)
+        self.assertAlmostEqual(rice_food.saturation, 10.024, places=9)
+        stale_food = core.consumable_from_json(
+            {**rice_food.to_json(), "saturation": 100.24}
+        )
+        self.assertAlmostEqual(stale_food.saturation, 10.024, places=9)
 
     def test_bristol_classification_is_computed_from_nutrition(self) -> None:
         base = {
@@ -113,6 +129,9 @@ class NutritionAndTokenTest(unittest.TestCase):
         self.assertEqual(core.bristol_water_percent(100), 55)
         self.assertEqual(core.bristol_water_percent(400), 75)
         self.assertEqual(core.bristol_water_percent(700), 92)
+        self.assertEqual(core.bristol_stool_scale_from_water_percent(55), 100)
+        self.assertEqual(core.bristol_stool_scale_from_water_percent(75), 400)
+        self.assertEqual(core.bristol_stool_scale_from_water_percent(92), 700)
 
         food = core.Consumable("营养计算测试", core.Nutrition(base))
         self.assertEqual(food.bristolStoolScale, 444)
@@ -185,6 +204,50 @@ class NutritionAndTokenTest(unittest.TestCase):
         self.assertEqual(merged.elapsed, 5)
         with self.assertRaises(ValueError):
             left.merge(core.StoolToken({"isGas": True, "mess": 0, "vol": 50}))
+
+    def test_stool_token_dehydration_gradually_hardens_its_bristol_grade(self) -> None:
+        stool = core.StoolToken(
+            {
+                "mess": 100,
+                "fluidP": core.bristol_water_percent(500),
+                "bristolStoolScale": 500,
+                "dehydrationResistance": 100,
+            }
+        )
+        for _ in range(1000):
+            stool.tick()
+        self.assertAlmostEqual(stool.fluidP, 80.36666666667092, places=9)
+        self.assertAlmostEqual(stool.bristolStoolScale, 494.7058823530162, places=9)
+        self.assertLess(stool.bristolStoolScale, 500)
+
+        crossing = core.StoolToken(
+            {
+                "mess": 100,
+                "fluidP": core.bristol_water_percent(420),
+                "bristolStoolScale": 420,
+                "dehydrationResistance": 100,
+            }
+        )
+        for _ in range(4000):
+            crossing.tick()
+        self.assertLess(crossing.bristolStoolScale, 400)
+        self.assertGreater(crossing.bristolStoolScale, 100)
+        self.assertAlmostEqual(
+            crossing.bristolStoolScale, 399.0000000002551, places=9
+        )
+
+        gas = core.StoolToken(
+            {
+                "isGas": True,
+                "mess": 0,
+                "vol": 200,
+                "fluidP": 92,
+                "bristolStoolScale": 700,
+            }
+        )
+        gas.tick()
+        self.assertEqual(gas.fluidP, 92)
+        self.assertEqual(gas.bristolStoolScale, 700)
 
 
 class ToiletTest(unittest.TestCase):
@@ -1133,7 +1196,7 @@ class CatalogAndAutoEatTest(unittest.TestCase):
                 "custom": {
                     "displayName": "小饼干",
                     "nutrition": {
-                        "carbohydrate": 10, "protein": 0, "fat": 0,
+                "carbohydrate": 100, "protein": 0, "fat": 0,
                         "vitaminD": 0, "hydrogenoxide": 0, "fiber": 0,
                     },
                     "defaultSlice": 1, "takeInterval": 1, "digestElapse": 100,

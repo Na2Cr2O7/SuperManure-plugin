@@ -71,10 +71,10 @@ export class Nutrition implements NutritionData {
     return roundTo(Math.max(0, factor), 4);
   }
 
-  /** Estimated satiety for one whole serving (1 kcal ≈ 0.4 satiety). */
+  /** Estimated satiety for one whole serving (1 kcal ≈ 0.04 satiety). */
   saturationFactor(): number {
     const kcal = this.carbohydrate * 4 + this.protein * 4 + this.fat * 9 + this.fiber * 2;
-    return kcal * 0.4;
+    return kcal * 0.04;
   }
 }
 

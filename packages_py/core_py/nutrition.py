@@ -104,9 +104,9 @@ class Nutrition:
         return round_to(max(0, factor), 4)
 
     def saturation_factor(self) -> float:
-        """Estimated satiety for one whole serving (1 kcal ≈ 0.4 satiety)."""
+        """Estimated satiety for one whole serving (1 kcal ≈ 0.04 satiety)."""
         kcal = self.carbohydrate * 4 + self.protein * 4 + self.fat * 9 + self.fiber * 2
-        return kcal * 0.4
+        return kcal * 0.04
 
 
 def estimate_bristol_stool_scale(nutrition: Any) -> float:

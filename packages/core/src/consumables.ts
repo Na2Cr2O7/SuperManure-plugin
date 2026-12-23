@@ -186,7 +186,9 @@ export function consumableFromJSON(raw: Partial<ConsumableJSON>): Consumable {
   item.UrineRatio = raw.UrineRatio ?? item.UrineRatio;
   item.urination = raw.urination ?? item.urination;
   item.lastBiteTaken = raw.lastBiteTaken ?? item.lastBiteTaken;
-  item.saturation = raw.saturation ?? item.saturation;
+  // Satiety is derived from nutrition; old snapshots keep their stale value
+  // only as inert JSON and are re-evaluated with the current factor.
+  item.saturation = item.nutrition.saturationFactor();
   item.autoSelect = raw.autoSelect ?? item.autoSelect;
   if (raw.DamageValue !== undefined) {
     (item as unknown as { DamageValue: number }).DamageValue = raw.DamageValue;

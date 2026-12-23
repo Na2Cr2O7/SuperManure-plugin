@@ -20,6 +20,7 @@ import {
   applyCreative,
   applySettingsPatch,
   bristolStoolGrade,
+  bristolStoolScaleFromWaterPercent,
   bristolWaterPercent,
   buildRoleStateReport,
   consumableFromJSON,
@@ -176,7 +177,7 @@ test('Auto-select follows hunger and meal targets and only uses enabled foods', 
     custom: {
       displayName: '小饼干',
       nutrition: {
-        carbohydrate: 10, protein: 0, fat: 0, vitaminD: 0, hydrogenoxide: 0, fiber: 0,
+        carbohydrate: 100, protein: 0, fat: 0, vitaminD: 0, hydrogenoxide: 0, fiber: 0,
       },
       defaultSlice: 1,
       takeInterval: 1,
@@ -339,12 +340,19 @@ test('Scheduled hydration respects both switches and persists its random plan', 
 test('Nutrition factors keep the calibrated prototype values', () => {
   const daily = new Nutrition();
   assert.equal(daily.stoolMessFactor(), 2.9368);
-  assert.ok(Math.abs(daily.saturationFactor() - 724.8) < 1e-9);
+  assert.ok(Math.abs(daily.saturationFactor() - 72.48) < 1e-9);
   const testFood = new Nutrition({
     carbohydrate: 20, protein: 2, fat: 15, vitaminD: 30, hydrogenoxide: 200, fiber: 3,
   });
   assert.equal(testFood.stoolMessFactor(), 0.2826);
-  assert.ok(Math.abs(testFood.saturationFactor() - 91.6) < 1e-9);
+  assert.ok(Math.abs(testFood.saturationFactor() - 9.16) < 1e-9);
+  const rice = new Nutrition({
+    carbohydrate: 56, protein: 5, fat: 0.6, vitaminD: 0, hydrogenoxide: 230, fiber: 0.6,
+  });
+  const riceFood = new Consumable('白米饭', rice);
+  assert.ok(Math.abs(riceFood.saturation - 10.024) < 1e-9);
+  const staleFood = consumableFromJSON({ ...riceFood.toJSON(), saturation: 100.24 });
+  assert.ok(Math.abs(staleFood.saturation - 10.024) < 1e-9);
 });
 
 test('Bristol classification is computed from nutrition rather than food configuration', () => {
@@ -364,6 +372,9 @@ test('Bristol classification is computed from nutrition rather than food configu
   assert.equal(bristolWaterPercent(100), 55);
   assert.equal(bristolWaterPercent(400), 75);
   assert.equal(bristolWaterPercent(700), 92);
+  assert.equal(bristolStoolScaleFromWaterPercent(55), 100);
+  assert.equal(bristolStoolScaleFromWaterPercent(75), 400);
+  assert.equal(bristolStoolScaleFromWaterPercent(92), 700);
 
   const food = new Consumable('营养计算测试', new Nutrition(base));
   assert.equal(food.bristolStoolScale, 444);
@@ -392,6 +403,37 @@ test('StoolToken ticks, merges by mass, and rejects mixed phases', () => {
   assert.equal(merged.bristolStoolScale, 550);
   assert.equal(merged.elapsed, 5);
   assert.throws(() => left.merge(new StoolToken({ isGas: true, mess: 0, vol: 50 })));
+});
+
+test('StoolToken dehydration gradually hardens its Bristol grade', () => {
+  const stool = new StoolToken({
+    mess: 100,
+    fluidP: bristolWaterPercent(500),
+    bristolStoolScale: 500,
+    dehydrationResistance: 100,
+  });
+  for (let i = 0; i < 1000; i += 1) stool.tick();
+  assert.ok(Math.abs(stool.fluidP - 80.36666666667092) < 1e-9);
+  assert.ok(Math.abs(stool.bristolStoolScale - 494.7058823530162) < 1e-9);
+  assert.ok(stool.bristolStoolScale < 500);
+
+  const crossing = new StoolToken({
+    mess: 100,
+    fluidP: bristolWaterPercent(420),
+    bristolStoolScale: 420,
+    dehydrationResistance: 100,
+  });
+  for (let i = 0; i < 4000; i += 1) crossing.tick();
+  assert.ok(crossing.bristolStoolScale < 400);
+  assert.ok(crossing.bristolStoolScale > 100);
+  assert.ok(Math.abs(crossing.bristolStoolScale - 399.0000000002551) < 1e-9);
+
+  const gas = new StoolToken({
+    isGas: true, mess: 0, vol: 200, fluidP: 92, bristolStoolScale: 700,
+  });
+  gas.tick();
+  assert.equal(gas.fluidP, 92);
+  assert.equal(gas.bristolStoolScale, 700);
 });
 
 test('Bristol grades have readable explanations and duration formatting', () => {

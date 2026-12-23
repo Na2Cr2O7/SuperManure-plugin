@@ -90,6 +90,7 @@ for request in world.take_narration_requests():
 7. **改字段要成对处理**：`to_json()`、`from_json()`、`clone`、构造默认值、`schema`、摘要与测试；新增事件 kind 要补 `TIMELINE_KIND_LABELS` 与 `narration`/`prompts`，并更新 parity fixture。
 8. **布里斯托为营养推导属性**：`Consumable.bristolStoolScale` 是只读属性，自定义食物/预设不接受 `bristol` 配置，旧快照字段被忽略；`StoolToken`/事件仍保留该字段以便快照与文案兼容。
 9. **如厕/失禁时间跳表**：`Body._apply_toilet_visit_timing()` 与 `World.advance_clock_silently()` 推进 `elapsed`/`day`/`dayTick`，不执行消化或饥饿；每跨过一个午夜会调用 `day_reset()` 结算营养、记录 `day` 事件并按 `tick` 稳定排序时间线。目标块质量（`1000 × (20/1000)^((bristol/100−1)/6)`，7 级=20g）在整数布里斯托上对 `Math.pow` 末位有兼容修正，以保持与 TS 快照逐字一致。
+10. **定时补水**：`Body._tick_hydration()` 每天在 06:00–22:00 的四个 4 小时窗口中各抽一个随机时刻，自动向餐桌加入一份「白开水」（四份共 500×4=2000mL）。计划保存在 `waterPlanDay` / `waterPlan`，受 `autoEatEnabled` 与 `autoSelectPresets` 中“白开水”开关共同控制；每次补水记录 `reason='hydration'` 的 `autoEat` 事件，跨日清零。
 
 ## 测试
 

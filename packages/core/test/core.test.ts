@@ -2,6 +2,10 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
   Body,
+  AUTO_DRINK_END_TICK,
+  AUTO_DRINK_INTERVAL_TICKS,
+  AUTO_DRINK_SLOTS,
+  AUTO_DRINK_START_TICK,
   Consumable,
   DEFAULT_DESCRIPTION,
   DEFAULT_NAME,
@@ -250,6 +254,84 @@ test('Auto-select follows hunger and meal targets and only uses enabled foods', 
   assert.ok(
     body.timeline.events.filter((event) => event.kind === 'autoEat').length > autoEatCount,
   );
+});
+
+test('Scheduled hydration serves four randomly timed white-water portions per day', () => {
+  const world = newWorld(1);
+  const body = newBody(world);
+  body.saturation = 100;
+  body.HungerFactor = 0;
+  body.UrinaryBladderReflact = 1_000_000_000;
+  body.IncontinenceUrinary = 1_000_000_000;
+  assert.equal(world.autoSelectPresets.has('白开水'), true);
+  world.tick(AUTO_DRINK_END_TICK);
+  const events = body.timeline.events.filter((event) => (
+    event.kind === 'autoEat' && event.data.reason === 'hydration'
+  ));
+  assert.equal(events.length, AUTO_DRINK_SLOTS);
+  assert.deepEqual(events.map((event) => event.data.slot), [0, 1, 2, 3]);
+  for (let slot = 0; slot < AUTO_DRINK_SLOTS; slot += 1) {
+    const start = AUTO_DRINK_START_TICK + slot * AUTO_DRINK_INTERVAL_TICKS;
+    const event = events[slot]!;
+    assert.ok(event.tick >= start);
+    assert.ok(event.tick < start + AUTO_DRINK_INTERVAL_TICKS);
+    assert.equal(event.data.scheduledTick, event.tick);
+    assert.equal(event.data.name, '白开水');
+    assert.equal(event.data.source, 'builtin');
+    assert.ok(event.text.includes('每4小时定时补水'));
+  }
+  assert.deepEqual(body.waterPlan, [-1, -1, -1, -1]);
+  assert.ok(Math.abs(body.nutrition.hydrogenoxide - 2000) < 1e-9);
+});
+
+test('Scheduled hydration respects both switches and persists its random plan', () => {
+  const world = newWorld(1);
+  const body = newBody(world);
+  body.saturation = 100;
+  body.HungerFactor = 0;
+  body.UrinaryBladderReflact = 1_000_000_000;
+  body.IncontinenceUrinary = 1_000_000_000;
+  world.elapsed = AUTO_DRINK_START_TICK - 1;
+  body.dayTick = AUTO_DRINK_START_TICK - 1;
+  world.tick(1);
+  const target = body.waterPlan[0] as number;
+  assert.equal(body.waterPlanDay, 0);
+  assert.ok(target >= AUTO_DRINK_START_TICK);
+  assert.ok(target < AUTO_DRINK_START_TICK + AUTO_DRINK_INTERVAL_TICKS);
+  const restored = World.fromJSON(JSON.parse(JSON.stringify(world.toJSON())));
+  const restoredBody = restored.getBody('default');
+  assert.equal(restoredBody.waterPlanDay, body.waterPlanDay);
+  assert.deepEqual(restoredBody.waterPlan, body.waterPlan);
+
+  // Turning the master switch off before the chosen time skips that slot.
+  world.settings.autoEatEnabled = false;
+  world.tick(target - body.dayTick + 1);
+  assert.equal(body.timeline.events.filter((event) => event.kind === 'autoEat').length, 0);
+  assert.equal(body.waterPlan[0], -1);
+  world.settings.autoEatEnabled = true;
+  world.tick(1);
+  assert.equal(body.timeline.events.filter((event) => event.kind === 'autoEat').length, 0);
+
+  // White water disabled at the next window start: no plan is drawn.
+  const nextWindow = AUTO_DRINK_START_TICK + AUTO_DRINK_INTERVAL_TICKS;
+  world.elapsed = nextWindow - 1;
+  body.dayTick = nextWindow - 1;
+  world.autoSelectPresets.delete('白开水');
+  world.tick(1);
+  assert.equal(body.waterPlan[1], null);
+  assert.equal(body.timeline.events.filter((event) => event.kind === 'autoEat').length, 0);
+
+  // Re-enabled inside that window: one new random time is chosen and served.
+  world.autoSelectPresets.add('白开水');
+  world.tick(AUTO_DRINK_INTERVAL_TICKS - 1);
+  const hydration = body.timeline.events.filter((event) => (
+    event.kind === 'autoEat' && event.data.reason === 'hydration'
+  ));
+  assert.equal(hydration.length, 1);
+  assert.equal(hydration[0]!.data.slot, 1);
+  assert.ok(hydration[0]!.tick >= nextWindow);
+  assert.ok(hydration[0]!.tick < nextWindow + AUTO_DRINK_INTERVAL_TICKS);
+  assert.equal(body.waterPlan[1], -1);
 });
 
 test('Nutrition factors keep the calibrated prototype values', () => {

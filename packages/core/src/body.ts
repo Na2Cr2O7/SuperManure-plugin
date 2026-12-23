@@ -2,6 +2,10 @@ import {
   AUTO_EAT_HUNGER_TARGET,
   AUTO_EAT_HUNGER_THRESHOLD,
   AUTO_EAT_MEAL_TARGET,
+  AUTO_DRINK_END_TICK,
+  AUTO_DRINK_INTERVAL_TICKS,
+  AUTO_DRINK_SLOTS,
+  AUTO_DRINK_START_TICK,
   DAY_TICKS,
   INCONTINENCE_TIME_TICKS,
   MEAL_TICKS,
@@ -9,7 +13,7 @@ import {
   TOILET_POST_FLUSH_TICKS,
   TOILET_PRE_FLUSH_TICKS,
 } from './constants.js';
-import { autoSelectCandidates } from './catalog.js';
+import { autoSelectCandidates, createConsumablesForWorld } from './catalog.js';
 import {
   Consumable,
   consumableFromJSON,
@@ -51,6 +55,9 @@ export interface BodyData {
   autoGotoToilet: boolean;
   /** Persistent target of the current auto-selection episode: 30 for hunger, 90 for a meal, or null. */
   autoEatTarget: number | null;
+  /** Day owning the hydration plan and one planned dayTick per 4h window (null pending, -1 handled). */
+  waterPlanDay: number;
+  waterPlan: (number | null)[];
   MinGasRelief: number;
   DefualtTrimTime: number;
   UrinaryBladderReflact: number;
@@ -101,6 +108,8 @@ export class Body {
   autoFlushToilet = true;
   autoGotoToilet = true;
   autoEatTarget: number | null = null;
+  waterPlanDay = -1;
+  waterPlan: (number | null)[] = Array.from({ length: AUTO_DRINK_SLOTS }, () => null);
   MinGasRelief = 80.0;
   DefualtTrimTime = 1200;
   UrinaryBladderReflact = 500.0;
@@ -191,6 +200,8 @@ export class Body {
     }
     this.day += 1;
     this.dayTick = 0;
+    this.waterPlanDay = this.day;
+    this.waterPlan = Array.from({ length: AUTO_DRINK_SLOTS }, () => null);
     this.recordEvent('day', `进入第 ${this.day + 1} 天，前一日营养已结算`);
   }
 
@@ -305,6 +316,48 @@ export class Body {
     }
   }
 
+  /**
+   * Four random-time servings of 白开水 per day: one inside each four-hour
+   * window from 06:00 to 22:00. Both the world auto-eat switch and the
+   * 白开水 item's own auto-select toggle gate planning and serving.
+   */
+  private _tickHydration(): void {
+    if (this.dayTick < AUTO_DRINK_START_TICK || this.dayTick >= AUTO_DRINK_END_TICK) return;
+    const slot = Math.floor(
+      (this.dayTick - AUTO_DRINK_START_TICK) / AUTO_DRINK_INTERVAL_TICKS,
+    );
+    if (slot < 0 || slot >= AUTO_DRINK_SLOTS) return;
+    if (this.waterPlanDay !== this.day) {
+      this.waterPlanDay = this.day;
+      this.waterPlan = Array.from({ length: AUTO_DRINK_SLOTS }, () => null);
+    }
+    const enabled = this.world.settings.autoEatEnabled
+      && this.world.autoSelectPresets.has('白开水');
+    let planned = this.waterPlan[slot];
+    if (planned === null || planned === undefined) {
+      if (!enabled) return;
+      const start = AUTO_DRINK_START_TICK + slot * AUTO_DRINK_INTERVAL_TICKS;
+      const end = Math.min(AUTO_DRINK_END_TICK, start + AUTO_DRINK_INTERVAL_TICKS);
+      const from = Math.max(this.dayTick, start);
+      const span = Math.max(1, end - from);
+      planned = from + Math.min(span - 1, Math.floor(this.world.rng.random() * span));
+      this.waterPlan[slot] = planned;
+    }
+    if (typeof planned !== 'number' || planned < 0 || this.dayTick < planned) return;
+    this.waterPlan[slot] = -1;
+    if (!enabled) return;
+    const water = createConsumablesForWorld(this.world, '白开水', 1)[0];
+    if (!water) return;
+    this.diningTable.push(water);
+    this.recordEvent('autoEat', '自动选择「白开水」（每4小时定时补水）', {
+      name: '白开水',
+      source: 'builtin',
+      reason: 'hydration',
+      slot,
+      scheduledTick: planned,
+    });
+  }
+
   private _recoverIntestineDefense(): void {
     if (this.DefenseRecoverDays <= 0) return;
     const now = this._absoluteTick();
@@ -341,6 +394,7 @@ export class Body {
     this._recoverIntestineDefense();
     this._decaySaturation();
     this._autoSelectFood();
+    this._tickHydration();
     this._tickConsume();
     this._tickDigest();
     this._enterocinesia();
@@ -815,6 +869,8 @@ export class Body {
       autoFlushToilet: this.autoFlushToilet,
       autoGotoToilet: this.autoGotoToilet,
       autoEatTarget: this.autoEatTarget,
+      waterPlanDay: this.waterPlanDay,
+      waterPlan: [...this.waterPlan],
       MinGasRelief: this.MinGasRelief,
       DefualtTrimTime: this.DefualtTrimTime,
       UrinaryBladderReflact: this.UrinaryBladderReflact,
@@ -870,6 +926,13 @@ export class Body {
     body.autoEatTarget = typeof raw.autoEatTarget === 'number' && Number.isFinite(raw.autoEatTarget)
       ? raw.autoEatTarget
       : null;
+    body.waterPlanDay = typeof raw.waterPlanDay === 'number' && Number.isFinite(raw.waterPlanDay)
+      ? raw.waterPlanDay
+      : -1;
+    body.waterPlan = Array.from({ length: AUTO_DRINK_SLOTS }, (_, index) => {
+      const value = Array.isArray(raw.waterPlan) ? raw.waterPlan[index] : null;
+      return typeof value === 'number' && Number.isFinite(value) ? value : null;
+    });
     body.MinGasRelief = raw.MinGasRelief ?? body.MinGasRelief;
     body.DefualtTrimTime = raw.DefualtTrimTime ?? body.DefualtTrimTime;
     body.UrinaryBladderReflact = raw.UrinaryBladderReflact ?? body.UrinaryBladderReflact;

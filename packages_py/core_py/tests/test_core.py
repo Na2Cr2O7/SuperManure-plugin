@@ -1191,6 +1191,87 @@ class CatalogAndAutoEatTest(unittest.TestCase):
             auto_eat_count,
         )
 
+    def test_scheduled_hydration_serves_four_randomly_timed_white_water_portions_per_day(self) -> None:
+        world = new_world(1)
+        body = new_body(world)
+        body.saturation = 100
+        body.HungerFactor = 0
+        body.UrinaryBladderReflact = 1_000_000_000
+        body.IncontinenceUrinary = 1_000_000_000
+        self.assertIn("白开水", world.autoSelectPresets)
+        world.tick(core.AUTO_DRINK_END_TICK)
+        events = [
+            event for event in body.timeline.events
+            if event.kind == "autoEat" and event.data.get("reason") == "hydration"
+        ]
+        self.assertEqual(len(events), core.AUTO_DRINK_SLOTS)
+        self.assertEqual([event.data["slot"] for event in events], [0, 1, 2, 3])
+        for slot, event in enumerate(events):
+            start = core.AUTO_DRINK_START_TICK + slot * core.AUTO_DRINK_INTERVAL_TICKS
+            self.assertGreaterEqual(event.tick, start)
+            self.assertLess(event.tick, start + core.AUTO_DRINK_INTERVAL_TICKS)
+            self.assertEqual(event.data["scheduledTick"], event.tick)
+            self.assertEqual(event.data["name"], "白开水")
+            self.assertEqual(event.data["source"], "builtin")
+            self.assertIn("每4小时定时补水", event.text)
+        self.assertEqual(body.waterPlan, [-1, -1, -1, -1])
+        self.assertAlmostEqual(body.nutrition.hydrogenoxide, 2000, places=9)
+
+    def test_scheduled_hydration_respects_both_switches_and_persists_its_random_plan(self) -> None:
+        world = new_world(1)
+        body = new_body(world)
+        body.saturation = 100
+        body.HungerFactor = 0
+        body.UrinaryBladderReflact = 1_000_000_000
+        body.IncontinenceUrinary = 1_000_000_000
+        world.elapsed = core.AUTO_DRINK_START_TICK - 1
+        body.dayTick = core.AUTO_DRINK_START_TICK - 1
+        world.tick(1)
+        target = body.waterPlan[0]
+        self.assertEqual(body.waterPlanDay, 0)
+        self.assertIsInstance(target, int)
+        self.assertGreaterEqual(target, core.AUTO_DRINK_START_TICK)
+        self.assertLess(target, core.AUTO_DRINK_START_TICK + core.AUTO_DRINK_INTERVAL_TICKS)
+        restored = core.World.from_json(json.loads(json.dumps(world.to_json())))
+        restored_body = restored.get_body("default")
+        self.assertEqual(restored_body.waterPlanDay, body.waterPlanDay)
+        self.assertEqual(restored_body.waterPlan, body.waterPlan)
+
+        world.settings.autoEatEnabled = False
+        world.tick(target - body.dayTick + 1)
+        self.assertEqual(
+            sum(1 for event in body.timeline.events if event.kind == "autoEat"), 0
+        )
+        self.assertEqual(body.waterPlan[0], -1)
+        world.settings.autoEatEnabled = True
+        world.tick(1)
+        self.assertEqual(
+            sum(1 for event in body.timeline.events if event.kind == "autoEat"), 0
+        )
+
+        next_window = core.AUTO_DRINK_START_TICK + core.AUTO_DRINK_INTERVAL_TICKS
+        world.elapsed = next_window - 1
+        body.dayTick = next_window - 1
+        world.autoSelectPresets.pop("白开水", None)
+        world.tick(1)
+        self.assertIsNone(body.waterPlan[1])
+        self.assertEqual(
+            sum(1 for event in body.timeline.events if event.kind == "autoEat"), 0
+        )
+        world.autoSelectPresets["白开水"] = None
+        world.tick(core.AUTO_DRINK_INTERVAL_TICKS - 1)
+        hydration = [
+            event for event in body.timeline.events
+            if event.kind == "autoEat" and event.data.get("reason") == "hydration"
+        ]
+        self.assertEqual(len(hydration), 1)
+        self.assertEqual(hydration[0].data["slot"], 1)
+        self.assertGreaterEqual(hydration[0].tick, next_window)
+        self.assertLess(
+            hydration[0].tick, next_window + core.AUTO_DRINK_INTERVAL_TICKS
+        )
+        self.assertEqual(body.waterPlan[1], -1)
+
     def test_gas_in_the_toilet_is_not_counted_toward_capacity_or_stored_content_count(self) -> None:
         toilet = core.Toilet()
         toilet.MaxStockStool = 1000

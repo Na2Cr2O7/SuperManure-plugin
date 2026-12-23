@@ -76,7 +76,7 @@ core 不知道 DSH 的模型目录、设置服务端口或页面标签；适配�
 
 ### Body
 
-`Body` 保存一个模拟人的全部可变状态：`name`/`description`、`nutrition`、`toilet`（可为 `null`，表示没有厕所）、`inToilet`、`autoGotoToilet`、`autoFlushToilet`、`stomach`、`largeIntestine`、`diningTable`、`saturation`、自动进餐目标 `autoEatTarget`、尿意 `urination`、抗肠易激 `antiBowelSyndrome`、`IntestineDefense`，以及各反射/失禁阈值和 `timeline`。`autoFlushToilet` 默认 `true`。
+`Body` 保存一个模拟人的全部可变状态：`name`/`description`、`nutrition`、`toilet`（可为 `null`，表示没有厕所）、`inToilet`、`autoGotoToilet`、`autoFlushToilet`、`stomach`、`largeIntestine`、`diningTable`、`saturation`、自动进餐目标 `autoEatTarget`、白天定时补水计划 `waterPlanDay` / `waterPlan`、尿意 `urination`、抗肠易激 `antiBowelSyndrome`、`IntestineDefense`，以及各反射/失禁阈值和 `timeline`。`autoFlushToilet` 默认 `true`。
 
 几个容易混淆的点：
 
@@ -122,12 +122,13 @@ core 不知道 DSH 的模型目录、设置服务端口或页面标签；适配�
 2. `_recoverIntestineDefense()`：按 `DefenseRecoverDays` 恢复肠防御。
 3. `_decaySaturation()`：按 `HungerFactor` 与衰减标定参数降低饱和度。
 4. `_autoSelectFood()`：按饥饿/正餐阈值设置或完成 `autoEatTarget`，从已开启自动选择的消耗物中随机补足到目标饱腹度。详见第 5.1 节。
-5. `_tickConsume()`：只处理 `diningTable` 队首；按 `TakeInterval` 吃一口，把克隆推入 `stomach`，吃完则出队并记录 `eat` 事件。
-6. `_tickDigest()`：只处理 `stomach` 队首；`digest()` 完成时出队并把 token 放入大肠（通常使用 `unshift`）。
-7. `_enterocinesia()`：大肠内每个 StoolToken 各 `tick()` 一次。
-8. `_largeIntestineTrim()`：按布里斯托等级**整合**固体（同级合并后按目标质量切块，既合并小碎片也拆分大块）、把气体移到后面并合并，达到 `MinGasRelief` 可能自动排气。
-9. `_checkManure()`：处理"在厕所内排便/排尿/离开"或"肠外失禁/如厕反射"；离开厕所或失禁时追加相应时间并重排事件时间。
-10. 若 `toilet !== null`，最后 `toilet.tick()` 更新马桶臭味等。
+5. `_tickHydration()`：06:00–22:00 的四个 4 小时窗口各定时补一份「白开水」，受总开关和白开水自身自动选择开关控制。详见第 5.1 节。
+6. `_tickConsume()`：只处理 `diningTable` 队首；按 `TakeInterval` 吃一口，把克隆推入 `stomach`，吃完则出队并记录 `eat` 事件。
+7. `_tickDigest()`：只处理 `stomach` 队首；`digest()` 完成时出队并把 token 放入大肠（通常使用 `unshift`）。
+8. `_enterocinesia()`：大肠内每个 StoolToken 各 `tick()` 一次。
+9. `_largeIntestineTrim()`：按布里斯托等级**整合**固体（同级合并后按目标质量切块，既合并小碎片也拆分大块）、把气体移到后面并合并，达到 `MinGasRelief` 可能自动排气。
+10. `_checkManure()`：处理"在厕所内排便/排尿/离开"或"肠外失禁/如厕反射"；离开厕所或失禁时追加相应时间并重排事件时间。
+11. 若 `toilet !== null`，最后 `toilet.tick()` 更新马桶臭味等。
 
 相关事实：
 
@@ -149,6 +150,7 @@ core 不知道 DSH 的模型目录、设置服务端口或页面标签；适配�
 - 自定义消耗物由 `saveCustomConsumable()` / `deleteCustomConsumable()`（操作 `save_custom_consumable` / `delete_custom_consumable`）管理。输入含 `displayName`、`nutrition`（6 项）、可选 `defaultSlice`/`takeInterval`/`digestElapse`/`gasPoss`/`gasVol`/`urineRatio`/`autoSelect`，编辑时用 `originalName`；**没有 `bristol` 配置项**（旧客户端传入也会被忽略）。内置预设工厂的 `bristolStoolScale` 覆盖也已移除。名称与内置预设同用唯一命名空间，修改不会影响已经进入餐桌或消化道的克隆。
 - `getPresetSummaries(world)` 已合并内置与自定义条目，并带 `source: 'builtin' | 'custom'` 与有效的 `autoSelect`，供 UI 展示。`EPresetList(world)` 同样包含自定义条目。
 - 新事件 kind `autoEat` 已在 `TIMELINE_KIND_LABELS` 中注册。不要因自动选食改变 `autoSelect` 以外的原有消化/进食规则或 `Body.tick()` 的既有顺序。
+- 定时补水（`_tickHydration()`）：常量 `AUTO_DRINK_START_TICK=6:00`、`AUTO_DRINK_END_TICK=22:00`、`AUTO_DRINK_INTERVAL_TICKS=4h`、`AUTO_DRINK_SLOTS=4`。每个窗口第一次运行时，若 `world.settings.autoEatEnabled` 且 `world.autoSelectPresets.has('白开水')`，用 `world.rng.random()` 在该窗口当前 tick 到窗口末尾之间抽一个目标 `dayTick`；到达后向 `diningTable` 加入一份「白开水」（500mL）并记录 `autoEat` 事件（`data.reason='hydration'`、`name='白开水'`、`source='builtin'`、`slot`、`scheduledTick`）。`Body.waterPlan` 的 `null`=未计划、数字=目标 `dayTick`、`-1`=本槽已处理；计划按 `waterPlanDay` 归属当天并随快照持久化。窗口开始时任一开关关闭就不抽计划；若关闭时目标时刻已过则该槽记为已处理跳过，重新开启后不追溯补喝。`DayReset()` 清空计划。补水计划独立于饥饿/正餐的 `autoEatTarget`，不会修改它。
 
 ## 6. 时间线与惰性叙事
 

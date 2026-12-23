@@ -51,6 +51,15 @@ def bristol_water_percent(bristol_stool_scale: float) -> float:
     return 75 + (scale - 400) * (17 / 300)
 
 
+def bristol_stool_scale_from_water_percent(fluid_p: float) -> float:
+    """Inverse of bristol_water_percent: water percentage to Bristol ×100."""
+    value = fluid_p if is_finite_number(fluid_p) else 75
+    water = max(55, min(92, value))
+    if water <= 75:
+        return 100 + (water - 55) * (300 / 20)
+    return 400 + (water - 75) * (300 / 17)
+
+
 def format_stool_emission(
     stool: "StoolToken",
     defecate_ticks: float = 0,
@@ -166,7 +175,23 @@ class StoolToken:
         self.modified += 1
         if not self.isGas:
             resistance = max(1.0, self.dehydrationResistance)
-            self.fluidP = max(0.0, self.fluidP - StoolToken.DEHYDRATION_RATE * (100.0 / resistance))
+            before_fluid_p = self.fluidP
+            next_fluid_p = max(
+                0.0,
+                before_fluid_p - StoolToken.DEHYDRATION_RATE * (100.0 / resistance),
+            )
+            # Dehydration hardens the stool gradually. Adding the inverse-map
+            # delta preserves the initial offset from digest/medicine, so there
+            # is no jump on the first large-intestine tick.
+            bristol_delta = (
+                bristol_stool_scale_from_water_percent(next_fluid_p)
+                - bristol_stool_scale_from_water_percent(before_fluid_p)
+            )
+            self.fluidP = next_fluid_p
+            self.bristolStoolScale = max(
+                100,
+                min(700, self.bristolStoolScale + bristol_delta),
+            )
         moisture = max(0.0, 1.0 - abs(self.fluidP - 60.0) / 60.0)
         target = StoolToken.MAX_SKATOLE * moisture
         self.skatole += (target - self.skatole) * StoolToken.SKATOLE_RATE

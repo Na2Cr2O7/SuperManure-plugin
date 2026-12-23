@@ -312,10 +312,10 @@ def build_role_state_report(world: "World", body_id: str = "default") -> str:
     lines = [
         f"角色：{summary['name']}",
         f"时间：第 {summary['day'] + 1} 天 {format_hms(summary['dayTick'])}｜"
-        f"饱腹度 {fixed(summary['saturation'], 1)}/100{hunger}｜自动进餐：{auto_eat}",
+        f"饱腹度 {fixed(summary['saturation'], 1)}/100{hunger}｜进餐：{auto_eat}",
         f"消化：餐桌待食 {summary['diningCount']} 份{eating}；"
         f"胃内 {summary['stomachCount']} 口｜{'在厕所' if summary['inToilet'] else '不在厕所'}｜"
-        f"自动冲水：{'开' if summary['autoFlushToilet'] else '关'}",
+        f"冲水：{'开' if summary['autoFlushToilet'] else '关'}",
         f"排泄：膀胱 {fixed(summary['urination'], 1)}/"
         f"{fixed(summary['urinaryBladderReflact'], 1)} mL；"
         f"大肠固体 {fixed(summary['solidMass'], 1)}/"

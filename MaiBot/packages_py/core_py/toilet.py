@@ -266,7 +266,7 @@ class Toilet:
         )
         self.report_event(
             "flush",
-            f"{'自动冲水' if auto else '冲水'}：冲走{'、'.join(parts)}；健康值 {fixed(result.healthBefore, 1)} → "
+            f"冲水：冲走{'、'.join(parts)}；健康值 {fixed(result.healthBefore, 1)} → "
             f"{fixed(result.healthAfter, 1)}{loss_text}",
             {
                 "auto": auto,

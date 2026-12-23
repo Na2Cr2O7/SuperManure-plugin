@@ -1081,7 +1081,11 @@ class PluginTests(unittest.IsolatedAsyncioTestCase):
             toggled = await tool.call(
                 None, action="set_auto_select", name="测试饭团", enabled=False
             )
-            self.assertIn("禁止自动选择", toggled)
+            self.assertIn("移出选择范围", toggled)
+            re_enabled = await tool.call(
+                None, action="set_auto_select", name="测试饭团", enabled=True
+            )
+            self.assertIn("列入选择范围", re_enabled)
             self.assertIn(
                 "已删除自定义消耗物",
                 await tool.call(None, action="delete_custom_consumable", name="测试饭团"),
@@ -1094,8 +1098,8 @@ class PluginTests(unittest.IsolatedAsyncioTestCase):
             self.assertIn("[supermanure:role-guidance]", req.system_prompt)
             self.assertIn("[supermanure:role-state]", req.system_prompt)
             self.assertIn("角色：", req.system_prompt)
-            self.assertIn("自动进餐：", req.system_prompt)
-            self.assertIn("自动冲水：", req.system_prompt)
+            self.assertIn("进餐：", req.system_prompt)
+            self.assertIn("冲水：", req.system_prompt)
             self.assertIn("抗肠易激", req.system_prompt)
             self.assertIn("supermanure 工具", req.system_prompt)
             first_prompt = req.system_prompt

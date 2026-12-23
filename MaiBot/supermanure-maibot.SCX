@@ -6,3 +6,5 @@ webui.json|supermanure/webui.json
 README.md|supermanure/README.md
 views|supermanure/views
 packages_py|supermanure/packages_py
+icon.png|supermanure/icon.png
+config.toml|supermanure/config.toml

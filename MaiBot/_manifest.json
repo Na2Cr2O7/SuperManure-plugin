@@ -1,19 +1,27 @@
 {
   "manifest_version": 2,
   "id": "supermanure.supermanure",
-  "version": "0.1.0",
+  "version": "1.0.91",
   "name": "超级肥料插件 (SuperManure)",
   "description": "为 MaiBot 接入超级肥料插件：tick 驱动的消化道/排泄模拟、时间线惰性叙事、角色状态注入、命令与 LLM 工具，以及内嵌式设置界面。",
   "author": {
     "name": "SuperManure",
     "url": "https://github.com/MaiM-with-u/maibot"
   },
-  "license": "MITNC",
+  "license": "MIT",
   "urls": {
     "repository": "https://github.com/MaiM-with-u/MaiBot",
     "homepage": "https://github.com/MaiM-with-u/MaiBot",
     "documentation": "https://docs.maibot.chat/plugin/",
     "issues": "https://github.com/MaiM-with-u/MaiBot/issues"
+  },
+  "display": {
+    "icon": {
+      "type": "local",
+      "value": "icon.png",
+      "fallback": "package",
+      "background": "#1f2937"
+    }
   },
   "host_application": {
     "min_version": "1.3.12",
@@ -38,13 +46,5 @@
     "supported_locales": [
       "zh-CN"
     ]
-  },
-  "display": {
-    "icon": {
-      "type": "local",
-      "value": "assets/icon.png",
-      "fallback": "package",
-      "background": "#1f2937"
-    }
   }
 }

@@ -9,6 +9,10 @@ from .constants import (
     AUTO_EAT_HUNGER_TARGET,
     AUTO_EAT_HUNGER_THRESHOLD,
     AUTO_EAT_MEAL_TARGET,
+    AUTO_DRINK_END_TICK,
+    AUTO_DRINK_INTERVAL_TICKS,
+    AUTO_DRINK_SLOTS,
+    AUTO_DRINK_START_TICK,
     DAY_TICKS,
     INCONTINENCE_TIME_TICKS,
     MEAL_TICKS,
@@ -30,6 +34,9 @@ from .util import Deque, fixed, is_finite_number, js_num, js_round
 
 if TYPE_CHECKING:  # pragma: no cover
     from .world import World
+
+MANURE_DEHYDRATION_FACTOR_MIN = 0.01
+MANURE_DEHYDRATION_FACTOR_MAX = 100
 
 
 # Node/V8 Math.pow differs from libm by one ULP for this integer grade.
@@ -71,6 +78,8 @@ class Body:
         #: Persistent target of the current auto-selection episode: 30 for
         #: hunger, 90 for a meal, or None.
         self.autoEatTarget: float | None = None
+        self.waterPlanDay = -1
+        self.waterPlan: list[int | None] = [None] * AUTO_DRINK_SLOTS
         self.MinGasRelief = 80.0
         self.DefualtTrimTime = 1200
         self.UrinaryBladderReflact = 500.0
@@ -150,6 +159,8 @@ class Body:
             setattr(self.nutrition, field, max(0, current - getattr(need, field)))
         self.day += 1
         self.dayTick = 0
+        self.waterPlanDay = self.day
+        self.waterPlan = [None] * AUTO_DRINK_SLOTS
         self.record_event("day", f"进入第 {self.day + 1} 天，前一日营养已结算")
 
     def _tick_consume(self) -> None:
@@ -259,7 +270,7 @@ class Body:
             added += 1
             self.record_event(
                 "autoEat",
-                f"自动选择「{candidate.name}」（{'正餐' if target >= AUTO_EAT_MEAL_TARGET else '饥饿'}，"
+                f"选择「{candidate.name}」（{'正餐' if target >= AUTO_EAT_MEAL_TARGET else '饥饿'}，"
                 f"目标饱腹 ≥{js_num(target)}）",
                 {
                     "name": candidate.name,
@@ -268,6 +279,59 @@ class Body:
                     "reason": "meal" if target >= AUTO_EAT_MEAL_TARGET else "hunger",
                 },
             )
+
+    def _tick_hydration(self) -> None:
+        """Four random-time servings of 白开水 per day, one per 4h window
+        from 06:00 to 22:00. Both the world switch and the white-water item's
+        auto-select flag gate planning and serving."""
+        if self.dayTick < AUTO_DRINK_START_TICK or self.dayTick >= AUTO_DRINK_END_TICK:
+            return
+        slot = math.floor(
+            (self.dayTick - AUTO_DRINK_START_TICK) / AUTO_DRINK_INTERVAL_TICKS
+        )
+        if slot < 0 or slot >= AUTO_DRINK_SLOTS:
+            return
+        if self.waterPlanDay != self.day:
+            self.waterPlanDay = self.day
+            self.waterPlan = [None] * AUTO_DRINK_SLOTS
+        enabled = (
+            self.world.settings.autoEatEnabled
+            and "白开水" in self.world.autoSelectPresets
+        )
+        planned = self.waterPlan[slot]
+        if planned is None:
+            if not enabled:
+                return
+            start = AUTO_DRINK_START_TICK + slot * AUTO_DRINK_INTERVAL_TICKS
+            end = min(AUTO_DRINK_END_TICK, start + AUTO_DRINK_INTERVAL_TICKS)
+            lower = max(self.dayTick, start)
+            span = max(1, end - lower)
+            planned = lower + min(
+                span - 1, math.floor(self.world.rng.random() * span)
+            )
+            self.waterPlan[slot] = planned
+        if not isinstance(planned, (int, float)) or planned < 0 or self.dayTick < planned:
+            return
+        self.waterPlan[slot] = -1
+        if not enabled:
+            return
+        from .catalog import create_consumables_for_world
+
+        water_items = create_consumables_for_world(self.world, "白开水", 1)
+        if not water_items:
+            return
+        self.diningTable.push(water_items[0])
+        self.record_event(
+            "autoEat",
+            "选择「白开水」",
+            {
+                "name": "白开水",
+                "source": "builtin",
+                "reason": "hydration",
+                "slot": slot,
+                "scheduledTick": planned,
+            },
+        )
 
     def _recover_intestine_defense(self) -> None:
         if self.DefenseRecoverDays <= 0:
@@ -306,6 +370,7 @@ class Body:
         self._recover_intestine_defense()
         self._decay_saturation()
         self._auto_select_food()
+        self._tick_hydration()
         self._tick_consume()
         self._tick_digest()
         self._enterocinesia()
@@ -315,11 +380,25 @@ class Body:
             self.toilet.tick()
 
     def _enterocinesia(self) -> None:
+        resistance = self.get_stool_dehydration_resistance()
         for stool in self.largeIntestine:
+            if not stool.isGas:
+                stool.dehydrationResistance = resistance
             stool.tick()
 
     def get_stool_dehydration_resistance(self) -> float:
-        return min(1000.0, 10000.0 / max(1.0, self.antiBowelSyndrome))
+        base = min(1000.0, 10000.0 / max(1.0, self.antiBowelSyndrome))
+        factor = (
+            max(
+                MANURE_DEHYDRATION_FACTOR_MIN,
+                min(MANURE_DEHYDRATION_FACTOR_MAX, self.DefaultManureFactor),
+            )
+            if is_finite_number(self.DefaultManureFactor)
+            else 1.0
+        )
+        # Low manure factor = constipation tendency: retain less water, so
+        # speed up loss proportionally (capped at 100x). High factor slows it.
+        return base * factor
 
     def get_vitamin_d_excess_ratio(self) -> float:
         need = self.world.settings.oneDayNutrition.vitaminD
@@ -610,15 +689,15 @@ class Body:
         if toilet.locked:
             toilet.report_event(
                 "flush",
-                f"自动冲水失败：厕所已堵塞（健康值 {fixed(toilet.health, 1)}/100），"
-                "需先 unBlock() 疏通",
+                f"冲水失败：厕所已堵塞（健康值 {fixed(toilet.health, 1)}/100），"
+                "需先疏通",
                 {"failed": True, "reason": "locked", "health": toilet.health, "auto": True},
             )
             return
         if not toilet.CanFlush:
             toilet.report_event(
                 "flush",
-                f"自动冲水失败：厕所停水中（CanFlush=False），桶内 "
+                "冲水失败：厕所停水中，桶内 "
                 f"{toilet.stored_item_count()} 件内容物滞留，"
                 f"臭味 {fixed(toilet.stink, 1)}/100",
                 {
@@ -633,7 +712,7 @@ class Body:
         if toilet.flush(True) is None:
             toilet.report_event(
                 "flush",
-                "自动冲水失败：厕所状态异常",
+                "冲水失败：厕所状态异常",
                 {"failed": True, "reason": "unknown", "auto": True},
             )
 
@@ -805,6 +884,8 @@ class Body:
             "autoFlushToilet": self.autoFlushToilet,
             "autoGotoToilet": self.autoGotoToilet,
             "autoEatTarget": self.autoEatTarget,
+            "waterPlanDay": self.waterPlanDay,
+            "waterPlan": list(self.waterPlan),
             "MinGasRelief": self.MinGasRelief,
             "DefualtTrimTime": self.DefualtTrimTime,
             "UrinaryBladderReflact": self.UrinaryBladderReflact,
@@ -875,6 +956,19 @@ class Body:
             if is_finite_number(raw_eat_target)
             else None
         )
+        raw_water_plan_day = raw.get("waterPlanDay")
+        body.waterPlanDay = (
+            raw_water_plan_day if is_finite_number(raw_water_plan_day) else -1
+        )
+        raw_water_plan = raw.get("waterPlan")
+        body.waterPlan = [
+            raw_water_plan[index]
+            if isinstance(raw_water_plan, list)
+            and index < len(raw_water_plan)
+            and is_finite_number(raw_water_plan[index])
+            else None
+            for index in range(AUTO_DRINK_SLOTS)
+        ]
         body.MinGasRelief = pick("MinGasRelief", body.MinGasRelief)
         body.DefualtTrimTime = pick("DefualtTrimTime", body.DefualtTrimTime)
         body.UrinaryBladderReflact = pick("UrinaryBladderReflact", body.UrinaryBladderReflact)

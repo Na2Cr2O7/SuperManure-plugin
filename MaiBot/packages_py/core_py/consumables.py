@@ -179,7 +179,9 @@ def consumable_from_json(raw: Mapping[str, Any] | None) -> Consumable:
     item.UrineRatio = _coalesce(raw.get("UrineRatio"), item.UrineRatio)
     item.urination = _coalesce(raw.get("urination"), item.urination)
     item.lastBiteTaken = _coalesce(raw.get("lastBiteTaken"), item.lastBiteTaken)
-    item.saturation = _coalesce(raw.get("saturation"), item.saturation)
+    # Satiety is derived from nutrition; old snapshots keep their stale value
+    # only as inert JSON and are re-evaluated with the current factor.
+    item.saturation = item.nutrition.saturation_factor()
     item.autoSelect = _coalesce(raw.get("autoSelect"), item.autoSelect)
     if raw.get("DamageValue") is not None:
         item.DamageValue = raw["DamageValue"]  # type: ignore[attr-defined]

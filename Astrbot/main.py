@@ -120,8 +120,8 @@ def build_tool_parameters(operations: tuple[str, ...] | list[str]) -> dict[str, 
             "enabled": {
                 "type": "boolean",
                 "description": (
-                    "For set_auto_select: whether automatic hunger/meal selection may "
-                    "choose this consumable."
+                    "For set_auto_select: whether hunger, meal and scheduled hydration "
+                    "(白开水) selection may choose this consumable."
                 ),
             },
             "count": {

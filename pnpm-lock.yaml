@@ -92,6 +92,22 @@ importers:
         specifier: 2.6.6
         version: 2.6.6(redis@6.4.0)
 
+  packages/android-web:
+    dependencies:
+      '@supermanure/core':
+        specifier: workspace:*
+        version: link:../core
+      '@supermanure/settings-server':
+        specifier: workspace:*
+        version: link:../settings-server
+    devDependencies:
+      esbuild:
+        specifier: ^0.25.0
+        version: 0.25.12
+      typescript:
+        specifier: ^5.7.0
+        version: 5.9.3
+
   packages/core: {}
 
   packages/settings-server:

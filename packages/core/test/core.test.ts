@@ -540,6 +540,21 @@ test('Last-defecation elapsed time is persisted and included in status and toile
     `前往厕所（排便反射，距上次排便 ${formatElapsed(sinceAtSecondEntry)}）`,
   );
   assert.equal(secondEnter.data.sinceLastDefecationTicks, sinceAtSecondEntry);
+  assert.equal(world.requestNarrationForEvent(body.id, secondEnter.id).ok, true);
+  const [enterRequest] = world.takeNarrationRequests();
+  assert.ok(enterRequest!.prompt.includes(
+    `距上次排便 ${formatElapsed(sinceAtSecondEntry)}`,
+  ));
+  world.tick(1);
+  const leave = body.timeline.events.filter((event) => (
+    event.kind === 'toilet' && event.data.phase === 'leave'
+  )).at(-1)!;
+  assert.equal(world.requestNarrationForEvent(body.id, leave.id).ok, true);
+  const [leaveRequest] = world.takeNarrationRequests();
+  assert.ok(leaveRequest!.prompt.includes(
+    `前往厕所（排便反射，距上次排便 ${formatElapsed(sinceAtSecondEntry)}）`,
+  ));
+  assert.ok(leaveRequest!.prompt.includes('截至离开厕所时，距上次排便：'));
 });
 
 test('Bristol grades have readable explanations and duration formatting', () => {
@@ -831,6 +846,7 @@ test('Toilet timing includes the supplied defecation duration before the flush w
 test('Urination-only visits take entry time and only add flush time when a flush occurs', () => {
   const autoWorld = newWorld();
   const autoBody = newBody(autoWorld);
+  autoBody.lastDefecationTick = 0;
   autoBody.UrinaryBladderReflact = 100;
   autoBody.urination = 150;
   autoWorld.tick(2);
@@ -841,6 +857,10 @@ test('Urination-only visits take entry time and only add flush time when a flush
     ['toilet', 211],
   ]);
   assert.equal(autoWorld.elapsed, 211);
+  const autoLeave = autoBody.timeline.events.at(-1)!;
+  assert.equal(autoWorld.requestNarrationForEvent(autoBody.id, autoLeave.id).ok, true);
+  const [autoLeaveRequest] = autoWorld.takeNarrationRequests();
+  assert.ok(autoLeaveRequest!.prompt.includes('截至离开厕所时，距上次排便：3分钟31秒。'));
 
   const manualWorld = newWorld();
   const manualBody = newBody(manualWorld);
@@ -860,6 +880,7 @@ test('Fecal and urinary incontinence each jump the clock by 600 ticks after the 
   const fecalWorld = newWorld();
   const fecalBody = newBody(fecalWorld);
   fecalBody.urination = 0;
+  fecalBody.lastDefecationTick = 0;
   fecalBody.largeIntestine.push(new StoolToken({
     mess: 900, vol: 0, bristolStoolScale: 700,
   }));
@@ -870,11 +891,20 @@ test('Fecal and urinary incontinence each jump the clock by 600 ticks after the 
     ['incontinence', 1],
     ['defecate', 1],
   ]);
+  const fecalIncontinence = fecalBody.timeline.events[0]!;
+  assert.ok(fecalIncontinence.text.includes('距上次排便 1秒'));
+  assert.equal(fecalIncontinence.data.sinceLastDefecationTicks, 1);
+  assert.equal(fecalBody.lastDefecationTick, 1);
+  assert.equal(fecalBody.getTicksSinceLastDefecation(), 600);
+  assert.equal(fecalWorld.requestNarrationForEvent(fecalBody.id, fecalIncontinence.id).ok, true);
+  const [fecalRequest] = fecalWorld.takeNarrationRequests();
+  assert.ok(fecalRequest!.prompt.includes('距上次排便：1秒。'));
   fecalWorld.tick(1);
   assert.equal(fecalWorld.elapsed, 602);
 
   const urineWorld = newWorld();
   const urineBody = newBody(urineWorld);
+  urineBody.lastDefecationTick = 0;
   urineBody.urination = 900;
   urineWorld.tick(1);
   assert.equal(urineWorld.elapsed, 601);
@@ -882,6 +912,13 @@ test('Fecal and urinary incontinence each jump the clock by 600 ticks after the 
   assert.deepEqual(urineBody.timeline.events.map((event) => [event.kind, event.tick]), [
     ['incontinence', 1],
   ]);
+  assert.ok(urineBody.timeline.events[0]!.text.includes('距上次排便 1秒'));
+  assert.equal(urineBody.timeline.events[0]!.data.sinceLastDefecationTicks, 1);
+  assert.equal(urineBody.lastDefecationTick, 0);
+  assert.equal(urineBody.getTicksSinceLastDefecation(), 601);
+  assert.equal(urineWorld.requestNarrationForEvent(urineBody.id, urineBody.timeline.events[0]!.id).ok, true);
+  const [urineRequest] = urineWorld.takeNarrationRequests();
+  assert.ok(urineRequest!.prompt.includes('距上次排便：1秒。'));
 });
 
 test('Toilet time crossing midnight triggers nutrition settlement and day insertion', () => {

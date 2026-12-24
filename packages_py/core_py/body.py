@@ -855,15 +855,22 @@ class Body:
         for token in self.largeIntestine:
             if token.isGas:
                 gas_volume += token.vol
+        since_last_defecation = self.get_ticks_since_last_defecation()
+        since_text = (
+            "，尚无排便记录"
+            if since_last_defecation is None
+            else f"，距上次排便 {format_elapsed(since_last_defecation)}"
+        )
         self.record_event(
             "incontinence",
             f"大便失禁：排出 {count} 个内容物（固体 {fixed(solid_mass, 1)}g，"
-            f"气体 {fixed(gas_volume, 1)}mL）",
+            f"气体 {fixed(gas_volume, 1)}mL）{since_text}",
             {
                 "count": count,
                 "solidMass": solid_mass,
                 "gasVolume": gas_volume,
                 "inToilet": self.inToilet,
+                "sinceLastDefecationTicks": since_last_defecation,
             },
         )
         while len(self.largeIntestine) > 0:
@@ -875,10 +882,20 @@ class Body:
     def incontinent_urine(self) -> None:
         volume = self.urination
         self.urination = 0.0
+        since_last_defecation = self.get_ticks_since_last_defecation()
+        since_text = (
+            "，尚无排便记录"
+            if since_last_defecation is None
+            else f"，距上次排便 {format_elapsed(since_last_defecation)}"
+        )
         self.record_event(
             "incontinence",
-            f"尿失禁：排出 {fixed(volume, 1)}mL 尿液",
-            {"volume": volume, "inToilet": self.inToilet},
+            f"尿失禁：排出 {fixed(volume, 1)}mL 尿液{since_text}",
+            {
+                "volume": volume,
+                "inToilet": self.inToilet,
+                "sinceLastDefecationTicks": since_last_defecation,
+            },
         )
         self.world.advance_clock_silently(INCONTINENCE_TIME_TICKS)
 

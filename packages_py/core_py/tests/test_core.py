@@ -392,6 +392,26 @@ class NutritionAndTokenTest(unittest.TestCase):
         self.assertEqual(
             enters[-1].data.get("sinceLastDefecationTicks"), since_at_second_entry
         )
+        self.assertTrue(
+            world.request_narration_for_event(body.id, enters[-1].id).ok
+        )
+        enter_request = world.take_narration_requests()[0]
+        self.assertIn(
+            f"距上次排便 {core.format_elapsed(since_at_second_entry)}",
+            enter_request.prompt,
+        )
+        world.tick(1)
+        leave = [
+            event for event in body.timeline.events
+            if event.kind == "toilet" and event.data.get("phase") == "leave"
+        ][-1]
+        self.assertTrue(world.request_narration_for_event(body.id, leave.id).ok)
+        leave_request = world.take_narration_requests()[0]
+        self.assertIn(
+            f"前往厕所（排便反射，距上次排便 {core.format_elapsed(since_at_second_entry)}）",
+            leave_request.prompt,
+        )
+        self.assertIn("截至离开厕所时，距上次排便：", leave_request.prompt)
 
 
 class ToiletTest(unittest.TestCase):
@@ -635,6 +655,7 @@ class BodyTickTest(unittest.TestCase):
     def test_urination_only_visits_take_entry_time_and_only_add_flush_time_when_flushed(self) -> None:
         auto_world = new_world()
         auto_body = new_body(auto_world)
+        auto_body.lastDefecationTick = 0
         auto_body.UrinaryBladderReflact = 100
         auto_body.urination = 150
         auto_world.tick(2)
@@ -643,6 +664,10 @@ class BodyTickTest(unittest.TestCase):
             [("toilet", 1), ("urinate", 61), ("flush", 181), ("toilet", 211)],
         )
         self.assertEqual(auto_world.elapsed, 211)
+        auto_leave = auto_body.timeline.events[-1]
+        self.assertTrue(auto_world.request_narration_for_event(auto_body.id, auto_leave.id).ok)
+        auto_leave_request = auto_world.take_narration_requests()[0]
+        self.assertIn("截至离开厕所时，距上次排便：3分钟31秒。", auto_leave_request.prompt)
 
         manual_world = new_world()
         manual_body = new_body(manual_world)
@@ -660,6 +685,7 @@ class BodyTickTest(unittest.TestCase):
         fecal_world = new_world()
         fecal_body = new_body(fecal_world)
         fecal_body.urination = 0
+        fecal_body.lastDefecationTick = 0
         fecal_body.largeIntestine.push(
             core.StoolToken({"mess": 900, "vol": 0, "bristolStoolScale": 700})
         )
@@ -670,11 +696,22 @@ class BodyTickTest(unittest.TestCase):
             [(event.kind, event.tick) for event in fecal_body.timeline.events],
             [("incontinence", 1), ("defecate", 1)],
         )
+        fecal_incontinence = fecal_body.timeline.events[0]
+        self.assertIn("距上次排便 1秒", fecal_incontinence.text)
+        self.assertEqual(fecal_incontinence.data.get("sinceLastDefecationTicks"), 1)
+        self.assertEqual(fecal_body.lastDefecationTick, 1)
+        self.assertEqual(fecal_body.get_ticks_since_last_defecation(), 600)
+        self.assertTrue(
+            fecal_world.request_narration_for_event(fecal_body.id, fecal_incontinence.id).ok
+        )
+        fecal_request = fecal_world.take_narration_requests()[0]
+        self.assertIn("距上次排便：1秒。", fecal_request.prompt)
         fecal_world.tick(1)
         self.assertEqual(fecal_world.elapsed, 602)
 
         urine_world = new_world()
         urine_body = new_body(urine_world)
+        urine_body.lastDefecationTick = 0
         urine_body.urination = 900
         urine_world.tick(1)
         self.assertEqual(urine_world.elapsed, 601)
@@ -683,6 +720,19 @@ class BodyTickTest(unittest.TestCase):
             [(event.kind, event.tick) for event in urine_body.timeline.events],
             [("incontinence", 1)],
         )
+        self.assertIn("距上次排便 1秒", urine_body.timeline.events[0].text)
+        self.assertEqual(
+            urine_body.timeline.events[0].data.get("sinceLastDefecationTicks"), 1
+        )
+        self.assertEqual(urine_body.lastDefecationTick, 0)
+        self.assertEqual(urine_body.get_ticks_since_last_defecation(), 601)
+        self.assertTrue(
+            urine_world.request_narration_for_event(
+                urine_body.id, urine_body.timeline.events[0].id
+            ).ok
+        )
+        urine_request = urine_world.take_narration_requests()[0]
+        self.assertIn("距上次排便：1秒。", urine_request.prompt)
 
     def test_toilet_time_crossing_midnight_triggers_nutrition_settlement_and_day_insertion(self) -> None:
         world = new_world()

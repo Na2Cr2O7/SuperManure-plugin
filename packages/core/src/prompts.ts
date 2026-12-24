@@ -92,10 +92,14 @@ export function urinaryIncontinenceNarrationPrompt(args: {
   name: string;
   volume: number;
   inToilet: boolean;
+  sinceLastDefecationText?: string;
 }): string {
   return (
     `${args.name}发生尿失禁，排出 ${args.volume.toFixed(1)}mL 尿液。`
     + `是否处于厕所:${args.inToilet}。`
+    + (args.sinceLastDefecationText
+      ? `距上次排便：${args.sinceLastDefecationText}。`
+      : '')
   );
 }
 
@@ -105,10 +109,14 @@ export function fecalIncontinenceNarrationPrompt(args: {
   solidMass: number;
   gasVolume: number;
   inToilet: boolean;
+  sinceLastDefecationText?: string;
 }): string {
   return (
     `${args.name}发生大便失禁：排出 ${args.count} 个内容物`
     + `（固体 ${args.solidMass.toFixed(1)}g，气体 ${args.gasVolume.toFixed(1)}mL）。`
     + `是否处于厕所:${args.inToilet}。`
+    + (args.sinceLastDefecationText
+      ? `距上次排便：${args.sinceLastDefecationText}。`
+      : '')
   );
 }

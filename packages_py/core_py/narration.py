@@ -12,7 +12,7 @@ from .prompts import (
     urinary_incontinence_narration_prompt,
 )
 from .stool import StoolToken, format_stool_emission
-from .util import format_duration, is_finite_number
+from .util import format_duration, format_elapsed, is_finite_number
 
 if TYPE_CHECKING:  # pragma: no cover
     from .body import Body
@@ -56,6 +56,32 @@ def _time_text_from_ticks(ticks: float | None) -> str:
     if ticks is None or ticks <= 0:
         return ""
     return f"本次排出预计用时约{format_duration(ticks)}。"
+
+
+def _elapsed_since_last_defecation_at(body: "Body", event_index: int) -> int | None:
+    if event_index < 0:
+        return body.get_ticks_since_last_defecation()
+    event = body.timeline.events[event_index]
+    data = event.data or {}
+    if "sinceLastDefecationTicks" in data:
+        raw = data["sinceLastDefecationTicks"]
+        if raw is None:
+            return None
+        if is_finite_number(raw):
+            return int(raw)
+    last_defecation_tick = None
+    for item in body.timeline.events[: event_index + 1]:
+        if item.kind == "defecate":
+            last_defecation_tick = item.tick
+    if (
+        last_defecation_tick is None
+        and body.lastDefecationTick is not None
+        and body.lastDefecationTick <= event.tick
+    ):
+        last_defecation_tick = body.lastDefecationTick
+    if last_defecation_tick is None:
+        return None
+    return max(0, event.tick - last_defecation_tick)
 
 
 def _narration_event_text(event: "TimelineEvent") -> str:
@@ -118,25 +144,49 @@ def _toilet_visit_prompt(body: "Body", event_index: int) -> str | None:
         return None
     visit = body.timeline.events[start_index : event_index + 1]
     actions = "\n".join(f"- [{item.timestamp}] {_visit_event_text(item)}" for item in visit)
+    since = _elapsed_since_last_defecation_at(body, event_index)
+    since_line = (
+        "截至离开厕所时，尚无排便记录。\n"
+        if since is None
+        else f"截至离开厕所时，距上次排便：{format_elapsed(since)}。\n"
+    )
     return (
         "你正在结束这次如厕，马上离开厕所。请把这次如厕期间发生的所有动作都纳入同一段叙事，"
         "按时间顺序连贯描述，不要遗漏，也不要写成逐条清单。"
         "事件记录中对布里斯托分级的说明请转化为形状、软硬等自然描述，预计用时请用自然语言表达，"
         "不要照抄 tick 或精确数字：\n"
+        + since_line
         + actions
     )
 
 
-def _generic_prompt(body: "Body", event: "TimelineEvent") -> str:
-    return "\n".join(
-        [
-            f"请根据下面这条事件，为{body.name}写一段简短的叙事文本。",
-            f"时间：{event.timestamp}",
-            f"类型：{'选食' if event.kind == 'autoEat' else (event.kind or '事件')}",
-            f"事件：{_narration_event_text(event)}",
-            "只描述这条事件，不要补充没有发生的内容。",
-        ]
-    )
+def _generic_prompt(
+    body: "Body", event: "TimelineEvent", event_index: int = -1
+) -> str:
+    lines = [
+        f"请根据下面这条事件，为{body.name}写一段简短的叙事文本。",
+        f"时间：{event.timestamp}",
+        f"类型：{'选食' if event.kind == 'autoEat' else (event.kind or '事件')}",
+        f"事件：{_narration_event_text(event)}",
+        "只描述这条事件，不要补充没有发生的内容。",
+    ]
+    data = event.data or {}
+    if (
+        event.kind == "toilet"
+        and data.get("phase") == "enter"
+        and isinstance(data.get("reasons"), list)
+        and "排便反射" in data["reasons"]
+        and "距上次排便" not in event.text
+        and "尚无排便记录" not in event.text
+    ):
+        since = _elapsed_since_last_defecation_at(body, event_index)
+        lines.insert(
+            len(lines) - 1,
+            "距上次排便：尚无排便记录。"
+            if since is None
+            else f"距上次排便：{format_elapsed(since)}。",
+        )
+    return "\n".join(lines)
 
 
 def build_narration_user_prompt(body: "Body", event: "TimelineEvent") -> str:
@@ -200,10 +250,17 @@ def build_narration_user_prompt(body: "Body", event: "TimelineEvent") -> str:
             )
 
     if event.kind == "incontinence":
+        since = _elapsed_since_last_defecation_at(body, event_index)
+        since_text = "尚无排便记录" if since is None else format_elapsed(since)
         volume = _read_number(data, "volume")
         if volume is not None:
             return urinary_incontinence_narration_prompt(
-                {"name": body.name, "volume": volume, "inToilet": in_toilet}
+                {
+                    "name": body.name,
+                    "volume": volume,
+                    "inToilet": in_toilet,
+                    "sinceLastDefecationText": since_text,
+                }
             )
         solid_mass = _read_number(data, "solidMass")
         if solid_mass is not None:
@@ -216,6 +273,7 @@ def build_narration_user_prompt(body: "Body", event: "TimelineEvent") -> str:
                     "solidMass": solid_mass,
                     "gasVolume": 0 if gas_volume is None else gas_volume,
                     "inToilet": in_toilet,
+                    "sinceLastDefecationText": since_text,
                 }
             )
 
@@ -224,4 +282,4 @@ def build_narration_user_prompt(body: "Body", event: "TimelineEvent") -> str:
         if visit_prompt is not None:
             return visit_prompt
 
-    return _generic_prompt(body, event)
+    return _generic_prompt(body, event, event_index)

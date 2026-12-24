@@ -861,10 +861,20 @@ export class Body {
     const solidMass = this.solidMass();
     let gasVolume = 0;
     for (const token of this.largeIntestine) if (token.isGas) gasVolume += token.vol;
+    const sinceLastDefecation = this.getTicksSinceLastDefecation();
+    const sinceText = sinceLastDefecation === null
+      ? '，尚无排便记录'
+      : `，距上次排便 ${formatElapsed(sinceLastDefecation)}`;
     this.recordEvent(
       'incontinence',
-      `大便失禁：排出 ${count} 个内容物（固体 ${fixed(solidMass, 1)}g，气体 ${fixed(gasVolume, 1)}mL）`,
-      { count, solidMass, gasVolume, inToilet: this.inToilet },
+      `大便失禁：排出 ${count} 个内容物（固体 ${fixed(solidMass, 1)}g，气体 ${fixed(gasVolume, 1)}mL）${sinceText}`,
+      {
+        count,
+        solidMass,
+        gasVolume,
+        inToilet: this.inToilet,
+        sinceLastDefecationTicks: sinceLastDefecation,
+      },
     );
     while (this.largeIntestine.length > 0) {
       const stool = this.largeIntestine.pop()!;
@@ -876,10 +886,18 @@ export class Body {
   incontinentUrine(): void {
     const volume = this.urination;
     this.urination = 0.0;
+    const sinceLastDefecation = this.getTicksSinceLastDefecation();
+    const sinceText = sinceLastDefecation === null
+      ? '，尚无排便记录'
+      : `，距上次排便 ${formatElapsed(sinceLastDefecation)}`;
     this.recordEvent(
       'incontinence',
-      `尿失禁：排出 ${fixed(volume, 1)}mL 尿液`,
-      { volume, inToilet: this.inToilet },
+      `尿失禁：排出 ${fixed(volume, 1)}mL 尿液${sinceText}`,
+      {
+        volume,
+        inToilet: this.inToilet,
+        sinceLastDefecationTicks: sinceLastDefecation,
+      },
     );
     this.world.advanceClockSilently(INCONTINENCE_TIME_TICKS);
   }

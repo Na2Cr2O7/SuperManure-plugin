@@ -11,7 +11,7 @@ import {
   StoolToken,
 } from './stool.js';
 import type { TimelineEvent } from './timeline.js';
-import { formatDuration } from './util.js';
+import { formatDuration, formatElapsed } from './util.js';
 
 type TimelineData = Record<string, unknown>;
 
@@ -70,6 +70,32 @@ function visitEventText(item: TimelineEvent): string {
   );
 }
 
+function elapsedSinceLastDefecationAt(body: Body, eventIndex: number): number | null {
+  if (eventIndex < 0) return body.getTicksSinceLastDefecation();
+  const event = body.timeline.events[eventIndex]!;
+  const data = event.data ?? {};
+  if (Object.prototype.hasOwnProperty.call(data, 'sinceLastDefecationTicks')) {
+    const raw = data.sinceLastDefecationTicks;
+    if (raw === null) return null;
+    if (typeof raw === 'number' && Number.isFinite(raw)) return raw;
+  }
+  let lastDefecationTick: number | null = null;
+  for (let index = 0; index <= eventIndex; index += 1) {
+    const item = body.timeline.events[index]!;
+    if (item.kind === 'defecate') lastDefecationTick = item.tick;
+  }
+  if (
+    lastDefecationTick === null
+    && body.lastDefecationTick !== null
+    && body.lastDefecationTick <= event.tick
+  ) {
+    lastDefecationTick = body.lastDefecationTick;
+  }
+  return lastDefecationTick === null
+    ? null
+    : Math.max(0, event.tick - lastDefecationTick);
+}
+
 /**
  * The leave-toilet event carries no bodily detail of its own. Collect the whole
  * visit (from the preceding toilet-enter event through this leave event) so the
@@ -88,11 +114,16 @@ function toiletVisitPrompt(body: Body, eventIndex: number): string | null {
   if (startIndex < 0) return null;
   const visit = body.timeline.events.slice(startIndex, eventIndex + 1);
   const actions = visit.map((item) => `- [${item.timestamp}] ${visitEventText(item)}`).join('\n');
+  const since = elapsedSinceLastDefecationAt(body, eventIndex);
+  const sinceLine = since === null
+    ? '截至离开厕所时，尚无排便记录。\n'
+    : `截至离开厕所时，距上次排便：${formatElapsed(since)}。\n`;
   return (
     '你正在结束这次如厕，马上离开厕所。请把这次如厕期间发生的所有动作都纳入同一段叙事，'
     + '按时间顺序连贯描述，不要遗漏，也不要写成逐条清单。'
     + '事件记录中对布里斯托分级的说明请转化为形状、软硬等自然描述，预计用时请用自然语言表达，'
     + '不要照抄 tick 或精确数字：\n'
+    + sinceLine
     + actions
   );
 }
@@ -104,15 +135,33 @@ function narrationEventText(event: TimelineEvent): string {
   return event.text;
 }
 
-function genericPrompt(body: Body, event: TimelineEvent): string {
+function genericPrompt(body: Body, event: TimelineEvent, eventIndex = -1): string {
   const kindLabel = event.kind === 'autoEat' ? '选食' : (event.kind || '事件');
-  return [
+  const lines = [
     `请根据下面这条事件，为${body.name}写一段简短的叙事文本。`,
     `时间：${event.timestamp}`,
     `类型：${kindLabel}`,
     `事件：${narrationEventText(event)}`,
     '只描述这条事件，不要补充没有发生的内容。',
-  ].join('\n');
+  ];
+  if (
+    event.kind === 'toilet'
+    && event.data.phase === 'enter'
+    && Array.isArray(event.data.reasons)
+    && event.data.reasons.includes('排便反射')
+    && !event.text.includes('距上次排便')
+    && !event.text.includes('尚无排便记录')
+  ) {
+    const since = elapsedSinceLastDefecationAt(body, eventIndex);
+    lines.splice(
+      lines.length - 1,
+      0,
+      since === null
+        ? '距上次排便：尚无排便记录。'
+        : `距上次排便：${formatElapsed(since)}。`,
+    );
+  }
+  return lines.join('\n');
 }
 
 /**
@@ -164,9 +213,16 @@ export function buildNarrationUserPrompt(body: Body, event: TimelineEvent): stri
   }
 
   if (event.kind === 'incontinence') {
+    const since = elapsedSinceLastDefecationAt(body, eventIndex);
+    const sinceText = since === null ? '尚无排便记录' : formatElapsed(since);
     const volume = readNumber(data, 'volume');
     if (volume !== null) {
-      return urinaryIncontinenceNarrationPrompt({ name: body.name, volume, inToilet });
+      return urinaryIncontinenceNarrationPrompt({
+        name: body.name,
+        volume,
+        inToilet,
+        sinceLastDefecationText: sinceText,
+      });
     }
     const solidMass = readNumber(data, 'solidMass');
     if (solidMass !== null) {
@@ -176,6 +232,7 @@ export function buildNarrationUserPrompt(body: Body, event: TimelineEvent): stri
         solidMass,
         gasVolume: readNumber(data, 'gasVolume') ?? 0,
         inToilet,
+        sinceLastDefecationText: sinceText,
       });
     }
   }
@@ -185,5 +242,5 @@ export function buildNarrationUserPrompt(body: Body, event: TimelineEvent): stri
     if (visitPrompt) return visitPrompt;
   }
 
-  return genericPrompt(body, event);
+  return genericPrompt(body, event, eventIndex);
 }

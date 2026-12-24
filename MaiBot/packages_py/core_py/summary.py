@@ -18,7 +18,7 @@ from .consumables import (
 )
 from .presets import PRESET_FACTORIES, preview_stool
 from .stool import StoolToken
-from .util import fixed, format_hms, is_number
+from .util import fixed, format_elapsed, format_hms, is_number
 
 if TYPE_CHECKING:  # pragma: no cover
     from .body import Body
@@ -214,6 +214,8 @@ def get_body_summary(world: "World", body_id: str = "default") -> dict[str, Any]
         "intestineDefense": body.IntestineDefense,
         "defenseRecoverDays": body.DefenseRecoverDays,
         "vitaminDExcessRatio": body.get_vitamin_d_excess_ratio(),
+        "lastDefecationTick": body.lastDefecationTick,
+        "sinceLastDefecationTicks": body.get_ticks_since_last_defecation(),
         "DefaultManureFactor": body.DefaultManureFactor,
         "timelineCount": body.timeline.length,
         "lastMessage": body.lastMessage,
@@ -309,6 +311,11 @@ def build_role_state_report(world: "World", body_id: str = "default") -> str:
     else:
         toilet = "无厕所"
     eating = f"，正在吃 {summary['currentEating']}" if summary["currentEating"] else ""
+    since_last_defecation = (
+        "尚无排便记录"
+        if summary["sinceLastDefecationTicks"] is None
+        else format_elapsed(summary["sinceLastDefecationTicks"])
+    )
     lines = [
         f"角色：{summary['name']}",
         f"时间：第 {summary['day'] + 1} 天 {format_hms(summary['dayTick'])}｜"
@@ -319,7 +326,8 @@ def build_role_state_report(world: "World", body_id: str = "default") -> str:
         f"排泄：膀胱 {fixed(summary['urination'], 1)}/"
         f"{fixed(summary['urinaryBladderReflact'], 1)} mL；"
         f"大肠固体 {fixed(summary['solidMass'], 1)}/"
-        f"{fixed(summary['defecationReflact'], 1)} g；{toilet}",
+        f"{fixed(summary['defecationReflact'], 1)} g；"
+        f"距上次排便：{since_last_defecation}；{toilet}",
         f"身体：抗肠易激 {fixed(summary['antiBowelSyndrome'], 1)}/100，"
         f"肠防御 {fixed(summary['intestineDefense'], 2)}",
     ]

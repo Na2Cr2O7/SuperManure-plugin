@@ -285,6 +285,45 @@ code {
   color: var(--astrbot-color-error, #b42318);
 }
 
+.confirm-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(15, 23, 42, 0.45);
+}
+
+.confirm-dialog {
+  width: min(420px, 100%);
+  padding: 16px 18px;
+  border: 1px solid var(--astrbot-color-border, #d0d7de);
+  border-radius: 10px;
+  background: var(--astrbot-color-surface, #ffffff);
+  color: var(--astrbot-color-text, #1f2328);
+  box-shadow: 0 12px 32px rgba(15, 23, 42, 0.22);
+}
+
+.confirm-dialog h2 {
+  margin: 0 0 8px;
+  font-size: 15px;
+}
+
+.confirm-dialog p {
+  margin: 0 0 14px;
+  color: var(--astrbot-color-text-secondary, #475467);
+  line-height: 1.6;
+  word-break: break-word;
+}
+
+.confirm-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
 @media (max-width: 520px) {
   body {
     padding: 12px;

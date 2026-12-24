@@ -8,6 +8,7 @@ const els = {
   statBody: $("stat-body"),
   statWorld: $("stat-world"),
   statSaturation: $("stat-saturation"),
+  statSinceDefecation: $("stat-since-defecation"),
   statUrination: $("stat-urination"),
   statFood: $("stat-food"),
   statIntestine: $("stat-intestine"),
@@ -47,6 +48,95 @@ function formatNumber(value, digits = 1) {
     return "—";
   }
   return Number.isInteger(value) ? String(value) : value.toFixed(digits);
+}
+
+function formatElapsed(ticks) {
+  const total = Math.max(0, Math.floor(Number(ticks) || 0));
+  const days = Math.floor(total / 86400);
+  const rest = total % 86400;
+  const hours = Math.floor(rest / 3600);
+  const minutes = Math.floor((rest % 3600) / 60);
+  const seconds = rest % 60;
+  if (days > 0) {
+    return `${days}天${hours > 0 ? `${hours}小时` : ""}${minutes > 0 ? `${minutes}分钟` : ""}${seconds > 0 ? `${seconds}秒` : ""}`;
+  }
+  if (hours > 0) {
+    return `${hours}小时${minutes > 0 ? `${minutes}分钟` : ""}${seconds > 0 ? `${seconds}秒` : ""}`;
+  }
+  if (minutes > 0) return `${minutes}分钟${seconds > 0 ? `${seconds}秒` : ""}`;
+  return `${seconds}秒`;
+}
+
+// 插件页运行在不含 allow-modals 的 sandbox iframe 中，window.confirm 会静默返回
+// false，因此使用页面内自绘确认框保证重置等操作可用。
+function confirmDialog({ title, message, confirmText, cancelText, danger = false }) {
+  return new Promise((resolve) => {
+    const previousFocus = document.activeElement;
+    let settled = false;
+    const overlay = document.createElement("div");
+    overlay.className = "confirm-overlay";
+    const dialog = document.createElement("div");
+    dialog.className = "confirm-dialog";
+    dialog.setAttribute("role", "alertdialog");
+    dialog.setAttribute("aria-modal", "true");
+    dialog.setAttribute("aria-labelledby", "confirm-dialog-title");
+    dialog.setAttribute("aria-describedby", "confirm-dialog-message");
+    const heading = document.createElement("h2");
+    heading.id = "confirm-dialog-title";
+    heading.textContent = title;
+    const body = document.createElement("p");
+    body.id = "confirm-dialog-message";
+    body.textContent = message;
+    const actions = document.createElement("div");
+    actions.className = "confirm-actions";
+    const cancelBtn = document.createElement("button");
+    cancelBtn.type = "button";
+    cancelBtn.className = "btn";
+    cancelBtn.textContent = cancelText;
+    const acceptBtn = document.createElement("button");
+    acceptBtn.type = "button";
+    acceptBtn.className = danger ? "btn danger" : "btn primary";
+    acceptBtn.textContent = confirmText;
+    const close = (result) => {
+      if (settled) {
+        return;
+      }
+      settled = true;
+      document.removeEventListener("keydown", onKeyDown, true);
+      overlay.remove();
+      if (previousFocus && typeof previousFocus.focus === "function") {
+        try {
+          previousFocus.focus();
+        } catch (_) {
+          // ignore detached focus target
+        }
+      }
+      resolve(result);
+    };
+    const onKeyDown = (event) => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        event.stopPropagation();
+        close(false);
+      } else if (event.key === "Tab") {
+        event.preventDefault();
+        (document.activeElement === cancelBtn ? acceptBtn : cancelBtn).focus();
+      }
+    };
+    cancelBtn.addEventListener("click", () => close(false));
+    acceptBtn.addEventListener("click", () => close(true));
+    overlay.addEventListener("mousedown", (event) => {
+      if (event.target === overlay) {
+        close(false);
+      }
+    });
+    actions.append(cancelBtn, acceptBtn);
+    dialog.append(heading, body, actions);
+    overlay.append(dialog);
+    document.addEventListener("keydown", onKeyDown, true);
+    document.body.append(overlay);
+    cancelBtn.focus();
+  });
 }
 
 function applyI18n() {
@@ -112,6 +202,10 @@ function render() {
   els.statWorld.textContent = `已推进 ${formatNumber(world.elapsed, 0)} tick · tps ${formatNumber(world.tps, 0)}`;
   els.statSaturation.textContent =
     typeof body.saturation === "number" ? `${formatNumber(body.saturation, 1)}` : "—";
+  els.statSinceDefecation.textContent =
+    typeof body.sinceLastDefecationTicks === "number"
+      ? formatElapsed(body.sinceLastDefecationTicks)
+      : "尚无记录";
   els.statUrination.textContent =
     typeof body.urination === "number" ? `${formatNumber(body.urination, 1)} mL` : "—";
   els.statFood.textContent = `${body.diningCount ?? 0} 份 / ${body.stomachCount ?? 0} 份`;
@@ -263,10 +357,17 @@ els.saveBtn.addEventListener("click", () => {
   void sendAction("save");
 });
 
-els.resetBtn.addEventListener("click", () => {
-  const confirmed = window.confirm(
-    t("views.panel.reset_confirm", "确定要重置世界吗？当前身体状态、时间线与叙事都会被清空，且无法撤销。"),
-  );
+els.resetBtn.addEventListener("click", async () => {
+  const confirmed = await confirmDialog({
+    title: t("views.panel.confirm_title", "确认重置"),
+    message: t(
+      "views.panel.reset_confirm",
+      "确定要重置世界吗？当前身体状态、时间线与叙事都会被清空，且无法撤销。",
+    ),
+    confirmText: t("views.panel.confirm_reset", "重置"),
+    cancelText: t("views.panel.confirm_cancel", "取消"),
+    danger: true,
+  });
   if (!confirmed) {
     return;
   }

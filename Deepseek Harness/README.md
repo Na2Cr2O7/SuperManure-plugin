@@ -9,7 +9,7 @@
 [构建](../build.cmd)后，通过 DSH 的 **插件 → 添加插件** 选择本地目录 `Deepseek Harness`（或使用 `plugin_manager` 的 `install_bundle`）。安装后：
 
 - 模型工具：`supermanure`
-- 常用命令：`/supermanure-status`、`/supermanure-timeline`、`/supermanure-eat <预设名> [数量]`、`/supermanure-flush`、`/supermanure-settings` 等
+- 常用命令：`/supermanure-status`、`/supermanure-timeline`、`/supermanure-eat <预设名> [数量]`、`/supermanure-flush`、**`/supermanure-settings`** 等
 - 设置入口：**设置 → 超级肥料插件**，或 `/supermanure-settings`
 API 的类型声明在 `packages/core/dist/src/index.d.ts`（执行构建后生成）。
 
@@ -17,7 +17,7 @@ API 的类型声明在 `packages/core/dist/src/index.d.ts`（执行构建后生�
 ## 使用方式
 
 - **模型工具**：注册一个 `supermanure` 工具，支持 `status`、`timeline`、`presets`、`registry`、`toilet`、`toilet_available`、`flush`、`unblock`、`eat`、`append_registry`、`preview_stool`、`world_settings`、`ticker`、`creative`、`save_custom_consumable`、`delete_custom_consumable`、`set_auto_select`。`creative` 不传 `creative` 参数时返回当前创造模式状态；传入 `creative: { type: "set" | "add" | "addToken" | "remove" | "clear", ... }` 请求可改写身体数值或餐桌/胃/大肠内容。`save_custom_consumable` 接收 `custom` 对象，`set_auto_select` 接收 `name`/`enabled`。
-- **斜杠命令**：`/supermanure`（状态）、`/supermanure-status`、`/supermanure-timeline [limit] [--kind <kind>] [--offset N] [--no-llm] [--flat]`、`/supermanure-presets`、`/supermanure-registry`、`/supermanure-toilet`、`/supermanure-toilet-available`、`/supermanure-flush`、`/supermanure-unblock`、`/supermanure-append`、`/supermanure-eat <预设名> [数量]`、`/supermanure-preview <预设名>`、`/supermanure-world`、`/supermanure-ticker`、`/supermanure-settings`。
+- **斜杠命令**：`/supermanure`（状态）、`/supermanure-status`、`/supermanure-timeline [limit] [--kind <kind>] [--offset N] [--no-llm] [--flat]`、`/supermanure-presets`、`/supermanure-registry`、`/supermanure-toilet`、`/supermanure-toilet-available`、`/supermanure-flush`、`/supermanure-unblock`、`/supermanure-append`、`/supermanure-eat <预设名> [数量]`、`/supermanure-preview <预设名>`、`/supermanure-world`、`/supermanure-ticker`、**`/supermanure-settings`**。
 - **命令结果提示**：在 DSH 的空白会话里，聊天区在首次模型回合前不渲染命令卡片；此时插件会在右下角浮层显示命令结果。开始正常对话后，命令结果也会作为会话中的命令卡片保留。
 
 ## 行为与限制

@@ -58,6 +58,11 @@
               "max_length": 65536
             }
           }
+        },
+        "open_settings_page": {
+          "api": "open_settings_page",
+          "version": "1",
+          "parameters": {}
         }
       }
     }

@@ -14,7 +14,9 @@ Thin MaiBot SDK wiring around :mod:`runtime`:
 from __future__ import annotations
 
 import json
+import math
 import re
+import webbrowser
 from typing import Any, Dict, List, Mapping, Optional
 
 from maibot_sdk import (
@@ -216,6 +218,31 @@ def parse_timeline_args(raw: str) -> dict[str, Any]:
         else:
             index += 1
     return params
+
+
+def normalize_timeline_query(params: Mapping[str, Any]) -> Dict[str, Any]:
+    """Normalize bridge timeline query values (URL query strings) for the backend."""
+    query: Dict[str, Any] = dict(params)
+    for key in ("limit", "offset"):
+        if key not in query:
+            continue
+        value = query[key]
+        if isinstance(value, bool):
+            query.pop(key, None)
+            continue
+        if isinstance(value, str):
+            try:
+                number = float(value)
+            except ValueError:
+                query.pop(key, None)
+                continue
+            if not math.isfinite(number):
+                query.pop(key, None)
+                continue
+            query[key] = int(number) if number.is_integer() else number
+        elif not isinstance(value, (int, float)) or not math.isfinite(value):
+            query.pop(key, None)
+    return query
 
 
 def build_role_state_context(report: str) -> str:
@@ -508,6 +535,33 @@ class SuperManurePlugin(MaiBotPlugin):
             "（链接包含访问令牌，请勿分享；也可在 MaiBot WebUI 的「插件扩展 → 超级肥料插件」中直接使用内嵌设置页。）"
         )
 
+    def _open_settings_page(self) -> Dict[str, Any]:
+        runtime = self.runtime
+        if runtime is None:
+            return {"ok": False, "error": self._unavailable_text()}
+        try:
+            payload = runtime.link_payload()
+        except Exception as error:  # noqa: BLE001 - surfaced to embedded page
+            return {"ok": False, "error": f"独立设置页不可用：{message_of(error)}"}
+        url = str(payload.get("linkUrl") or payload.get("url") or "")
+        if not url:
+            return {"ok": False, "error": "独立设置页链接不可用"}
+        opened = False
+        try:
+            opened = bool(webbrowser.open(url, new=2))
+        except Exception:  # noqa: BLE001 - fallback to manual link copy in the page
+            opened = False
+        return {
+            "ok": True,
+            "opened": opened,
+            "url": url,
+            "message": (
+                "已在默认浏览器中打开独立设置页。"
+                if opened
+                else "无法自动打开默认浏览器，请在页面中复制链接后手动打开。"
+            ),
+        }
+
     # -- LLM Tool -----------------------------------------------------------
 
     @Tool(
@@ -697,7 +751,7 @@ class SuperManurePlugin(MaiBotPlugin):
             if path == "status":
                 return runtime.backend.get_status()
             if path == "timeline":
-                return runtime.backend.get_timeline(params)
+                return runtime.backend.get_timeline(normalize_timeline_query(params))
             if path == "options":
                 return {"ok": True, **await runtime.adapter_settings_schema_options()}
             return {"ok": False, "error": f"未知读取路径：{path}"}
@@ -731,6 +785,10 @@ class SuperManurePlugin(MaiBotPlugin):
         if not isinstance(args, dict):
             return {"ok": False, "error": "argsJson 必须是 JSON 对象"}
         return await runtime.backend.action(action, args)
+
+    @API("open_settings_page", description="在系统默认浏览器中打开独立设置页", version="1")
+    async def api_open_settings_page(self) -> Dict[str, Any]:
+        return self._open_settings_page()
 
 
 def create_plugin() -> SuperManurePlugin:

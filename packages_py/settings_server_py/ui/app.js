@@ -144,9 +144,167 @@
 
   const AUTH_WARNING = '访问令牌已失效或已更换，请重新运行 /supermanure-settings 获取新的设置页面链接。';
 
+  // 页内确认框：内嵌宿主（如 MaiBot 自定义页 iframe sandbox 不含 allow-modals）
+  // 中 window.confirm 会被静默拦截并返回 false，改用页面自绘对话框保证可用。
+  function confirmDialog({
+    title = '确认操作',
+    message = '',
+    confirmText = '确定',
+    cancelText = '取消',
+    danger = false,
+  } = {}) {
+    return new Promise((resolve) => {
+      const previousFocus = document.activeElement;
+      let settled = false;
+      let overlay = null;
+      const close = (result) => {
+        if (settled) return;
+        settled = true;
+        document.removeEventListener('keydown', onKeyDown, true);
+        if (overlay && overlay.parentNode) overlay.parentNode.removeChild(overlay);
+        if (previousFocus && typeof previousFocus.focus === 'function') {
+          try {
+            previousFocus.focus();
+          } catch (_) {
+            // 忽略已脱离文档的旧焦点
+          }
+        }
+        resolve(result);
+      };
+      const cancelButton = el('button', {
+        type: 'button',
+        text: cancelText,
+        onClick: () => close(false),
+      });
+      const acceptButton = el('button', {
+        type: 'button',
+        className: `confirm-accept${danger ? ' is-danger' : ''}`,
+        text: confirmText,
+        onClick: () => close(true),
+      });
+      const onKeyDown = (event) => {
+        if (event.key === 'Escape') {
+          event.preventDefault();
+          event.stopPropagation();
+          close(false);
+        } else if (event.key === 'Tab') {
+          event.preventDefault();
+          const next = document.activeElement === cancelButton ? acceptButton : cancelButton;
+          next.focus();
+        }
+      };
+      const dialog = el('div', {
+        className: `window confirm-dialog${danger ? ' is-danger' : ''}`,
+        role: 'alertdialog',
+        'aria-modal': 'true',
+        'aria-labelledby': 'confirm-dialog-title',
+        'aria-describedby': message ? 'confirm-dialog-message' : null,
+      },
+        el('div', { className: 'title-bar' },
+          el('div', { id: 'confirm-dialog-title', className: 'title-bar-text', text: title }),
+        ),
+        el('div', { className: 'window-body has-space' },
+          message
+            ? el('p', { id: 'confirm-dialog-message', className: 'confirm-message', text: message })
+            : null,
+          el('div', { className: 'confirm-actions' }, cancelButton, acceptButton),
+        ),
+      );
+      overlay = el('div', {
+        className: 'confirm-overlay',
+        onMouseDown: (event) => {
+          if (event.target === overlay) close(false);
+        },
+      }, dialog);
+      document.addEventListener('keydown', onKeyDown, true);
+      document.body.append(overlay);
+      cancelButton.focus();
+    });
+  }
+
   function showConnectionWarning(message) {
     $('connection-warning-text').textContent = message;
     $('connection-warning').classList.remove('is-hidden');
+  }
+
+  function copyTextFallback(text) {
+    try {
+      const area = document.createElement('textarea');
+      area.value = text;
+      area.setAttribute('readonly', '');
+      area.style.position = 'fixed';
+      area.style.top = '-1000px';
+      area.style.opacity = '0';
+      document.body.append(area);
+      area.select();
+      const copied = document.execCommand('copy');
+      area.remove();
+      return copied;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  async function copyText(text) {
+    try {
+      if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+        await navigator.clipboard.writeText(text);
+        return true;
+      }
+    } catch (_) {
+      // 沙箱 iframe 可能拒绝 Clipboard API，回退到 execCommand
+    }
+    return copyTextFallback(text);
+  }
+
+  // 仅在 MaiBot 等提供 window.maibot 桥接的内嵌宿主中显示：
+  // iframe 沙箱无法 window.open，改由插件在宿主默认浏览器中打开独立设置页；
+  // 宿主无法自动打开时退回到链接复制引导。
+  async function openExternalSettingsPage() {
+    const button = $('open-external-settings');
+    const bridge = window.maibot;
+    if (!button || !bridge || typeof bridge.action !== 'function') return;
+    button.disabled = true;
+    try {
+      const raw = await bridge.action('open_settings_page', {});
+      const result = raw && typeof raw === 'object' && 'result' in raw ? raw.result : raw;
+      if (!result || result.ok === false) {
+        toast((result && result.error) || '无法打开独立设置页。', 'error');
+        return;
+      }
+      if (result.opened) {
+        toast(result.message || '已在默认浏览器打开独立设置页。', 'ok');
+        return;
+      }
+      const url = result.url || '';
+      if (!url) {
+        toast(result.message || '无法打开默认浏览器。', 'error');
+        return;
+      }
+      const shouldCopy = await confirmDialog({
+        title: '在浏览器中打开独立设置页',
+        message: `${result.message || '无法自动打开默认浏览器。'}\n\n${url}\n\n`
+          + '点击“复制链接”后粘贴到浏览器地址栏打开（链接包含访问令牌，请勿分享）。',
+        confirmText: '复制链接',
+        cancelText: '关闭',
+      });
+      if (!shouldCopy) return;
+      const copied = await copyText(url);
+      toast(copied ? '已复制独立设置页链接。' : '复制失败，请手动选中链接复制。', copied ? 'ok' : 'error');
+    } catch (error) {
+      toast(`打开独立设置页失败：${error && error.message ? error.message : String(error)}`, 'error');
+    } finally {
+      button.disabled = false;
+    }
+  }
+
+  function setupExternalSettingsButton() {
+    const button = $('open-external-settings');
+    if (!button) return;
+    const bridge = window.maibot;
+    if (!bridge || typeof bridge.action !== 'function') return;
+    button.hidden = false;
+    button.addEventListener('click', () => { void openExternalSettingsPage(); });
   }
 
   function hideConnectionWarning() {
@@ -687,8 +845,14 @@
     );
   }
 
-  function clearCreativeTarget(target, label) {
-    if (!window.confirm(`确定要清空${label}吗？`)) return;
+  async function clearCreativeTarget(target, label) {
+    const confirmed = await confirmDialog({
+      title: '确认清空',
+      message: `确定要清空${label}吗？`,
+      confirmText: '清空',
+      danger: true,
+    });
+    if (!confirmed) return;
     void doAction('creative', { type: 'clear', target }, `已清空${label}。`);
   }
 
@@ -1179,7 +1343,13 @@
   }
 
   async function removeCustomFood(preset) {
-    if (!window.confirm(`确定删除自定义食物「${preset.displayName}」吗？已加入餐桌或消化道的内容不受影响。`)) return;
+    const confirmed = await confirmDialog({
+      title: '删除自定义食物',
+      message: `确定删除自定义食物「${preset.displayName}」吗？已加入餐桌或消化道的内容不受影响。`,
+      confirmText: '删除',
+      danger: true,
+    });
+    if (!confirmed) return;
     await doAction(
       'delete_custom_consumable',
       { name: preset.name },
@@ -1668,8 +1838,14 @@
     $('action-append-registry').addEventListener('click', () => {
       doAction('append_registry', {});
     });
-    $('action-reset').addEventListener('click', () => {
-      if (!window.confirm('确定要重置世界吗？当前全部身体状态、时间线和餐食都会被清空；未保存的设置修改也会丢失。')) return;
+    $('action-reset').addEventListener('click', async () => {
+      const confirmed = await confirmDialog({
+        title: '重置世界',
+        message: '确定要重置世界吗？当前全部身体状态、时间线和餐食都会被清空；未保存的设置修改也会丢失。',
+        confirmText: '重置',
+        danger: true,
+      });
+      if (!confirmed) return;
       doAction('reset', {}, '已重置世界。').then((result) => {
         if (!result) return;
         state.timeline.loaded = false;
@@ -1753,6 +1929,7 @@
       }
     });
     initTabs();
+    setupExternalSettingsButton();
   }
 
   async function boot() {

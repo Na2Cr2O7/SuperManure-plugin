@@ -144,6 +144,84 @@
 
   const AUTH_WARNING = '访问令牌已失效或已更换，请重新运行 /supermanure-settings 获取新的设置页面链接。';
 
+  // 页内确认框：内嵌宿主（如 MaiBot 自定义页 iframe sandbox 不含 allow-modals）
+  // 中 window.confirm 会被静默拦截并返回 false，改用页面自绘对话框保证可用。
+  function confirmDialog({
+    title = '确认操作',
+    message = '',
+    confirmText = '确定',
+    cancelText = '取消',
+    danger = false,
+  } = {}) {
+    return new Promise((resolve) => {
+      const previousFocus = document.activeElement;
+      let settled = false;
+      let overlay = null;
+      const close = (result) => {
+        if (settled) return;
+        settled = true;
+        document.removeEventListener('keydown', onKeyDown, true);
+        if (overlay && overlay.parentNode) overlay.parentNode.removeChild(overlay);
+        if (previousFocus && typeof previousFocus.focus === 'function') {
+          try {
+            previousFocus.focus();
+          } catch (_) {
+            // 忽略已脱离文档的旧焦点
+          }
+        }
+        resolve(result);
+      };
+      const cancelButton = el('button', {
+        type: 'button',
+        text: cancelText,
+        onClick: () => close(false),
+      });
+      const acceptButton = el('button', {
+        type: 'button',
+        className: `confirm-accept${danger ? ' is-danger' : ''}`,
+        text: confirmText,
+        onClick: () => close(true),
+      });
+      const onKeyDown = (event) => {
+        if (event.key === 'Escape') {
+          event.preventDefault();
+          event.stopPropagation();
+          close(false);
+        } else if (event.key === 'Tab') {
+          event.preventDefault();
+          const next = document.activeElement === cancelButton ? acceptButton : cancelButton;
+          next.focus();
+        }
+      };
+      const dialog = el('div', {
+        className: `window confirm-dialog${danger ? ' is-danger' : ''}`,
+        role: 'alertdialog',
+        'aria-modal': 'true',
+        'aria-labelledby': 'confirm-dialog-title',
+        'aria-describedby': message ? 'confirm-dialog-message' : null,
+      },
+        el('div', { className: 'title-bar' },
+          el('div', { id: 'confirm-dialog-title', className: 'title-bar-text', text: title }),
+        ),
+        el('div', { className: 'window-body has-space' },
+          message
+            ? el('p', { id: 'confirm-dialog-message', className: 'confirm-message', text: message })
+            : null,
+          el('div', { className: 'confirm-actions' }, cancelButton, acceptButton),
+        ),
+      );
+      overlay = el('div', {
+        className: 'confirm-overlay',
+        onMouseDown: (event) => {
+          if (event.target === overlay) close(false);
+        },
+      }, dialog);
+      document.addEventListener('keydown', onKeyDown, true);
+      document.body.append(overlay);
+      cancelButton.focus();
+    });
+  }
+
   function showConnectionWarning(message) {
     $('connection-warning-text').textContent = message;
     $('connection-warning').classList.remove('is-hidden');
@@ -663,8 +741,14 @@
     );
   }
 
-  function clearCreativeTarget(target, label) {
-    if (!window.confirm(`确定要清空${label}吗？`)) return;
+  async function clearCreativeTarget(target, label) {
+    const confirmed = await confirmDialog({
+      title: '确认清空',
+      message: `确定要清空${label}吗？`,
+      confirmText: '清空',
+      danger: true,
+    });
+    if (!confirmed) return;
     void doAction('creative', { type: 'clear', target }, `已清空${label}。`);
   }
 
@@ -1155,7 +1239,13 @@
   }
 
   async function removeCustomFood(preset) {
-    if (!window.confirm(`确定删除自定义食物「${preset.displayName}」吗？已加入餐桌或消化道的内容不受影响。`)) return;
+    const confirmed = await confirmDialog({
+      title: '删除自定义食物',
+      message: `确定删除自定义食物「${preset.displayName}」吗？已加入餐桌或消化道的内容不受影响。`,
+      confirmText: '删除',
+      danger: true,
+    });
+    if (!confirmed) return;
     await doAction(
       'delete_custom_consumable',
       { name: preset.name },
@@ -1644,8 +1734,14 @@
     $('action-append-registry').addEventListener('click', () => {
       doAction('append_registry', {});
     });
-    $('action-reset').addEventListener('click', () => {
-      if (!window.confirm('确定要重置世界吗？当前全部身体状态、时间线和餐食都会被清空；未保存的设置修改也会丢失。')) return;
+    $('action-reset').addEventListener('click', async () => {
+      const confirmed = await confirmDialog({
+        title: '重置世界',
+        message: '确定要重置世界吗？当前全部身体状态、时间线和餐食都会被清空；未保存的设置修改也会丢失。',
+        confirmText: '重置',
+        danger: true,
+      });
+      if (!confirmed) return;
       doAction('reset', {}, '已重置世界。').then((result) => {
         if (!result) return;
         state.timeline.loaded = false;

@@ -1,7 +1,7 @@
 {
   "manifest_version": 2,
   "id": "supermanure.supermanure",
-  "version": "1.0.91",
+  "version": "1.0.261224",
   "name": "超级肥料插件 (SuperManure)",
   "description": "为 MaiBot 接入超级肥料插件：tick 驱动的消化道/排泄模拟、时间线惰性叙事、角色状态注入、命令与 LLM 工具，以及内嵌式设置界面。",
   "author": {

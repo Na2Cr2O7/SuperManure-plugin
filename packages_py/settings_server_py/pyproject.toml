@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "supermanure-settings-server-py"
-version = "0.1.0"
+version = "1.0.261224"
 description = "Python port of @supermanure/settings-server: standalone local WebUI and HTTP API for SuperManure-compatible simulation backends"
 readme = "README.md"
 requires-python = ">=3.10"

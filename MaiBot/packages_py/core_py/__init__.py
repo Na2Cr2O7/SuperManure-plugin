@@ -193,6 +193,7 @@ from .util import (
     clamp,
     fixed,
     format_duration,
+    format_elapsed,
     format_hms,
     get_by_path,
     is_plain_object,
@@ -234,6 +235,7 @@ __all__ = [
     "pct",
     "format_hms",
     "format_duration",
+    "format_elapsed",
     "get_by_path",
     "set_by_path",
     "is_plain_object",
@@ -420,6 +422,7 @@ tokenDequeToArray = token_deque_to_array
 tokenDequeFromArray = token_deque_from_array
 formatHMS = format_hms
 formatDuration = format_duration
+formatElapsed = format_elapsed
 estimateBristolStoolScale = estimate_bristol_stool_scale
 bristolStoolGrade = bristol_stool_grade
 describeBristolStoolScale = describe_bristol_stool_scale
@@ -497,6 +500,7 @@ _CLASS_ALIASES: dict[type, dict[str, str]] = {
         "add_consumables_to_menu": "addConsumablesToMenu",
         "day_reset": "DayReset",
         "get_stool_dehydration_resistance": "getStoolDehydrationResistance",
+        "get_ticks_since_last_defecation": "getTicksSinceLastDefecation",
         "get_vitamin_d_excess_ratio": "getVitaminDExcessRatio",
         "get_stool_token_split_mess": "getStoolTokenSplitMess",
         "remove_toilet": "removeToilet",

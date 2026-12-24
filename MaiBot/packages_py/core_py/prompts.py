@@ -67,15 +67,19 @@ def urinate_narration_prompt(args: Mapping[str, Any]) -> str:
 
 
 def urinary_incontinence_narration_prompt(args: Mapping[str, Any]) -> str:
+    since_text = args.get("sinceLastDefecationText")
     return (
         f"{args['name']}发生尿失禁，排出 {fixed(args['volume'], 1)}mL 尿液。"
         f"是否处于厕所:{js_bool(bool(args['inToilet']))}。"
+        + (f"距上次排便：{since_text}。" if since_text else "")
     )
 
 
 def fecal_incontinence_narration_prompt(args: Mapping[str, Any]) -> str:
+    since_text = args.get("sinceLastDefecationText")
     return (
         f"{args['name']}发生大便失禁：排出 {args['count']} 个内容物"
         f"（固体 {fixed(args['solidMass'], 1)}g，气体 {fixed(args['gasVolume'], 1)}mL）。"
         f"是否处于厕所:{js_bool(bool(args['inToilet']))}。"
+        + (f"距上次排便：{since_text}。" if since_text else "")
     )

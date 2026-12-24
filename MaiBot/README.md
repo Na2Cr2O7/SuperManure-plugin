@@ -16,7 +16,8 @@
 - **命令**：`/supermanure`、`/supermanure-status`、`/supermanure-timeline [limit] [--kind <kind>] [--offset N] [--no-llm] [--flat]`、`/supermanure-presets`、`/supermanure-registry`、`/supermanure-toilet`、`/supermanure-toilet-available`、`/supermanure-flush`、`/supermanure-unblock`、`/supermanure-append`、`/supermanure-eat <预设名> [数量]`、`/supermanure-preview <预设名>`、`/supermanure-world`、`/supermanure-ticker`、`/supermanure-settings`。
 - **LLM 工具 `supermanure`**：`action` 枚举覆盖 core 全部 17 项操作（含创造模式、自定义食物与自动选择开关）。
 - **惰性叙事**：点击时间线「生成叙事」时经 `ctx.llm.generate` 调用 MaiBot 模型任务（默认 `utils`，可在插件配置或设置页修改），最大输出默认 1024 tokens，截断自动翻倍重试（最多 3 次）。
-- **内嵌设置 WebUI**：MaiBot 控制台「插件扩展 → 超级肥料插件 · 设置」直接渲染完整 7.css 设置页（状态、设置、时间线、预设、创造）。MaiBot 自定义页 iframe 使用 `sandbox="allow-scripts allow-forms"` 且 CSP 禁止 `connect-src` / `frame-src`，因此 `views/embedded.html` 内联了 `7.css`、`style.css`、`index.html` 与 `app.js`，并用 `fetch` 桥接把 `/api/*` 转为 `window.maibot.query/action`（`webui.json` 声明），无需同源 Cookie、令牌或独立端口。
+- **内嵌设置 WebUI**：MaiBot 控制台「插件扩展 → 超级肥料插件 · 设置」直接渲染完整 7.css 设置页（状态、设置、时间线、预设、创造）。MaiBot 自定义页 iframe 使用 `sandbox="allow-scripts allow-forms"` 且 CSP 禁止 `connect-src` / `frame-src`，因此 `views/embedded.html` 内联了 `7.css`、`style.css`、`index.html` 与 `app.js`，并用 `fetch` 桥接把 `/api/*` 转为 `window.maibot.query/action`（`webui.json` 声明），无需同源 Cookie、令牌或独立端口。该沙箱不含 `allow-modals`，原生 `window.confirm` 会被静默拦截为 `false`，因此清空餐桌/胃/大肠、删除自定义食物与重置世界都使用页面内自绘确认框（`confirmDialog`，支持取消按钮、Esc 与点击遮罩关闭、键盘焦点在按钮间循环），不依赖任何浏览器弹窗。页面右上角在检测到 MaiBot 桥接时显示「在浏览器中打开独立设置页」按钮：调用 `open_settings_page` 动作由插件在宿主系统默认浏览器中打开带令牌的独立设置页；若无法自动打开，则弹出链接并提供「复制链接」引导。
+- **最新 core 同步**：内嵌设置页自动呈现 schema 新增内容（如「维生素D过量阈值 `vitaminDExcessThreshold`」，默认 1250μg；鱼肝油每份 1μg）与实时状态「距上次排便」卡片（`lastDefecationTick` / `sinceLastDefecationTicks`）；角色状态注入、状态命令与“前往厕所（排便反射，距上次排便 …）”事件同步包含距上次排便时长。时间线「显示条数 / 偏移」在桥接层转换为数字后传给后端（此前按字符串传递被忽略而回退为默认 50 条）。
 - **独立设置页**：`settings.port`（默认 38471）仍照常启动，适合浏览器新标签页打开；`/supermanure-settings` 返回带令牌链接。
 
 ## 安装
@@ -58,5 +59,5 @@ python scripts/build_embedded_html.py
 ## 测试
 
 ```bash
-E:/SuperManure/ProjectPython/python.exe -m unittest discover -s MaiBot/tests -t MaiBot -v
+D:/SuperManure/ProjectPython/python.exe -m unittest discover -s MaiBot/tests -t MaiBot -v
 ```

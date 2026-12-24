@@ -86,6 +86,17 @@ body {
   font-size: 8.5pt;
 }
 
+.app-header-side {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.external-settings-btn {
+  white-space: nowrap;
+}
+
 .adapter-info {
   max-width: 46%;
   color: var(--app-muted);
@@ -613,6 +624,58 @@ table.data-table tbody td {
   color: #a00000;
 }
 
+.confirm-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(8, 28, 48, 0.45);
+}
+
+.confirm-dialog {
+  width: min(440px, 100%);
+  max-height: calc(100vh - 32px);
+  overflow: auto;
+}
+
+.confirm-dialog .window-body {
+  margin: var(--w7-w-space, 6px);
+  margin-top: 0;
+}
+
+.confirm-dialog .window-body.has-space {
+  padding: 12px 14px;
+}
+
+.confirm-message {
+  margin: 2px 0 14px;
+  color: #1b1b1b;
+  line-height: 1.65;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.confirm-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.confirm-actions .confirm-accept {
+  border-color: #3c7fb1;
+  background-image: var(--w7-el-grad-h);
+  font-weight: 600;
+}
+
+.confirm-dialog.is-danger .confirm-accept {
+  border-color: #b0433c;
+  background-image: linear-gradient(#fdebea 45%, #f6d5d2 0, #e9b4ae);
+  color: #6b1111;
+}
+
 @media (max-width: 760px) {
   body {
     padding: 12px 8px 28px;
@@ -630,6 +693,10 @@ table.data-table tbody td {
   .adapter-info {
     max-width: none;
     text-align: left;
+  }
+
+  .app-header-side {
+    align-items: flex-start;
   }
 
   .panel-head {

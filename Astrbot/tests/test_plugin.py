@@ -499,6 +499,8 @@ class RuntimeTests(unittest.IsolatedAsyncioTestCase):
             self.assertFalse(summary["paused"])
             self.assertEqual(summary["body"]["diningCount"], 2)
             self.assertEqual(summary["body"]["name"], "缄钥铃")
+            self.assertIn("sinceLastDefecationTicks", summary["body"])
+            self.assertIn("lastDefecationTick", summary["body"])
             self.assertIn("linkUrl", summary)
             self.assertEqual(summary["narration"], {"provider": None, "persona": None})
         finally:
@@ -1100,6 +1102,7 @@ class PluginTests(unittest.IsolatedAsyncioTestCase):
             self.assertIn("角色：", req.system_prompt)
             self.assertIn("进餐：", req.system_prompt)
             self.assertIn("冲水：", req.system_prompt)
+            self.assertIn("距上次排便：", req.system_prompt)
             self.assertIn("抗肠易激", req.system_prompt)
             self.assertIn("supermanure 工具", req.system_prompt)
             first_prompt = req.system_prompt

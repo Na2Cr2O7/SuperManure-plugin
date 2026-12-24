@@ -1207,6 +1207,8 @@ class SuperManureRuntime:
                     "day": body.get("day"),
                     "dayTick": body.get("dayTick"),
                     "saturation": body.get("saturation"),
+                    "sinceLastDefecationTicks": body.get("sinceLastDefecationTicks"),
+                    "lastDefecationTick": body.get("lastDefecationTick"),
                     "urination": body.get("urination"),
                     "inToilet": body.get("inToilet"),
                     "stomachCount": body.get("stomachCount"),

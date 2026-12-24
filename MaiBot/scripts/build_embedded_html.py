@@ -59,8 +59,14 @@ FETCH_SHIM = r"""
     if (method === 'GET' && path === '/api/timeline') {
       const params = url.searchParams;
       const query = {};
-      for (const key of ['limit', 'offset', 'kind']) {
-        if (params.has(key)) query[key] = params.get(key);
+      // 与独立服务器一致：limit/offset 必须以数字传给后端，字符串会被忽略并回退默认值 50。
+      for (const key of ['limit', 'offset']) {
+        if (!params.has(key)) continue;
+        const value = Number(params.get(key));
+        if (Number.isFinite(value)) query[key] = value;
+      }
+      if (params.has('kind') && params.get('kind')) {
+        query.kind = params.get('kind');
       }
       if (params.has('includeLLM')) {
         query.includeLLM = !['0', 'false'].includes(params.get('includeLLM'));

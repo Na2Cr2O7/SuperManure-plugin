@@ -4,6 +4,42 @@
   --app-muted: #516a80;
 }
 
+/* 宿主（如 MaiBot 深色主题）可能设置 color-scheme: dark 或内联 colorScheme，
+   会把输入框文字和下拉项渲染成深色底/白色文字。此页面固定为浅色表单控件。 */
+html {
+  color-scheme: light !important;
+}
+
+input,
+textarea,
+select,
+option,
+optgroup,
+button {
+  color-scheme: light !important;
+}
+
+input[type="text"],
+input[type="number"],
+input[type="password"],
+input[type="email"],
+input[type="url"],
+textarea {
+  color: #1b1b1b;
+  background-color: #fff;
+}
+
+select:not([multiple]),
+option,
+optgroup {
+  color: #1b1b1b;
+}
+
+option,
+optgroup {
+  background-color: #fff;
+}
+
 html {
   min-height: 100%;
 }
@@ -575,6 +611,58 @@ table.data-table tbody td {
 
 .toast.error {
   color: #a00000;
+}
+
+.confirm-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(8, 28, 48, 0.45);
+}
+
+.confirm-dialog {
+  width: min(440px, 100%);
+  max-height: calc(100vh - 32px);
+  overflow: auto;
+}
+
+.confirm-dialog .window-body {
+  margin: var(--w7-w-space, 6px);
+  margin-top: 0;
+}
+
+.confirm-dialog .window-body.has-space {
+  padding: 12px 14px;
+}
+
+.confirm-message {
+  margin: 2px 0 14px;
+  color: #1b1b1b;
+  line-height: 1.65;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.confirm-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.confirm-actions .confirm-accept {
+  border-color: #3c7fb1;
+  background-image: var(--w7-el-grad-h);
+  font-weight: 600;
+}
+
+.confirm-dialog.is-danger .confirm-accept {
+  border-color: #b0433c;
+  background-image: linear-gradient(#fdebea 45%, #f6d5d2 0, #e9b4ae);
+  color: #6b1111;
 }
 
 @media (max-width: 760px) {

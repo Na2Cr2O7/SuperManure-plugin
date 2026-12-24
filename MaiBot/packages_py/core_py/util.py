@@ -171,6 +171,26 @@ def format_duration(seconds: float) -> str:
     return "".join(parts)
 
 
+def format_elapsed(seconds: float) -> str:
+    """Readable elapsed span including days, e.g. 90061 -> "1天1小时1分钟1秒"."""
+    total = max(0, js_trunc(seconds))
+    days = total // 86400
+    if days <= 0:
+        return format_duration(total)
+    rest = total % 86400
+    hours = rest // 3600
+    minutes = (rest % 3600) // 60
+    secs = rest % 60
+    parts = [f"{days}天"]
+    if hours > 0:
+        parts.append(f"{hours}小时")
+    if minutes > 0:
+        parts.append(f"{minutes}分钟")
+    if secs > 0:
+        parts.append(f"{secs}秒")
+    return "".join(parts)
+
+
 def js_bool(value: bool) -> str:
     """JavaScript boolean stringification (``true`` / ``false``)."""
     return "true" if value else "false"

@@ -1,7 +1,7 @@
 # Keep the name and author **STABLE** after publishing. Together they form the plugin ID.
 name: supermanure
 author: SuperManure
-version: "v0.1.0"
+version: "v1.0.261224"
 desc: 超级肥料插件（SuperManure）的 AstrBot 适配器：驱动消化道与排泄模拟，支持时间线叙事、复用 AstrBot 人格与独立设置页面。
 display_name: 超级肥料插件
 short_desc: 消化道与排泄模拟，支持时间线叙事、AstrBot 人格复用与独立设置页。

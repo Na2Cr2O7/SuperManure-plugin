@@ -307,6 +307,7 @@ class PluginTests(unittest.IsolatedAsyncioTestCase):
             self.assertIn("已有要求", merged)
             self.assertIn(plugin_mod.ROLE_STATE_MARKER, merged)
             self.assertIn("喵喵", merged)
+            self.assertIn("距上次排便：", merged)
             again = await self.plugin.inject_role_state(extra_prompt=merged)
             self.assertEqual(again, {"action": "continue"})
             data = self.plugin.config.model_dump(mode="python")
@@ -347,6 +348,30 @@ class PluginTests(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(status["body"]["name"], "喵喵")
             timeline = await self.plugin.api_webui_get("timeline", '{"limit": 3}')
             self.assertIn("events", timeline)
+            # Bridge query strings (URL params) must still honor limit/offset.
+            body = self.plugin.runtime.world.get_body(runtime_mod.BODY_ID)
+            for index in range(4):
+                body.record_event("test", f"时间线测试事件 {index}")
+            limited = await self.plugin.api_webui_get(
+                "timeline", json.dumps({"limit": "2", "offset": "1"})
+            )
+            self.assertEqual(len(limited["events"]), 2)
+            normalized = plugin_mod.normalize_timeline_query(
+                {"limit": "5", "offset": "1", "kind": "test"}
+            )
+            self.assertEqual(normalized, {"limit": 5, "offset": 1, "kind": "test"})
+            # External-browser button action opens the standalone settings page.
+            with mock.patch.object(plugin_mod.webbrowser, "open", return_value=True) as open_browser:
+                opened = await self.plugin.api_open_settings_page()
+            self.assertTrue(opened["ok"])
+            self.assertTrue(opened["opened"])
+            self.assertIn("?token=", opened["url"])
+            self.assertEqual(open_browser.call_args.args[0], opened["url"])
+            with mock.patch.object(plugin_mod.webbrowser, "open", return_value=False):
+                fallback = await self.plugin.api_open_settings_page()
+            self.assertTrue(fallback["ok"])
+            self.assertFalse(fallback["opened"])
+            self.assertIn("?token=", fallback["url"])
             patched = await self.plugin.api_webui_patch('{"maibot.enabled": false}')
             self.assertTrue(patched["ok"])
             self.assertFalse(self.plugin.runtime.config_enabled())
@@ -369,6 +394,8 @@ class EmbeddedPageTests(unittest.TestCase):
         self.assertEqual(page["mode"], "custom")
         self.assertEqual(page["entry"], "views/embedded.html")
         self.assertIn("custom_pages", webui["required_capabilities"])
+        self.assertIn("open_settings_page", page["actions"])
+        self.assertEqual(page["actions"]["open_settings_page"]["api"], "open_settings_page")
 
     def test_embedded_html_contains_ui_and_bridge(self) -> None:
         html = (PLUGIN_DIR / "views" / "embedded.html").read_text(encoding="utf-8")
@@ -379,6 +406,19 @@ class EmbeddedPageTests(unittest.TestCase):
         self.assertIn("7.css v0.21.1", html)
         self.assertIn("color-scheme: light !important", html)
         self.assertNotIn('<script src="/app.js">', html)
+        # MaiBot custom pages use a sandbox without allow-modals, so native
+        # window.confirm() calls would silently fail; the UI must use the
+        # in-page confirm dialog instead.
+        self.assertNotIn("window.confirm(", html)
+        self.assertIn("function confirmDialog", html)
+        self.assertIn("confirm-overlay", html)
+        # External-browser guidance button + numeric timeline limit conversion.
+        self.assertIn('id="open-external-settings"', html)
+        self.assertIn("open_settings_page", html)
+        self.assertIn("setupExternalSettingsButton", html)
+        self.assertIn("Number(params.get(key))", html)
+        # Latest core UI additions (since-last-defecation card).
+        self.assertIn("距上次排便", html)
         self.assertLess(len(html.encode("utf-8")), 8 * 1024 * 1024)
 
 

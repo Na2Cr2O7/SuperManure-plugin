@@ -227,6 +227,86 @@
     $('connection-warning').classList.remove('is-hidden');
   }
 
+  function copyTextFallback(text) {
+    try {
+      const area = document.createElement('textarea');
+      area.value = text;
+      area.setAttribute('readonly', '');
+      area.style.position = 'fixed';
+      area.style.top = '-1000px';
+      area.style.opacity = '0';
+      document.body.append(area);
+      area.select();
+      const copied = document.execCommand('copy');
+      area.remove();
+      return copied;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  async function copyText(text) {
+    try {
+      if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+        await navigator.clipboard.writeText(text);
+        return true;
+      }
+    } catch (_) {
+      // 沙箱 iframe 可能拒绝 Clipboard API，回退到 execCommand
+    }
+    return copyTextFallback(text);
+  }
+
+  // 仅在 MaiBot 等提供 window.maibot 桥接的内嵌宿主中显示：
+  // iframe 沙箱无法 window.open，改由插件在宿主默认浏览器中打开独立设置页；
+  // 宿主无法自动打开时退回到链接复制引导。
+  async function openExternalSettingsPage() {
+    const button = $('open-external-settings');
+    const bridge = window.maibot;
+    if (!button || !bridge || typeof bridge.action !== 'function') return;
+    button.disabled = true;
+    try {
+      const raw = await bridge.action('open_settings_page', {});
+      const result = raw && typeof raw === 'object' && 'result' in raw ? raw.result : raw;
+      if (!result || result.ok === false) {
+        toast((result && result.error) || '无法打开独立设置页。', 'error');
+        return;
+      }
+      if (result.opened) {
+        toast(result.message || '已在默认浏览器打开独立设置页。', 'ok');
+        return;
+      }
+      const url = result.url || '';
+      if (!url) {
+        toast(result.message || '无法打开默认浏览器。', 'error');
+        return;
+      }
+      const shouldCopy = await confirmDialog({
+        title: '在浏览器中打开独立设置页',
+        message: `${result.message || '无法自动打开默认浏览器。'}\n\n${url}\n\n`
+          + '点击“复制链接”后粘贴到浏览器地址栏打开（链接包含访问令牌，请勿分享）。',
+        confirmText: '复制链接',
+        cancelText: '关闭',
+      });
+      if (!shouldCopy) return;
+      const copied = await copyText(url);
+      toast(copied ? '已复制独立设置页链接。' : '复制失败，请手动选中链接复制。', copied ? 'ok' : 'error');
+    } catch (error) {
+      toast(`打开独立设置页失败：${error && error.message ? error.message : String(error)}`, 'error');
+    } finally {
+      button.disabled = false;
+    }
+  }
+
+  function setupExternalSettingsButton() {
+    const button = $('open-external-settings');
+    if (!button) return;
+    const bridge = window.maibot;
+    if (!bridge || typeof bridge.action !== 'function') return;
+    button.hidden = false;
+    button.addEventListener('click', () => { void openExternalSettingsPage(); });
+  }
+
   function hideConnectionWarning() {
     $('connection-warning').classList.add('is-hidden');
   }
@@ -290,6 +370,21 @@
     const rest = total % 86400;
     const pad = (n) => String(n).padStart(2, '0');
     return `第${day}天 ${pad(Math.floor(rest / 3600))}:${pad(Math.floor((rest % 3600) / 60))}:${pad(rest % 60)}`;
+  }
+
+  function formatElapsed(ticks) {
+    const total = Math.max(0, Math.floor(Number(ticks) || 0));
+    const days = Math.floor(total / 86400);
+    const rest = total % 86400;
+    const hours = Math.floor(rest / 3600);
+    const minutes = Math.floor((rest % 3600) / 60);
+    const seconds = rest % 60;
+    if (days > 0) {
+      return `${days}天${hours > 0 ? `${hours}小时` : ''}${minutes > 0 ? `${minutes}分钟` : ''}${seconds > 0 ? `${seconds}秒` : ''}`;
+    }
+    if (hours > 0) return `${hours}小时${minutes > 0 ? `${minutes}分钟` : ''}${seconds > 0 ? `${seconds}秒` : ''}`;
+    if (minutes > 0) return `${minutes}分钟${seconds > 0 ? `${seconds}秒` : ''}`;
+    return `${seconds}秒`;
   }
 
   function fieldSlug(fieldId) {
@@ -356,6 +451,14 @@
       ? (body.urination / body.urinaryBladderReflact) * 100
       : 0;
     const toiletPercent = toilet ? toilet.health : 0;
+    const sinceLastDefecation = body.sinceLastDefecationTicks === null
+      || body.sinceLastDefecationTicks === undefined
+      ? '尚无记录'
+      : formatElapsed(body.sinceLastDefecationTicks);
+    const lastDefecationSub = body.lastDefecationTick === null
+      || body.lastDefecationTick === undefined
+      ? '尚无排便记录'
+      : `上次发生于 ${formatEventTime({ tick: body.lastDefecationTick })}`;
     const cards = [
       statCard('身体', body.name, formatDayTime(body.day, body.dayTick)),
       statCard('世界时钟', `${formatNumber(world.elapsed)} tick`, `TPS ${formatNumber(world.tps)} · 叙事按需生成`),
@@ -366,6 +469,7 @@
         progress: solidPercent,
         warn: solidPercent >= 100,
       }),
+      statCard('距上次排便', sinceLastDefecation, lastDefecationSub),
       statCard('膀胱', `${formatNumber(body.urination, 1)} mL`, `尿意阈值 ${formatNumber(body.urinaryBladderReflact)} mL`, {
         progress: bladderPercent,
         warn: bladderPercent >= 100,
@@ -1825,6 +1929,7 @@
       }
     });
     initTabs();
+    setupExternalSettingsButton();
   }
 
   async function boot() {

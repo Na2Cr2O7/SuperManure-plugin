@@ -86,6 +86,17 @@ body {
   font-size: 8.5pt;
 }
 
+.app-header-side {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.external-settings-btn {
+  white-space: nowrap;
+}
+
 .adapter-info {
   max-width: 46%;
   color: var(--app-muted);
@@ -682,6 +693,10 @@ table.data-table tbody td {
   .adapter-info {
     max-width: none;
     text-align: left;
+  }
+
+  .app-header-side {
+    align-items: flex-start;
   }
 
   .panel-head {

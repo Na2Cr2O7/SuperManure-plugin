@@ -28,23 +28,34 @@ const common = {
   charset: 'utf8',
   minify: true,
   logLevel: 'warning',
+  write: false,
   define: { 'process.env.NODE_ENV': '"production"' },
 };
 
-await build({
-  ...common,
-  define: { ...common.define, __SUPERMANURE_ENGINE__: 'false' },
-  entryPoints: [path.join(pkgDir, 'src/web-main.ts')],
-  outfile: path.join(distWeb, 'web.js'),
-});
+async function bundleTo(entry, outfile, define) {
+  const result = await build({
+    ...common,
+    define,
+    entryPoints: [entry],
+  });
+  const output = result.outputFiles?.[0];
+  if (!output) throw new Error(`esbuild produced no output for ${entry}`);
+  fs.mkdirSync(path.dirname(outfile), { recursive: true });
+  fs.writeFileSync(outfile, output.contents);
+}
+
+await bundleTo(
+  path.join(pkgDir, 'src/web-main.ts'),
+  path.join(distWeb, 'web.js'),
+  { ...common.define, __SUPERMANURE_ENGINE__: 'false' },
+);
 
 const engineBasename = 'engine.js';
-await build({
-  ...common,
-  define: { ...common.define, __SUPERMANURE_ENGINE__: 'true' },
-  entryPoints: [path.join(pkgDir, 'src/engine-main.ts')],
-  outfile: path.join(distEngine, engineBasename),
-});
+await bundleTo(
+  path.join(pkgDir, 'src/engine-main.ts'),
+  path.join(distEngine, engineBasename),
+  { ...common.define, __SUPERMANURE_ENGINE__: 'true' },
+);
 
 for (const name of UI_FILES) {
   const source = fs.readFileSync(path.join(uiDir, name));

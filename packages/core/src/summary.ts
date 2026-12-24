@@ -15,7 +15,7 @@ import {
   previewStool,
 } from './presets.js';
 import { StoolToken } from './stool.js';
-import { fixed, formatHMS } from './util.js';
+import { fixed, formatElapsed, formatHMS } from './util.js';
 import type { World } from './world.js';
 
 export interface BodySummary {
@@ -51,6 +51,8 @@ export interface BodySummary {
   intestineDefense: number;
   defenseRecoverDays: number;
   vitaminDExcessRatio: number;
+  lastDefecationTick: number | null;
+  sinceLastDefecationTicks: number | null;
   DefaultManureFactor: number;
   timelineCount: number;
   lastMessage: string;
@@ -274,6 +276,8 @@ export function getBodySummary(world: World, bodyId = 'default'): BodySummary {
     intestineDefense: body.IntestineDefense,
     defenseRecoverDays: body.DefenseRecoverDays,
     vitaminDExcessRatio: body.getVitaminDExcessRatio(),
+    lastDefecationTick: body.lastDefecationTick,
+    sinceLastDefecationTicks: body.getTicksSinceLastDefecation(),
     DefaultManureFactor: body.DefaultManureFactor,
     timelineCount: body.timeline.length,
     lastMessage: body.lastMessage,
@@ -378,11 +382,14 @@ export function buildRoleStateReport(world: World, bodyId = 'default'): string {
   const eating = summary.currentEating
     ? `，正在吃 ${summary.currentEating}`
     : '';
+  const sinceLastDefecation = summary.sinceLastDefecationTicks === null
+    ? '尚无排便记录'
+    : formatElapsed(summary.sinceLastDefecationTicks);
   return [
     `角色：${summary.name}`,
     `时间：第 ${summary.day + 1} 天 ${formatHMS(summary.dayTick)}｜饱腹度 ${fixed(summary.saturation, 1)}/100${hunger}｜进餐：${autoEat}`,
     `消化：餐桌待食 ${summary.diningCount} 份${eating}；胃内 ${summary.stomachCount} 口｜${summary.inToilet ? '在厕所' : '不在厕所'}｜冲水：${summary.autoFlushToilet ? '开' : '关'}`,
-    `排泄：膀胱 ${fixed(summary.urination, 1)}/${fixed(summary.urinaryBladderReflact, 1)} mL；大肠固体 ${fixed(summary.solidMass, 1)}/${fixed(summary.defecationReflact, 1)} g；${toilet}`,
+    `排泄：膀胱 ${fixed(summary.urination, 1)}/${fixed(summary.urinaryBladderReflact, 1)} mL；大肠固体 ${fixed(summary.solidMass, 1)}/${fixed(summary.defecationReflact, 1)} g；距上次排便：${sinceLastDefecation}；${toilet}`,
     `身体：抗肠易激 ${fixed(summary.antiBowelSyndrome, 1)}/100，肠防御 ${fixed(summary.intestineDefense, 2)}`,
   ].join('\n');
 }

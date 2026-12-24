@@ -30,7 +30,7 @@ from .stool import (
 )
 from .timeline import Timeline, TimelineEvent
 from .toilet import Toilet
-from .util import Deque, fixed, is_finite_number, js_num, js_round
+from .util import Deque, fixed, format_elapsed, is_finite_number, js_num, js_round
 
 if TYPE_CHECKING:  # pragma: no cover
     from .world import World
@@ -89,6 +89,7 @@ class Body:
 
         self.day = 0
         self.dayTick = 0
+        self.lastDefecationTick: int | float | None = None
         self.lastMessage = ""
         self.lastGenerationError: str | None = None
         self.timeline = Timeline(world.settings.TimelineMaxEvents)
@@ -117,6 +118,11 @@ class Body:
 
     def _absolute_tick(self) -> int:
         return self.day * DAY_TICKS + self.dayTick
+
+    def get_ticks_since_last_defecation(self) -> int | None:
+        if self.lastDefecationTick is None:
+            return None
+        return max(0, self._absolute_tick() - self.lastDefecationTick)
 
     def advance_clock_silently(self, ticks: float) -> None:
         """Advance only the clock; crossed midnights still run day_reset()
@@ -401,11 +407,11 @@ class Body:
         return base * factor
 
     def get_vitamin_d_excess_ratio(self) -> float:
-        need = self.world.settings.oneDayNutrition.vitaminD
-        if need <= 0:
+        threshold = self.world.settings.vitaminDExcessThreshold
+        if threshold <= 0:
             return 0
-        excess = self.nutrition.vitaminD - need
-        return max(0.0, min(90.0, excess / need))
+        excess = self.nutrition.vitaminD - threshold
+        return max(0.0, min(90.0, excess / threshold))
 
     def damage(self, value: float, source: str = "") -> None:
         if value <= 0:
@@ -671,10 +677,20 @@ class Body:
                 reasons.append("排便反射")
             if need_urinate:
                 reasons.append("排尿反射")
+            enter_data: dict[str, Any] = {"reasons": reasons, "phase": "enter"}
+            since_text = ""
+            if need_defecate:
+                since = self.get_ticks_since_last_defecation()
+                enter_data["sinceLastDefecationTicks"] = since
+                since_text = (
+                    "，尚无排便记录"
+                    if since is None
+                    else f"，距上次排便 {format_elapsed(since)}"
+                )
             self.record_event(
                 "toilet",
-                f"前往厕所（{'/'.join(reasons)}）",
-                {"reasons": reasons, "phase": "enter"},
+                f"前往厕所（{'/'.join(reasons)}{since_text}）",
+                enter_data,
             )
 
     def _auto_flush_toilet(self) -> None:
@@ -766,6 +782,8 @@ class Body:
                 cursor += TOILET_FIRST_EXCRETION_TICKS
                 first_excretion_seen = True
             event.tick = cursor
+            if event.kind == "defecate":
+                self.lastDefecationTick = event.tick
             if event.kind in ("defecate", "flatulence"):
                 raw = event.data.get("defecateTicks")
                 if is_finite_number(raw) and raw > 0:
@@ -778,7 +796,7 @@ class Body:
     def emit(self, stool: StoolToken, defecate_ticks: float = 0, incontinent: bool = False) -> None:
         summary = format_stool_emission(stool, defecate_ticks, incontinent)
         kind = "flatulence" if stool.isGas else "defecate"
-        self.record_event(
+        event = self.record_event(
             kind,
             summary,
             {
@@ -794,6 +812,8 @@ class Body:
                 "inToilet": self.inToilet,
             },
         )
+        if not stool.isGas:
+            self.lastDefecationTick = event.tick
 
     @staticmethod
     def _merge_tokens(tokens: list[StoolToken]) -> StoolToken:
@@ -894,6 +914,7 @@ class Body:
             "IncontinenceDefecation": self.IncontinenceDefecation,
             "day": self.day,
             "dayTick": self.dayTick,
+            "lastDefecationTick": self.lastDefecationTick,
             "lastMessage": self.lastMessage,
             "lastGenerationError": self.lastGenerationError,
             "timeline": self.timeline.to_json(),
@@ -982,6 +1003,15 @@ class Body:
         body.lastMessage = pick("lastMessage", body.lastMessage)
         body.lastGenerationError = raw.get("lastGenerationError")
         body.timeline = Timeline.from_json(raw.get("timeline"))
+        raw_last_defecation = raw.get("lastDefecationTick")
+        if is_finite_number(raw_last_defecation):
+            body.lastDefecationTick = raw_last_defecation
+        else:
+            last_defecation: float | None = None
+            for event in body.timeline.events:
+                if event.kind == "defecate":
+                    last_defecation = event.tick
+            body.lastDefecationTick = last_defecation
         body.Menu = [consumable_from_json(item) for item in (raw.get("Menu") or [])]
         body.saturation = pick("saturation", body.saturation)
         body.HungerFactor = pick("HungerFactor", body.HungerFactor)

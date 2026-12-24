@@ -349,7 +349,7 @@ def cod_liver_oil(settings: WorldSettings | None = None) -> Consumable:
                 "carbohydrate": 0,
                 "protein": 0,
                 "fat": 10,
-                "vitaminD": 20,
+                "vitaminD": 1,
                 "hydrogenoxide": 0,
                 "fiber": 0,
             }

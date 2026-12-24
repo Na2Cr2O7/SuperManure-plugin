@@ -15,7 +15,7 @@ import type { WorldSettings } from './settings.js';
 import { StoolToken } from './stool.js';
 import type { TimelineEvent } from './timeline.js';
 import { Toilet } from './toilet.js';
-import { fixed, formatHMS, pct } from './util.js';
+import { fixed, formatElapsed, formatHMS, pct } from './util.js';
 import type { World } from './world.js';
 
 export function ENutritionstatus(
@@ -261,6 +261,10 @@ export function EAgentstatus(world: World, body: Body): string {
     ? `维生素D过量：${(vitaminDRatio * 100).toFixed(0)}%`
       + `（${body.DefaultManureFactor >= 1.0 ? '腹泻倾向' : '便秘倾向'}）`
     : '维生素D过量：无';
+  const sinceLastDefecation = body.getTicksSinceLastDefecation();
+  const lastDefecationLine = `距上次排便：${sinceLastDefecation === null
+    ? '尚无排便记录'
+    : formatElapsed(sinceLastDefecation)}`;
 
   const lines = [
     `【${body.name}】${body.description}`,
@@ -285,6 +289,7 @@ export function EAgentstatus(world: World, body: Body): string {
       + `（每 ${body.DefenseRecoverDays} 天恢复 1），`
       + `失水阻力：${fixed(body.getStoolDehydrationResistance(), 1)}`,
     `位置：${body.inToilet ? '在厕所' : '不在厕所'}`,
+    lastDefecationLine,
     `冲水：${body.autoFlushToilet ? '离开厕所后开启' : '关闭'}`,
     `饱腹：${saturationText}`,
     vitaminDLine,

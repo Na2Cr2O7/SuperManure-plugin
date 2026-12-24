@@ -29,7 +29,7 @@ import {
 } from './stool.js';
 import { Timeline, TimelineEvent, type TimelineEventJSON } from './timeline.js';
 import { Toilet, type ToiletData } from './toilet.js';
-import { Deque, fixed, pct } from './util.js';
+import { Deque, fixed, formatElapsed, pct } from './util.js';
 import type { World } from './world.js';
 
 const MANURE_DEHYDRATION_FACTOR_MIN = 0.01;
@@ -69,6 +69,8 @@ export interface BodyData {
   IncontinenceDefecation: number;
   day: number;
   dayTick: number;
+  /** Absolute tick of the most recent faecal emission (including incontinence). */
+  lastDefecationTick: number | null;
   lastMessage: string;
   lastGenerationError: string | null;
   timeline: {
@@ -122,6 +124,7 @@ export class Body {
 
   day = 0;
   dayTick = 0;
+  lastDefecationTick: number | null = null;
   lastMessage = '';
   lastGenerationError: string | null = null;
   timeline: Timeline;
@@ -155,6 +158,11 @@ export class Body {
 
   _absoluteTick(): number {
     return this.day * DAY_TICKS + this.dayTick;
+  }
+
+  getTicksSinceLastDefecation(): number | null {
+    if (this.lastDefecationTick === null) return null;
+    return Math.max(0, this._absoluteTick() - this.lastDefecationTick);
   }
 
   /**
@@ -428,10 +436,10 @@ export class Body {
   }
 
   getVitaminDExcessRatio(): number {
-    const need = this.world.settings.oneDayNutrition.vitaminD;
-    if (need <= 0) return 0;
-    const excess = this.nutrition.vitaminD - need;
-    return Math.max(0.0, Math.min(90.0, excess / need));
+    const threshold = this.world.settings.vitaminDExcessThreshold;
+    if (!(threshold > 0)) return 0;
+    const excess = this.nutrition.vitaminD - threshold;
+    return Math.max(0.0, Math.min(90.0, excess / threshold));
   }
 
   damage(value: number, source = ''): void {
@@ -683,7 +691,18 @@ export class Body {
       const reasons: string[] = [];
       if (needDefecate) reasons.push('排便反射');
       if (needUrinate) reasons.push('排尿反射');
-      this.recordEvent('toilet', `前往厕所（${reasons.join('/')}）`, { reasons, phase: 'enter' });
+      const enterData: Record<string, unknown> = { reasons, phase: 'enter' };
+      let sinceText = '';
+      if (needDefecate) {
+        const since = this.getTicksSinceLastDefecation();
+        enterData.sinceLastDefecationTicks = since;
+        sinceText = since === null ? '，尚无排便记录' : `，距上次排便 ${formatElapsed(since)}`;
+      }
+      this.recordEvent(
+        'toilet',
+        `前往厕所（${reasons.join('/')}${sinceText}）`,
+        enterData,
+      );
     }
   }
 
@@ -782,6 +801,7 @@ export class Body {
         firstExcretionSeen = true;
       }
       event.tick = cursor;
+      if (event.kind === 'defecate') this.lastDefecationTick = event.tick;
       if (event.kind === 'defecate' || event.kind === 'flatulence') {
         const raw = event.data.defecateTicks;
         if (typeof raw === 'number' && Number.isFinite(raw) && raw > 0) {
@@ -797,7 +817,7 @@ export class Body {
   emit(stool: StoolToken, defecateTicks = 0, incontinent = false): void {
     const summary = formatStoolEmission(stool, defecateTicks, incontinent);
     const kind = stool.isGas ? 'flatulence' : 'defecate';
-    this.recordEvent(kind, summary, {
+    const event = this.recordEvent(kind, summary, {
       isGas: stool.isGas,
       mess: stool.mess,
       vol: stool.vol,
@@ -809,6 +829,7 @@ export class Body {
       incontinent,
       inToilet: this.inToilet,
     });
+    if (!stool.isGas) this.lastDefecationTick = event.tick;
   }
 
   static _mergeTokens(tokens: StoolToken[]): StoolToken {
@@ -895,6 +916,7 @@ export class Body {
       IncontinenceDefecation: this.IncontinenceDefecation,
       day: this.day,
       dayTick: this.dayTick,
+      lastDefecationTick: this.lastDefecationTick,
       lastMessage: this.lastMessage,
       lastGenerationError: this.lastGenerationError,
       timeline: this.timeline.toJSON(),
@@ -960,6 +982,17 @@ export class Body {
     body.lastMessage = raw.lastMessage ?? body.lastMessage;
     body.lastGenerationError = raw.lastGenerationError ?? body.lastGenerationError;
     body.timeline = Timeline.fromJSON(raw.timeline);
+    if (typeof raw.lastDefecationTick === 'number' && Number.isFinite(raw.lastDefecationTick)) {
+      body.lastDefecationTick = raw.lastDefecationTick;
+    } else if (raw.lastDefecationTick === null) {
+      body.lastDefecationTick = null;
+    } else {
+      let last: number | null = null;
+      for (const event of body.timeline.events) {
+        if (event.kind === 'defecate') last = event.tick;
+      }
+      body.lastDefecationTick = last;
+    }
     body.Menu = (raw.Menu ?? []).map((item) => consumableFromJSON(item));
     body.saturation = raw.saturation ?? body.saturation;
     body.HungerFactor = raw.HungerFactor ?? body.HungerFactor;

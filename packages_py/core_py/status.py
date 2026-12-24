@@ -16,7 +16,7 @@ from .nutrition import Nutrition
 from .presets import PRESET_FACTORIES, preview_stool
 from .stool import StoolToken
 from .toilet import Toilet
-from .util import fixed, format_hms, js_num, pct
+from .util import fixed, format_elapsed, format_hms, js_num, pct
 
 if TYPE_CHECKING:  # pragma: no cover
     from .body import Body
@@ -309,6 +309,12 @@ def e_agent_status(world: "World", body: "Body") -> str:
         )
     else:
         vitamin_d_line = "维生素D过量：无"
+    since_last_defecation = body.get_ticks_since_last_defecation()
+    last_defecation_line = (
+        "距上次排便：尚无排便记录"
+        if since_last_defecation is None
+        else f"距上次排便：{format_elapsed(since_last_defecation)}"
+    )
 
     hh = f"{hour:02d}"
     mm = f"{minute:02d}"
@@ -340,6 +346,7 @@ def e_agent_status(world: "World", body: "Body") -> str:
         f"（每 {body.DefenseRecoverDays} 天恢复 1），"
         f"失水阻力：{fixed(body.get_stool_dehydration_resistance(), 1)}",
         f"位置：{'在厕所' if body.inToilet else '不在厕所'}",
+        last_defecation_line,
         f"冲水：{'离开厕所后开启' if body.autoFlushToilet else '关闭'}",
         f"饱腹：{saturation_text}",
         vitamin_d_line,

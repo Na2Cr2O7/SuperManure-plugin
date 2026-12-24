@@ -45,6 +45,7 @@ export interface WorldData {
     autoEatEnabled: boolean;
     Duplication: number;
     oneDayNutrition: NutritionData;
+    vitaminDExcessThreshold: number;
     MaxStoolTokensPerSplit: number;
     TimelineMaxEvents: number;
     narrationSystemPrompt: string;
@@ -256,6 +257,7 @@ export class World {
         autoEatEnabled: this.settings.autoEatEnabled,
         Duplication: this.settings.Duplication,
         oneDayNutrition: this.settings.oneDayNutrition.toJSON(),
+        vitaminDExcessThreshold: this.settings.vitaminDExcessThreshold,
         MaxStoolTokensPerSplit: this.settings.MaxStoolTokensPerSplit,
         TimelineMaxEvents: this.settings.TimelineMaxEvents,
         narrationSystemPrompt: this.settings.narrationSystemPrompt,
@@ -289,6 +291,8 @@ export class World {
       settings.oneDayNutrition = rawSettings.oneDayNutrition
         ? Nutrition.from(rawSettings.oneDayNutrition)
         : settings.oneDayNutrition;
+      settings.vitaminDExcessThreshold = rawSettings.vitaminDExcessThreshold
+        ?? settings.vitaminDExcessThreshold;
       settings.MaxStoolTokensPerSplit = rawSettings.MaxStoolTokensPerSplit ?? settings.MaxStoolTokensPerSplit;
       settings.TimelineMaxEvents = rawSettings.TimelineMaxEvents ?? settings.TimelineMaxEvents;
       settings.narrationSystemPrompt = rawSettings.narrationSystemPrompt ?? settings.narrationSystemPrompt;

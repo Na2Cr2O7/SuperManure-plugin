@@ -89,7 +89,7 @@ SETTINGS_GROUPS: list[dict[str, Any]] = [
     {
         "id": "nutrition",
         "title": "每日推荐营养",
-        "description": "每日结算时从这里扣减；维生素D 过量与便量折算也使用本表。",
+        "description": "每日结算时从这里扣减。",
         "fields": [
             _number(
                 "world", "oneDayNutrition.carbohydrate", "碳水化合物", min=0, step=1, unit="g"
@@ -97,6 +97,19 @@ SETTINGS_GROUPS: list[dict[str, Any]] = [
             _number("world", "oneDayNutrition.protein", "蛋白质", min=0, step=1, unit="g"),
             _number("world", "oneDayNutrition.fat", "脂肪", min=0, step=1, unit="g"),
             _number("world", "oneDayNutrition.vitaminD", "维生素D", min=0, step=1, unit="μg"),
+            _number(
+                "world",
+                "vitaminDExcessThreshold",
+                "维生素D过量阈值",
+                min=1,
+                max=1_000_000_000,
+                step=1,
+                unit="μg",
+                description=(
+                    "累计维生素D超过此值后触发过量效应；默认 1250μg。"
+                    "过量比例以该阈值为分母，最高按 90 倍计。"
+                ),
+            ),
             _number("world", "oneDayNutrition.hydrogenoxide", "水", min=0, step=10, unit="mL"),
             _number("world", "oneDayNutrition.fiber", "膳食纤维", min=0, step=1, unit="g"),
         ],

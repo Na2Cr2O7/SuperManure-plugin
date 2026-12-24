@@ -214,6 +214,21 @@
     return `第${day}天 ${pad(Math.floor(rest / 3600))}:${pad(Math.floor((rest % 3600) / 60))}:${pad(rest % 60)}`;
   }
 
+  function formatElapsed(ticks) {
+    const total = Math.max(0, Math.floor(Number(ticks) || 0));
+    const days = Math.floor(total / 86400);
+    const rest = total % 86400;
+    const hours = Math.floor(rest / 3600);
+    const minutes = Math.floor((rest % 3600) / 60);
+    const seconds = rest % 60;
+    if (days > 0) {
+      return `${days}天${hours > 0 ? `${hours}小时` : ''}${minutes > 0 ? `${minutes}分钟` : ''}${seconds > 0 ? `${seconds}秒` : ''}`;
+    }
+    if (hours > 0) return `${hours}小时${minutes > 0 ? `${minutes}分钟` : ''}${seconds > 0 ? `${seconds}秒` : ''}`;
+    if (minutes > 0) return `${minutes}分钟${seconds > 0 ? `${seconds}秒` : ''}`;
+    return `${seconds}秒`;
+  }
+
   function fieldSlug(fieldId) {
     return String(fieldId).replace(/[^a-zA-Z0-9_-]/g, '-');
   }
@@ -278,6 +293,14 @@
       ? (body.urination / body.urinaryBladderReflact) * 100
       : 0;
     const toiletPercent = toilet ? toilet.health : 0;
+    const sinceLastDefecation = body.sinceLastDefecationTicks === null
+      || body.sinceLastDefecationTicks === undefined
+      ? '尚无记录'
+      : formatElapsed(body.sinceLastDefecationTicks);
+    const lastDefecationSub = body.lastDefecationTick === null
+      || body.lastDefecationTick === undefined
+      ? '尚无排便记录'
+      : `上次发生于 ${formatEventTime({ tick: body.lastDefecationTick })}`;
     const cards = [
       statCard('身体', body.name, formatDayTime(body.day, body.dayTick)),
       statCard('世界时钟', `${formatNumber(world.elapsed)} tick`, `TPS ${formatNumber(world.tps)} · 叙事按需生成`),
@@ -288,6 +311,7 @@
         progress: solidPercent,
         warn: solidPercent >= 100,
       }),
+      statCard('距上次排便', sinceLastDefecation, lastDefecationSub),
       statCard('膀胱', `${formatNumber(body.urination, 1)} mL`, `尿意阈值 ${formatNumber(body.urinaryBladderReflact)} mL`, {
         progress: bladderPercent,
         warn: bladderPercent >= 100,

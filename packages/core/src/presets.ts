@@ -226,7 +226,7 @@ export function codLiverOil(): Consumable {
   return make(
     '鱼肝油',
     new Nutrition({
-      carbohydrate: 0, protein: 0, fat: 10, vitaminD: 20, hydrogenoxide: 0, fiber: 0,
+      carbohydrate: 0, protein: 0, fat: 10, vitaminD: 1, hydrogenoxide: 0, fiber: 0,
     }),
     {
       DefaultSlice: 10,

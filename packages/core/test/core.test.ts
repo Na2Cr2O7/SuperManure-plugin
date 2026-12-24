@@ -10,6 +10,7 @@ import {
   DEFAULT_DESCRIPTION,
   DEFAULT_NAME,
   DEFAULT_NARRATION_SYSTEM_PROMPT,
+  EAgentstatus,
   LEGACY_NARRATION_SYSTEM_PROMPT,
   MEAL_TICKS,
   Nutrition,
@@ -29,6 +30,7 @@ import {
   estimateDefecationTicks,
   estimateBristolStoolScale,
   formatDuration,
+  formatElapsed,
   getBodySummary,
   getPresetSummaries,
   getSettingsValues,
@@ -355,6 +357,25 @@ test('Nutrition factors keep the calibrated prototype values', () => {
   assert.ok(Math.abs(staleFood.saturation - 10.024) < 1e-9);
 });
 
+test('Vitamin D excess uses the configurable 1250μg threshold', () => {
+  const world = newWorld();
+  const body = newBody(world);
+  assert.equal(world.settings.vitaminDExcessThreshold, 1250);
+  body.nutrition.vitaminD = 1250;
+  assert.equal(body.getVitaminDExcessRatio(), 0);
+  body.nutrition.vitaminD = 1875;
+  assert.equal(body.getVitaminDExcessRatio(), 0.5);
+  body.nutrition.vitaminD = 2500;
+  assert.equal(body.getVitaminDExcessRatio(), 1);
+  const restored = World.fromJSON(JSON.parse(JSON.stringify(world.toJSON())));
+  assert.equal(restored.settings.vitaminDExcessThreshold, 1250);
+  assert.equal(restored.getBody('default').getVitaminDExcessRatio(), 1);
+  const patch = applySettingsPatch(world, body.id, { 'world.vitaminDExcessThreshold': 625 });
+  assert.equal(patch.ok, true);
+  assert.equal(body.getVitaminDExcessRatio(), 3);
+  assert.equal(createPreset('鱼肝油', 1, world.settings)[0]!.nutrition.vitaminD, 1);
+});
+
 test('Bristol classification is computed from nutrition rather than food configuration', () => {
   const base = {
     carbohydrate: 20, protein: 5, fat: 3, vitaminD: 0, hydrogenoxide: 80, fiber: 2,
@@ -469,12 +490,66 @@ test('Individual manure factor scales stool dehydration resistance', () => {
   assert.ok(Math.abs(stool.fluidP - (before - 0.0003 * 100 / 200)) < 1e-9);
 });
 
+test('Last-defecation elapsed time is persisted and included in status and toilet entry', () => {
+  const world = newWorld(1);
+  const body = newBody(world);
+  world.settings.autoEatEnabled = false;
+  assert.equal(body.lastDefecationTick, null);
+  assert.equal(body.getTicksSinceLastDefecation(), null);
+  assert.ok(EAgentstatus(world, body).includes('距上次排便：尚无排便记录'));
+  assert.ok(buildRoleStateReport(world, body.id).includes('距上次排便：尚无排便记录'));
+
+  body.largeIntestine.push(new StoolToken({
+    mess: 400, fluidP: bristolWaterPercent(500), bristolStoolScale: 500,
+  }));
+  world.tick(1);
+  const firstEnter = body.timeline.events.filter((event) => (
+    event.kind === 'toilet' && event.data.phase === 'enter'
+  )).at(-1)!;
+  assert.equal(firstEnter.text, '前往厕所（排便反射，尚无排便记录）');
+  assert.equal(firstEnter.data.sinceLastDefecationTicks, null);
+  world.tick(1);
+  const defecations = body.timeline.events.filter((event) => event.kind === 'defecate');
+  assert.ok(defecations.length > 0);
+  assert.equal(body.lastDefecationTick, defecations.at(-1)!.tick);
+  const since = body.getTicksSinceLastDefecation()!;
+  assert.equal(since, 229);
+  assert.ok(EAgentstatus(world, body).includes(`距上次排便：${formatElapsed(since)}`));
+  assert.ok(buildRoleStateReport(world, body.id).includes(`距上次排便：${formatElapsed(since)}`));
+
+  const restored = World.fromJSON(JSON.parse(JSON.stringify(world.toJSON())));
+  assert.equal(restored.getBody('default').lastDefecationTick, body.lastDefecationTick);
+  assert.equal(restored.getBody('default').getTicksSinceLastDefecation(), since);
+  const legacy = JSON.parse(JSON.stringify(world.toJSON())) as { bodies: Record<string, unknown>[] };
+  delete legacy.bodies[0]!.lastDefecationTick;
+  assert.equal(World.fromJSON(legacy).getBody('default').lastDefecationTick, body.lastDefecationTick);
+
+  world.tick(100);
+  const beforeSecondReflex = body.getTicksSinceLastDefecation()!;
+  body.largeIntestine.push(new StoolToken({
+    mess: 400, fluidP: bristolWaterPercent(500), bristolStoolScale: 500,
+  }));
+  world.tick(1);
+  const secondEnter = body.timeline.events.filter((event) => (
+    event.kind === 'toilet' && event.data.phase === 'enter'
+  )).at(-1)!;
+  const sinceAtSecondEntry = body.getTicksSinceLastDefecation()!;
+  assert.equal(sinceAtSecondEntry, beforeSecondReflex + 1);
+  assert.equal(
+    secondEnter.text,
+    `前往厕所（排便反射，距上次排便 ${formatElapsed(sinceAtSecondEntry)}）`,
+  );
+  assert.equal(secondEnter.data.sinceLastDefecationTicks, sinceAtSecondEntry);
+});
+
 test('Bristol grades have readable explanations and duration formatting', () => {
   assert.equal(formatDuration(0), '0秒');
   assert.equal(formatDuration(60), '1分钟');
   assert.equal(formatDuration(387), '6分钟27秒');
   assert.equal(formatDuration(3600), '1小时');
   assert.equal(formatDuration(3650), '1小时50秒');
+  assert.equal(formatElapsed(86400), '1天');
+  assert.equal(formatElapsed(90061), '1天1小时1分钟1秒');
   assert.equal(bristolStoolGrade(700), 7);
   assert.equal(bristolStoolGrade(570), 6);
   assert.equal(describeBristolStoolScale(700), '7 型：水样，完全液体，不含固态物');
@@ -586,7 +661,7 @@ test('Consumable.digest applies Duplication and vitamin D excess', () => {
 
   const looseWorld = newWorld();
   const looseBody = newBody(looseWorld);
-  looseBody.nutrition.vitaminD = 20; // excess ratio = 1
+  looseBody.nutrition.vitaminD = looseWorld.settings.vitaminDExcessThreshold * 2; // excess ratio = 1
   const looseFood = new Consumable('测试食物', nutrition);
   looseFood.DigestElapse = 0;
   looseFood.GasPoss = 0;
@@ -598,7 +673,7 @@ test('Consumable.digest applies Duplication and vitamin D excess', () => {
 
   const firmWorld = newWorld();
   const firmBody = newBody(firmWorld);
-  firmBody.nutrition.vitaminD = 20; // excess ratio = 1
+  firmBody.nutrition.vitaminD = firmWorld.settings.vitaminDExcessThreshold * 2; // excess ratio = 1
   firmBody.DefaultManureFactor = 0.5;
   const firmFood = new Consumable('测试食物', nutrition);
   firmFood.DigestElapse = 0;

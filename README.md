@@ -110,7 +110,9 @@ node scripts/test.mjs
 - **WebUI 风格**：设置页使用 7.css v0.21.1 的 Windows 7 风格组件（本地副本 `packages/settings-server/ui/7.css`，MIT）；界面标记遵循 `7CSS/index.html` 的语义与可访问性要求（label、fieldset/legend、role=tab/tabpanel、role=progressbar 等）。详见 `packages/settings-server/README.md`。
 
 
-- **实时状态详情**：状态页的“餐桌与胃”区域列出餐桌队列（名称、已吃/剩余口数、当前进食、下一口倒计时）和胃内待消化队列（第几口、消化进度、剩余 tick）；对应数据由 `getBodySummary()` 的 `diningTable` / `stomach` 数组提供。厕所设置组新增 `toilet.locked`（手动锁定/解锁，拒绝冲水）。
+- **实时状态详情**：状态页的“餐桌与胃”区域列出餐桌队列（名称、已吃/剩余口数、当前进食、下一口倒计时）和胃内待消化队列（第几口、消化进度、剩余 tick）；对应数据由 `getBodySummary()` 的 `diningTable` / `stomach` 数组提供。实时状态增加“距上次排便”卡片，`supermanure-status`、`supermanure` 与角色状态快照同步显示；排便反射触发的“前往厕所”事件也带上该时长。厕所设置组新增 `toilet.locked`（手动锁定/解锁，拒绝冲水）。
+
+- **维生素D过量阈值**：默认 1250μg，可在“每日推荐营养”设置组修改；超过阈值才触发过量效应（比例按超出阈值的百分比计算），不再用每日推荐量判断。鱼肝油每份改为 1μg 维生素D。
 
 - **自动冲水**：每次结束如厕、离开前会自动冲一次水；停水、堵塞/锁定会记录冲水失败并保留桶内内容，之后可手动处理。可在“设置 → 身体与反射阈值”关闭。
 

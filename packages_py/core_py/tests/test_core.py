@@ -149,6 +149,8 @@ class NutritionAndTokenTest(unittest.TestCase):
         self.assertEqual(core.format_duration(387), "6分钟27秒")
         self.assertEqual(core.format_duration(3600), "1小时")
         self.assertEqual(core.format_duration(3650), "1小时50秒")
+        self.assertEqual(core.format_elapsed(86400), "1天")
+        self.assertEqual(core.format_elapsed(90061), "1天1小时1分钟1秒")
         self.assertEqual(core.bristol_stool_grade(700), 7)
         self.assertEqual(core.bristol_stool_grade(570), 6)
         self.assertEqual(
@@ -286,6 +288,111 @@ class NutritionAndTokenTest(unittest.TestCase):
             stool.fluidP, before - 0.0003 * 100 / 200, places=9
         )
 
+    def test_vitamin_d_excess_uses_the_configurable_1250_threshold(self) -> None:
+        world = new_world()
+        body = new_body(world)
+        self.assertEqual(world.settings.vitaminDExcessThreshold, 1250)
+        body.nutrition.vitaminD = 1250
+        self.assertEqual(body.get_vitamin_d_excess_ratio(), 0)
+        body.nutrition.vitaminD = 1875
+        self.assertEqual(body.get_vitamin_d_excess_ratio(), 0.5)
+        body.nutrition.vitaminD = 2500
+        self.assertEqual(body.get_vitamin_d_excess_ratio(), 1)
+        restored = core.World.from_json(json.loads(json.dumps(world.to_json())))
+        self.assertEqual(restored.settings.vitaminDExcessThreshold, 1250)
+        self.assertEqual(restored.get_body("default").get_vitamin_d_excess_ratio(), 1)
+        patch = core.apply_settings_patch(
+            world, body.id, {"world.vitaminDExcessThreshold": 625}
+        )
+        self.assertTrue(patch.ok)
+        self.assertEqual(body.get_vitamin_d_excess_ratio(), 3)
+        fish = core.create_preset("鱼肝油", 1, world.settings)[0]
+        self.assertEqual(fish.nutrition.vitaminD, 1)
+
+    def test_last_defecation_elapsed_time_is_persisted_and_included_in_status_and_toilet_entry(self) -> None:
+        world = new_world(1)
+        body = new_body(world)
+        world.settings.autoEatEnabled = False
+        self.assertIsNone(body.lastDefecationTick)
+        self.assertIsNone(body.get_ticks_since_last_defecation())
+        self.assertIn("距上次排便：尚无排便记录", core.EAgentstatus(world, body))
+        self.assertIn(
+            "距上次排便：尚无排便记录",
+            core.build_role_state_report(world, body.id),
+        )
+
+        body.largeIntestine.push(
+            core.StoolToken(
+                {
+                    "mess": 400,
+                    "fluidP": core.bristol_water_percent(500),
+                    "bristolStoolScale": 500,
+                }
+            )
+        )
+        world.tick(1)
+        enters = [
+            event for event in body.timeline.events
+            if event.kind == "toilet" and event.data.get("phase") == "enter"
+        ]
+        self.assertEqual(enters[-1].text, "前往厕所（排便反射，尚无排便记录）")
+        self.assertIsNone(enters[-1].data.get("sinceLastDefecationTicks"))
+        world.tick(1)
+        defecations = [
+            event for event in body.timeline.events if event.kind == "defecate"
+        ]
+        self.assertGreater(len(defecations), 0)
+        self.assertEqual(body.lastDefecationTick, defecations[-1].tick)
+        since = body.get_ticks_since_last_defecation()
+        self.assertEqual(since, 229)
+        self.assertIn(
+            f"距上次排便：{core.format_elapsed(since)}", core.EAgentstatus(world, body)
+        )
+        self.assertIn(
+            f"距上次排便：{core.format_elapsed(since)}",
+            core.build_role_state_report(world, body.id),
+        )
+
+        restored = core.World.from_json(json.loads(json.dumps(world.to_json())))
+        self.assertEqual(
+            restored.get_body("default").lastDefecationTick, body.lastDefecationTick
+        )
+        self.assertEqual(
+            restored.get_body("default").get_ticks_since_last_defecation(), since
+        )
+        legacy = json.loads(json.dumps(world.to_json()))
+        del legacy["bodies"][0]["lastDefecationTick"]
+        self.assertEqual(
+            core.World.from_json(legacy).get_body("default").lastDefecationTick,
+            body.lastDefecationTick,
+        )
+
+        world.tick(100)
+        before_second_reflex = body.get_ticks_since_last_defecation()
+        body.largeIntestine.push(
+            core.StoolToken(
+                {
+                    "mess": 400,
+                    "fluidP": core.bristol_water_percent(500),
+                    "bristolStoolScale": 500,
+                }
+            )
+        )
+        world.tick(1)
+        enters = [
+            event for event in body.timeline.events
+            if event.kind == "toilet" and event.data.get("phase") == "enter"
+        ]
+        since_at_second_entry = body.get_ticks_since_last_defecation()
+        self.assertEqual(since_at_second_entry, before_second_reflex + 1)
+        self.assertEqual(
+            enters[-1].text,
+            f"前往厕所（排便反射，距上次排便 {core.format_elapsed(since_at_second_entry)}）",
+        )
+        self.assertEqual(
+            enters[-1].data.get("sinceLastDefecationTicks"), since_at_second_entry
+        )
+
 
 class ToiletTest(unittest.TestCase):
     def test_toilet_health_clogging_urine_overflow_and_unblock(self) -> None:
@@ -348,7 +455,7 @@ class ConsumableTest(unittest.TestCase):
 
         loose_world = new_world()
         loose_body = new_body(loose_world)
-        loose_body.nutrition.vitaminD = 20  # excess ratio = 1
+        loose_body.nutrition.vitaminD = loose_world.settings.vitaminDExcessThreshold * 2  # excess ratio = 1
         loose_food = core.Consumable("测试食物", nutrition)
         loose_food.DigestElapse = 0
         loose_food.GasPoss = 0
@@ -363,7 +470,7 @@ class ConsumableTest(unittest.TestCase):
 
         firm_world = new_world()
         firm_body = new_body(firm_world)
-        firm_body.nutrition.vitaminD = 20  # excess ratio = 1
+        firm_body.nutrition.vitaminD = firm_world.settings.vitaminDExcessThreshold * 2  # excess ratio = 1
         firm_body.DefaultManureFactor = 0.5
         firm_food = core.Consumable("测试食物", nutrition)
         firm_food.DigestElapse = 0

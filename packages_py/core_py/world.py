@@ -108,6 +108,7 @@ class World:
                 "autoEatEnabled": incoming.autoEatEnabled,
                 "Duplication": incoming.Duplication,
                 "oneDayNutrition": incoming.oneDayNutrition,
+                "vitaminDExcessThreshold": incoming.vitaminDExcessThreshold,
                 "MaxStoolTokensPerSplit": incoming.MaxStoolTokensPerSplit,
                 "TimelineMaxEvents": incoming.TimelineMaxEvents,
                 "narrationSystemPrompt": incoming.narrationSystemPrompt,
@@ -298,6 +299,7 @@ class World:
                 "autoEatEnabled": self.settings.autoEatEnabled,
                 "Duplication": self.settings.Duplication,
                 "oneDayNutrition": self.settings.oneDayNutrition.to_json(),
+                "vitaminDExcessThreshold": self.settings.vitaminDExcessThreshold,
                 "MaxStoolTokensPerSplit": self.settings.MaxStoolTokensPerSplit,
                 "TimelineMaxEvents": self.settings.TimelineMaxEvents,
                 "narrationSystemPrompt": self.settings.narrationSystemPrompt,
@@ -338,6 +340,11 @@ class World:
                 Nutrition.from_data(st["oneDayNutrition"])
                 if st.get("oneDayNutrition") is not None
                 else settings.oneDayNutrition
+            )
+            settings.vitaminDExcessThreshold = (
+                st["vitaminDExcessThreshold"]
+                if st.get("vitaminDExcessThreshold") is not None
+                else settings.vitaminDExcessThreshold
             )
             settings.MaxStoolTokensPerSplit = (
                 st["MaxStoolTokensPerSplit"]

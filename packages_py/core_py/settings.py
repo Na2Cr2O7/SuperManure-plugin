@@ -11,6 +11,7 @@ class WorldSettings:
     autoEatEnabled: bool = True
     Duplication: float = 1
     oneDayNutrition: Nutrition
+    vitaminDExcessThreshold: float = 1250
     MaxStoolTokensPerSplit: int = 2000
     TimelineMaxEvents: int = 1000
     narrationSystemPrompt: str = DEFAULT_NARRATION_SYSTEM_PROMPT
@@ -21,6 +22,7 @@ class WorldSettings:
         autoEatEnabled: bool | None = None,
         Duplication: float | None = None,
         oneDayNutrition: Nutrition | dict | None = None,
+        vitaminDExcessThreshold: float | None = None,
         MaxStoolTokensPerSplit: int | None = None,
         TimelineMaxEvents: int | None = None,
         narrationSystemPrompt: str | None = None,
@@ -30,6 +32,9 @@ class WorldSettings:
         self.Duplication = 1 if Duplication is None else Duplication
         self.oneDayNutrition = (
             Nutrition() if oneDayNutrition is None else Nutrition.from_data(oneDayNutrition)
+        )
+        self.vitaminDExcessThreshold = (
+            1250 if vitaminDExcessThreshold is None else vitaminDExcessThreshold
         )
         self.MaxStoolTokensPerSplit = (
             2000 if MaxStoolTokensPerSplit is None else MaxStoolTokensPerSplit
@@ -47,6 +52,7 @@ class WorldSettings:
             "autoEatEnabled": self.autoEatEnabled,
             "Duplication": self.Duplication,
             "oneDayNutrition": self.oneDayNutrition.to_json(),
+            "vitaminDExcessThreshold": self.vitaminDExcessThreshold,
             "MaxStoolTokensPerSplit": self.MaxStoolTokensPerSplit,
             "TimelineMaxEvents": self.TimelineMaxEvents,
             "narrationSystemPrompt": self.narrationSystemPrompt,

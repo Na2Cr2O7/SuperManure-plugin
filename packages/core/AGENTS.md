@@ -65,7 +65,7 @@ core 不知道 DSH 的模型目录、设置服务端口或页面标签；适配�
 ### World
 
 - `bodies: Map<string, Body>`；当前 DSH 世界只有一个 `default` 身体，但 core 支持多个。
-- `settings`：`tps`、`autoEatEnabled`、`Duplication`、`oneDayNutrition`、`MaxStoolTokensPerSplit`、`TimelineMaxEvents`、`narrationSystemPrompt`。
+- `settings`：`tps`、`autoEatEnabled`、`Duplication`、`oneDayNutrition`、`vitaminDExcessThreshold`（默认 1250μg）、`MaxStoolTokensPerSplit`、`TimelineMaxEvents`、`narrationSystemPrompt`。
 - `elapsed`：已推进的 tick 数；`nextEventId`：全局单调事件 ID；`rng`：种子随机数。
 - `autoSelectPresets: Set<string>`：当前允许自动选择的内置预设名称；默认来自各预设的 `Consumable.autoSelect`（普通日常食物开启，创造模式极端预设和药品关闭）。
 - `customConsumables: Consumable[]`：用户创建的食物模板（仅普通 `Consumable`），名称唯一且不能与内置预设同名。它们不是 `world.registry`，重置世界时保留。
@@ -76,7 +76,7 @@ core 不知道 DSH 的模型目录、设置服务端口或页面标签；适配�
 
 ### Body
 
-`Body` 保存一个模拟人的全部可变状态：`name`/`description`、`nutrition`、`toilet`（可为 `null`，表示没有厕所）、`inToilet`、`autoGotoToilet`、`autoFlushToilet`、`stomach`、`largeIntestine`、`diningTable`、`saturation`、自动进餐目标 `autoEatTarget`、白天定时补水计划 `waterPlanDay` / `waterPlan`、尿意 `urination`、抗肠易激 `antiBowelSyndrome`、`IntestineDefense`，以及各反射/失禁阈值和 `timeline`。`autoFlushToilet` 默认 `true`。
+`Body` 保存一个模拟人的全部可变状态：`name`/`description`、`nutrition`、`toilet`（可为 `null`，表示没有厕所）、`inToilet`、`autoGotoToilet`、`autoFlushToilet`、`stomach`、`largeIntestine`、`diningTable`、`saturation`、自动进餐目标 `autoEatTarget`、白天定时补水计划 `waterPlanDay` / `waterPlan`、上次排便绝对 tick `lastDefecationTick`、尿意 `urination`、抗肠易激 `antiBowelSyndrome`、`IntestineDefense`，以及各反射/失禁阈值和 `timeline`。`autoFlushToilet` 默认 `true`。
 
 几个容易混淆的点：
 
@@ -92,6 +92,7 @@ core 不知道 DSH 的模型目录、设置服务端口或页面标签；适配�
 - `Consumable` 既承载营养，也承载口感/消化参数：`DefaultSlice`、`slice`、`TakeInterval`、`DigestElapse`、`DefectateMess`、`GasPoss`、`GasVol`、`Urination` 相关字段和 `autoSelect` 开关等。普通日常食物与自定义食物默认允许自动选择；创造模式预设与药品构造时 `autoSelect = false`。`Consumable.bristolStoolScale` 是**只读 getter**，不是可配置状态：由 `estimateBristolStoolScale(nutrition)` 计算；`toJSON()` 仍输出计算结果以兼容旧读取方，但 `consumableFromJSON()` 必须忽略旧快照里的 `bristolStoolScale` 并重新计算。
 - 饱腹折算：`Nutrition.saturationFactor()` 现在是 `kcal × 0.04`（原为 ×0.4，即每份食物饱腹直接除以 10）。`Consumable` 构造时据此设置 `saturation`；`consumableFromJSON()` 忽略旧快照里的 `saturation` 并按当前公式重新计算，避免旧自定义食物/在途食物继续带旧值。
 - `estimateBristolStoolScale(nutrition)` 返回内部 ×100 的 100–700：`score = 4.2 + 0.65*tanh(water/300) + 0.45*tanh(fiber/5) + 0.0007*min(carb,300) - 0.12*max(0, fiber-(3+water/50+fat*0.25)) - 0.012*protein - 0.018*fat`，再 `round(clamp(score,1,7)*100)`。高水的软化、纤维在缺水/缺脂时结块的惩罚、脂肪/蛋白偏高偏硬都在这个函数里；碳水的排便体积主要仍由 `stoolMessFactor()` / `DefectateMess` 体现，维生素D 不进入此函数。`Consumable.digest()` 先取该基线的布里斯托与 `bristolWaterPercent()` 的含水率（1 型约 55%、4 型 75%、7 型 92%），再保持原有维生素D 过量分支（`DefaultManureFactor >= 1`：mess×1.5、fluidP+20、bristol+130；否则 mess×0.5、fluidP−20 下限 40、bristol−300 下限 100）。
+- 维生素D过量检测使用世界设置 `vitaminDExcessThreshold`（schema `world.vitaminDExcessThreshold`，默认 1250μg，最小 1）：`getVitaminDExcessRatio() = clamp((nutrition.vitaminD − threshold)/threshold, 0, 90)`；超过阈值才开始过量，比例以阈值为分母。`oneDayNutrition.vitaminD` 只负责每日结算，不再当过量阈值；旧快照缺失该设置时默认 1250。鱼肝油每份维生素D 为 1μg。
 - `catalog.ts` 的 `createConsumablesForWorld(world, name, count)` 统一解析内置/自定义名称并返回新实例；`eat`、创造模式的添加、`preview_stool` 都走这里。不要再在调用方只调用 `createPreset()`，否则自定义食物不可用。
 - `take()` 处理一口的进度、营养与饱腹度；`digest()` 在一口消化完时产生固体 token（可能产生气体 token）并增加尿量。两者共用 `tick`/`prevTick`，不要随意拆分。
 - `GlycerinSuppository`、`Lactulose`、`Montmorillonite` 是 `Consumable` 的子类，覆盖 `digest()` 并通过 `kind` 区分；新增子类时必须同时更新 `consumableFromJSON()`、`ConsumableJSON` 和测试。
@@ -136,6 +137,7 @@ core 不知道 DSH 的模型目录、设置服务端口或页面标签；适配�
 
 - 自动入厕要求触发相应反射、`autoGotoToilet` 为真且厕所可用（存在且未锁定）。进入/离开厕所都记录 `kind: 'toilet'` 的事件；入厕事件 `data.phase = 'enter'`，离厕事件 `data.phase = 'leave'`。
 - 如厕本身仍在瞬间完成，但离厕时 `_applyToiletVisitTiming()` 会按 `constants.ts` 的常量重写本次访问的事件 `tick`，再调用 `world.advanceClockSilently()` 让 `elapsed` 和所有身体时钟（`day`/`dayTick`）一起跳到新时刻；跳过的时间不执行消化、饥饿等普通 tick 副作用，但每跨过一个午夜会调用 `DayReset()` 做营养结算并记录 `day` 事件，随后按 `tick` 稳定排序时间线（使 `day` 事件落在本次访问内正确的时刻）。时间预算：进入厕所到首次排泄（`defecate`/`flatulence`/`urinate`/`overflow`）前加 60；此后每个 `defecate`/`flatulence` 事件按它的 `data.defecateTicks` 推迟后续事件；每个 `flush` 事件前加 120、后加 30；`leave` 时刻包含以上全部。没有 `flush` 事件（如关闭自动冲水）时不加冲水的 120/30。失禁的 600 tick 跳表同样触发跨日结算。
+- 上次排便：`Body.lastDefecationTick` 保存最近一次固体排便事件（含失禁）的绝对事件 tick，随快照持久化；旧快照缺失时从当前时间线最后一个 `defecate` 事件回填。`emit()` 记录固体排便时更新，如厕访问则在 `_applyToiletVisitTiming()` 重排后写成最终事件 tick。`getTicksSinceLastDefecation()` 返回当前绝对 tick 减该值（无记录为 `null`）。`EAgentstatus()`、`buildRoleStateReport()` 和 WebUI 实时状态显示“距上次排便”；排便反射触发的“前往厕所”事件文本和 `data.sinceLastDefecationTicks` 也带当时距上次排便的时长（无记录时“尚无排便记录”）。
 - `incontinent()`（大便）和 `incontinentUrine()`（尿）在记录完本次失禁事件及其 token 事件后，各调用一次 `world.advanceClockSilently(INCONTINENCE_TIME_TICKS)`（600 tick）；每次失禁只加一次 600，不按 token 重复。`deflate(incontinent)` 目前没有自动调用方，不追加时间。
 - `autoFlushToilet`（设置 `body.autoFlushToilet`，默认 `true`）开启时，`_checkManure()` 在角色决定离开厕所、记录 `leave` 之前调用 `_autoFlushToilet()`：有内容就 `toilet.flush(true)`，成功事件带 `data.auto = true`；停水或被锁定则记录 `kind: 'flush'` 的失败事件（`data.failed = true`、`data.reason`、`data.auto = true`）并保留内容，然后照常离开。马桶为空时不产生空冲水。该字段需出现在 `BodyData`、`toJSON()`、`fromJSON()` 与设置 schema 中；旧快照缺失时按 `true` 处理。
 - 在厕所内达到反射阈值会排便/排尿，直到两者都不再需要才离开；在厕所外先检查失禁阈值，再检查自动如厕反射。

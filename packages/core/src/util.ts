@@ -150,6 +150,22 @@ export function formatDuration(seconds: number): string {
   return parts.join('');
 }
 
+/** Readable elapsed span including days, e.g. 90061 -> "1天1小时1分钟1秒". */
+export function formatElapsed(seconds: number): string {
+  const total = Math.max(0, Math.trunc(seconds));
+  const days = Math.floor(total / 86400);
+  if (days <= 0) return formatDuration(total);
+  const rest = total % 86400;
+  const hours = Math.floor(rest / 3600);
+  const minutes = Math.floor((rest % 3600) / 60);
+  const secs = rest % 60;
+  const parts = [`${days}天`];
+  if (hours > 0) parts.push(`${hours}小时`);
+  if (minutes > 0) parts.push(`${minutes}分钟`);
+  if (secs > 0) parts.push(`${secs}秒`);
+  return parts.join('');
+}
+
 export type PathTarget = Record<string, unknown>;
 
 export function getByPath(target: unknown, path: string): unknown {
